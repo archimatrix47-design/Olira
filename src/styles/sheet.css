@@ -361,6 +361,7 @@
 .ag-hero .label { color: #A7C95B; }
 .ag-hero h1 { max-width: 18ch; margin-inline: auto; color: var(--dark-ink); }
 .ag-hero .sub { margin: 18px auto 0; color: rgba(245,245,247,.86); max-width: 46ch; }
+.ag-hero .ag-made { margin-top: 14px; font-weight: 600; } /* what only Olira can say (WO-28) */
 .ag-hero .acts { margin-top: 26px; justify-content: center; }
 .ag-hero .act { color: var(--dark-ink); }
 .ag-hero .act.fill { background: var(--dark-ink); color: #0C1810; }

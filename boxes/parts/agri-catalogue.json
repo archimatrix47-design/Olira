@@ -16,7 +16,8 @@
   ],
   "tests": [
     "test/agri-spec.test.js",
-    "test/eu-coffee.test.js"
+    "test/eu-coffee.test.js",
+    "test/first-line.test.js"
   ],
   "uses": [
     "analytics",
