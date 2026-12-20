@@ -131,7 +131,7 @@ const terms = extra === 'port';
   <button class="btn btn-lg btn-primary" type="submit">{submitLabel}</button>
   <p class="form-status" role="status" aria-live="polite"></p>
   <div class="form-fail" hidden>
-    <strong>Your {noun} was not sent</strong>
+    <strong data-unsure={`Your ${noun} may not have arrived`}>Your {noun} was not sent</strong>
     Reach the {team} directly and your message comes with you.
     <div class="row">
       <!-- WhatsApp and call links are filled in by common.js only after a failed

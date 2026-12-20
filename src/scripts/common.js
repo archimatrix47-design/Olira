@@ -3,6 +3,7 @@
 // enquiry forms.
 import { reveal } from './reach.js';
 import { withText } from './whatsapp-text.js';
+import { codeKeeper } from './send-code.js';
 import { SOCIAL_PAGES } from '../../lib/social.js';
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const $ = (sel, r = document) => r.querySelector(sel);
@@ -246,7 +247,8 @@ for (const form of $$('form[data-endpoint]')) {
   form.noValidate = true;
   const fields = $$('input:not([type=hidden]), select, textarea', form).filter((el) => el.name && el.name !== 'website');
   const status = $('.form-status', form), fail = $('.form-fail', form), btn = $('button[type=submit]', form);
-  const btnText = btn.textContent;
+  const btnText = btn.textContent, failTitle = $('strong', fail), failText = failTitle.textContent;
+  const codes = codeKeeper(); // one press, one enquiry: pressing Send again after a lost answer sends the same code
 
   form.addEventListener('focusin', () => track({ event: 'form_start' }), { once: true });
 
@@ -261,6 +263,7 @@ for (const form of $$('form[data-endpoint]')) {
   };
   formHooks.again = again;
   const showSent = (sentence, reply, lines, email) => {
+    codes.done();
     status.classList.add('is-ok');
     status.textContent = sentence;
     form.reset(); delete form.dataset.product; syncConsent();
@@ -272,7 +275,8 @@ for (const form of $$('form[data-endpoint]')) {
     panel.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   };
   // the request did not get through: WhatsApp, email and a call, with the whole request written out
-  const offerDirect = async (text, product) => {
+  const offerDirect = async (text, product, unsure = false) => {
+    failTitle.textContent = unsure ? failTitle.dataset.unsure : failText;
     $('[data-fail="mail"]', fail).href = `mailto:${salesEmail()}?subject=${encodeURIComponent(product + ' enquiry')}&body=${encodeURIComponent(text)}`;
     // the numbers are fetched only now, after a failed send (see reach.js)
     const waLink = $('[data-fail="wa"]', fail), telLink = $('[data-fail="tel"]', fail);
@@ -361,8 +365,11 @@ for (const form of $$('form[data-endpoint]')) {
     // with files or a design the request goes as multipart, otherwise as JSON
     let body, headers = { 'Content-Type': 'application/json' };
     let extras = null;
-    if (attaching() && consent?.checked) {
-      try { extras = await formHooks.design?.(); } catch (x) { extras = null; }
+    const withFiles = attaching() && consent?.checked;
+    if (withFiles) { try { extras = await formHooks.design?.(); } catch (x) { extras = null; } }
+    const attached = withFiles ? [...(fileInput?.files || []), extras?.logo, extras?.artwork].map((f) => f && [f.name, f.size, f.lastModified]) : [];
+    payload.sendCode = codes.codeFor(JSON.stringify([payload, attached, extras?.design]));
+    if (withFiles) {
       const fd = new FormData();
       for (const [k, v] of Object.entries(payload)) fd.append(k, typeof v === 'string' ? v : JSON.stringify(v));
       fd.append('consent', '1');
@@ -376,11 +383,13 @@ for (const form of $$('form[data-endpoint]')) {
       body = fd; headers = {};
     } else body = JSON.stringify(payload);
     if (window.oliraStaff) headers['X-Staff-Browser'] = '1'; // the enquiry counts, the visitor does not (SiteLayout.astro)
+    let answered = false; // whether the server said anything at all
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), body instanceof FormData ? 60000 : 15000);
     try {
       const res = await fetch(form.dataset.endpoint, { method: 'POST', headers, body, signal: ctrl.signal });
       const reply = await res.json().catch(() => ({}));
-      const sent = sentLines(payload, { list, qty: (data.qty || '').trim(), files: body instanceof FormData && !reply.saved ? fileInput?.files?.length || 0 : 0, design: !!extras, message: data.message.trim() });
+      answered = reply.error || ![502, 503, 504].includes(res.status); // these, with no word from us: the web server in front got no answer either
+      const sent = sentLines(payload, { list, qty: (data.qty || '').trim(), files: body instanceof FormData && res.ok ? fileInput?.files?.length || 0 : 0, design: !!extras, message: data.message.trim() });
       if (!res.ok && reply.saved) {
         // the enquiry is in, only the files were refused
         showSent(reply.error, reply, sent, payload.email);
@@ -407,8 +416,9 @@ for (const form of $$('form[data-endpoint]')) {
       try { window.gtag('event', 'form_submission', { form_name: 'inquiry', product: payload.product }); window.trackConversion({ product: payload.product }); } catch (err) {}
     } catch (err) {
       track({ event: 'form_fail' });
-      await offerDirect(directText, payload.product);
-      status.textContent = 'Sending failed. Your details are still in the form.';
+      await offerDirect(directText, payload.product, !answered);
+      status.textContent = answered ? 'Sending failed. Your details are still in the form.'
+        : 'We did not get an answer, so we cannot tell if your request arrived. Press Send again: it will not be sent twice.';
     } finally {
       clearTimeout(timer);
       btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = btnText;

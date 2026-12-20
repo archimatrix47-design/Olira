@@ -8,6 +8,8 @@
     "lib/enquiries.js",
     "lib/enquiry.js",
     "lib/enquiry-mail.js",
+    "lib/send-once.js",
+    "src/scripts/send-code.js",
     "src/components/site/InquiryForm.astro",
     "src/components/site/QuoteBar.astro",
     "src/scripts/quote-bar.js"
@@ -15,7 +17,8 @@
   "tests": [
     "test/enquiry.test.js",
     "test/message-optional.test.js",
-    "test/enquiry-emails.test.js"
+    "test/enquiry-emails.test.js",
+    "test/slow-mail.test.js"
   ],
   "uses": [
     "agri-catalogue",

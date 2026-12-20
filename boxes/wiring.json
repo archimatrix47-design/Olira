@@ -1233,6 +1233,8 @@
     "lib/enquiries.js",
     "lib/enquiry.js",
     "lib/enquiry-mail.js",
+    "lib/send-once.js",
+    "src/scripts/send-code.js",
     "src/components/site/InquiryForm.astro",
     "src/components/site/QuoteBar.astro",
     "src/scripts/quote-bar.js"
@@ -1240,7 +1242,8 @@
    "tests": [
     "test/enquiry.test.js",
     "test/message-optional.test.js",
-    "test/enquiry-emails.test.js"
+    "test/enquiry-emails.test.js",
+    "test/slow-mail.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1265,7 +1268,8 @@
     "enquiry-work",
     "manager-reports",
     "packaging-catalogue",
-    "product-pages"
+    "product-pages",
+    "site-shell"
    ],
    "plugOrder": 23,
    "receives": [
@@ -2873,6 +2877,7 @@
     "analytics",
     "branding",
     "contact",
+    "enquiries",
     "marketing-tags",
     "packing-list",
     "page-speed",
@@ -2901,6 +2906,7 @@
    "guards": 0,
    "imports": [
     "contact",
+    "enquiries",
     "page-speed",
     "site-data",
     "social-links"
