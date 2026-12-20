@@ -2503,6 +2503,42 @@
    "hears": [],
    "checkedBy": "test/catalogue-grid.test.js reads its facts; browser journeys open the pages."
   },
+  "quote-pdf": {
+   "name": "Quote as a PDF",
+   "does": "Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer.",
+   "kind": "sales",
+   "files": [
+    "lib/fonts/LICENSE-inter.txt",
+    "lib/fonts/LICENSE-noto-sans-arabic.txt",
+    "lib/fonts/LICENSE-noto-sans-ethiopic.txt",
+    "lib/fonts/inter-cyrillic-400-normal.woff",
+    "lib/fonts/inter-cyrillic-700-normal.woff",
+    "lib/fonts/inter-latin-400-normal.woff",
+    "lib/fonts/inter-latin-700-normal.woff",
+    "lib/fonts/inter-latin-ext-400-normal.woff",
+    "lib/fonts/inter-latin-ext-700-normal.woff",
+    "lib/fonts/noto-sans-arabic-arabic-400-normal.woff",
+    "lib/fonts/noto-sans-arabic-arabic-700-normal.woff",
+    "lib/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff",
+    "lib/fonts/noto-sans-ethiopic-ethiopic-700-normal.woff"
+   ],
+   "tests": [
+    "test/quote-pdf.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [],
+   "usedBy": [],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "search-verification": {
    "name": "Search verification",
    "does": "Proves to Google and others that the site is ours.",

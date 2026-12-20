@@ -58,10 +58,12 @@ test('server.js only wires: no route or logic of its own', () => {
 });
 
 test('server code never depends on src/, which the Docker image does not contain', () => {
-  for (const f of ['server.js', ...fs.readdirSync(path.join(ROOT, 'lib')).map((x) => `lib/${x}`)]) {
+  for (const f of ['server.js', ...fs.readdirSync(path.join(ROOT, 'lib')).filter((x) => x.endsWith('.js')).map((x) => `lib/${x}`)]) {
     const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.equal(/(from|import)\s+'[^']*\/src\//.test(text), false, `${f} imports from src/`);
   }
+  const folders = fs.readdirSync(path.join(ROOT, 'lib'), { withFileTypes: true }).filter((e) => e.isDirectory());
+  for (const d of folders) assert.deepEqual(fs.readdirSync(path.join(ROOT, 'lib', d.name)).filter((x) => /\.(js|mjs|ts)$/.test(x)), [], `lib/${d.name} holds no code, or this test must read it too`);
   const docker = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
   assert.match(docker, /COPY lib \.\/lib/, 'the image carries lib/');
 });
