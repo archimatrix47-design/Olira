@@ -82,7 +82,7 @@ plug('contact', registerContact, { dataDir, readJsonFile, writeJsonFile, audit, 
 const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'removeLeadFiles', (old) => { if (old.files?.length) work.removeLeadFiles(old.id); }) });
 const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor });
 plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
-const { recordInquiry, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts });
+const { recordInquiry, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts, leads, logError });
 plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEmail, loadEmailConfig, parseIntake: work.parseIntake, saveIntakeFiles: work.saveIntakeFiles, teamEmailsFor, workspaceUrl: work.workspaceUrl, catalogue, recordInquiry });
 
 /* ---------- keeping an eye on the site ---------- */

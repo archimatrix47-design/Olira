@@ -157,13 +157,14 @@ export function funnel(steps, { label }) {
   const first = steps[0]?.value || 0;
   if (!first) return empty('No visits recorded in this period yet.');
   return h('ol', { class: 'v-funnel', 'aria-label': label }, steps.map((st, i) => {
-    const prevVal = i ? steps[i - 1].value : st.value;
+    // a step counted for only part of the period (partial) says so, and is no base for the next one
+    const prevVal = i ? steps.slice(0, i).filter((x) => !x.partial).at(-1).value : st.value;
     const kept = i && prevVal ? Math.round((st.value / prevVal) * 100) : null;
     const fill = h('b'); fill.style.width = `${Math.max(st.value ? 1.5 : 0, (st.value / first) * 100)}%`;
     return h('li', {},
       h('div', { class: 'v-funnel-head' }, h('span', {}, st.label), h('span', { class: 'v-funnel-num' }, int(st.value))),
       h('i', { 'aria-hidden': 'true' }, fill),
-      i ? h('small', {}, prevVal ? `${kept}% of the step before${st.hint ? `. ${st.hint}` : ''}` : 'No one reached the step before') : h('small', {}, st.hint || ''));
+      i && !st.partial ? h('small', {}, prevVal ? `${kept}% of the step before${st.hint ? `. ${st.hint}` : ''}` : 'No one reached the step before') : h('small', {}, st.hint || ''));
   }));
 }
 

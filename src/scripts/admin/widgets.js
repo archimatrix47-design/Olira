@@ -1,7 +1,7 @@
 // Small shared pieces for the insight views.
 import { h } from './api.js';
 import { sparkline, deltaChip } from './charts.js';
-import { NO_DATA, longDate, pct, delta } from '../../../lib/format.js';
+import { NO_DATA, longDate, shortDate, pct, delta, dayKey, dayStart } from '../../../lib/format.js';
 import { contactFigure, contactNote } from '../../../lib/lead-rules.js';
 
 /** KPI card: label, value, delta and sparkline, context (dataviz.md §5). */
@@ -33,7 +33,7 @@ export function freshness(view, a, days) {
   const parts = [`Last ${days === 365 ? '12 months' : `${days} days`}, compared with the ${days === 365 ? '12 months' : `${days} days`} before.`];
   parts.push(`Updated ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}.`);
   if (a?.firstTracked) {
-    const start = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const start = dayKey(Date.now() - (days - 1) * 86400000);
     if (a.firstTracked > start) parts.push(`Sources, engagement, markets and actions have been recorded since ${longDate(a.firstTracked)}, so earlier days show visits only.`);
   } else if (a) {
     parts.push('Sources, engagement, markets and actions start recording with the next visit.');
@@ -60,8 +60,8 @@ export function bucketsFor(days) {
   const out = [];
   if (days <= 31) {
     for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(now - i * 86400000); const key = d.toISOString().slice(0, 10);
-      out.push({ key, label: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), start: Date.parse(`${key}T00:00:00Z`), end: Date.parse(`${key}T00:00:00Z`) + 86400000 });
+      const key = dayKey(now - i * 86400000); // the counting day, as in the visitor charts
+      out.push({ key, label: shortDate(key), start: dayStart(key), end: dayStart(key) + 86400000 });
     }
   } else if (days <= 120) {
     const weeks = Math.ceil(days / 7);

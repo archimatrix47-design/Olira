@@ -4,7 +4,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { barList, stackBar, heatmap, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, freshness } from '../../admin/widgets.js';
-import { int, pct, duration, delta, NO_DATA, WEEKDAYS, hourLabel, CHANNEL_NAMES, CHANNEL_HELP, countryName, languageName, pageName } from '../../../../lib/format.js';
+import { int, pct, decimal, duration, delta, NO_DATA, WEEKDAYS, hourLabel, CHANNEL_NAMES, CHANNEL_HELP, countryName, languageName, pageName } from '../../../../lib/format.js';
 
 const view = () => $('[data-view="traffic"]');
 
@@ -29,6 +29,7 @@ async function load() {
     renderActions(a);
     renderCampaigns(a);
     renderDevices(a);
+    renderSpeed(a);
   } catch (e) {
     if (e.status !== 401) toast(e.message, 'error');
   } finally {
@@ -38,14 +39,12 @@ async function load() {
 
 function renderKpis(a) {
   const t = a.totals, p = a.previous;
-  const deepAll = a.pages.reduce((n, x) => n + (x.deepRate != null ? (x.deepRate / 100) * x.leaves : 0), 0);
-  const leaves = a.pages.reduce((n, x) => n + x.leaves, 0);
   $('#trKpis').replaceChildren(
     kpiCard({ label: 'Page views', value: int(t.views), delta: delta(t.views, p.views), spark: a.series.map((d) => d.views) }),
     kpiCard({ label: 'Visitors', value: int(t.uniques), delta: delta(t.uniques, p.uniques), spark: a.series.map((d) => d.uniques), context: 'Counted once per day each' }),
     kpiCard({ label: 'Pages per visitor', value: t.viewsPerVisitor == null ? NO_DATA : String(t.viewsPerVisitor), delta: t.viewsPerVisitor == null || p.viewsPerVisitor == null ? null : delta(t.viewsPerVisitor, p.viewsPerVisitor), context: 'Typical sites see 1.5 to 3' }),
     kpiCard({ label: 'Average time on a page', value: duration(t.avgSeconds), delta: t.avgSeconds == null || p.avgSeconds == null ? null : delta(t.avgSeconds, p.avgSeconds, { unit: duration }), context: 'Only while the page is visible' }),
-    kpiCard({ label: 'Read to the end', value: leaves ? pct((deepAll / leaves) * 100, 0) : NO_DATA, context: 'Scrolled at least three quarters of the page' }),
+    kpiCard({ label: 'Read to the end', value: t.deepRate == null ? NO_DATA : pct(t.deepRate, 0), context: 'Scrolled at least three quarters of the page, over all pages' }),
   );
 }
 
@@ -186,6 +185,31 @@ function renderCampaigns(a) {
     h('caption', { class: 'sr-only' }, 'Campaign visits'),
     h('thead', {}, h('tr', {}, ['Campaign', 'Source', 'Medium', 'Page views'].map((c, i) => h('th', { scope: 'col', class: i === 3 ? 'num' : '' }, c)))),
     h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, r[0]), h('td', {}, r[1]), h('td', {}, r[2]), h('td', { class: 'num' }, r[3])))))));
+}
+
+// Page speed as visitors' own browsers measured it, phones and computers apart: for each measure
+// the time (or shift) that three in four page views stayed within, and Google's mark for it.
+const SPEED = [
+  ['lcp', 'Main content shown', 'ms', 'The main picture or heading is on the screen'],
+  ['cls', 'Layout shift', '', 'How much the page moves while it loads'],
+  ['ttfb', 'First answer', 'ms', 'The server starts to send the page'],
+  ['inp', 'Taps and clicks', 'ms', 'The page reacts to a tap or a click'],
+];
+const MARKS = { good: ['Good', ''], 'needs improvement': ['Needs work', ' warn'], poor: ['Poor', ' warn'] };
+function speedText(m, unit) {
+  const over = m.p75AtMost == null, v = over ? m.p75Over : m.p75AtMost;
+  return `${over ? 'Over' : 'Within'} ${unit ? (v < 1000 ? `${int(v)} ms` : `${decimal(v / 1000)} s`) : v}`;
+}
+function renderSpeed(a) {
+  const box = $('#trSpeed'), kinds = [['mobile', 'Phone'], ['desktop', 'Computer']];
+  if (!kinds.some(([k]) => a.speed?.[k])) { box.replaceChildren(empty('No page view was measured in this period yet.')); return; }
+  const cell = (m, unit) => h('td', {}, m ? [speedText(m, unit), ' ', h('span', { class: `a-tag${MARKS[m.rating][1]}` }, MARKS[m.rating][0])] : NO_DATA);
+  box.replaceChildren(h('div', { class: 'a-scroll' }, h('table', { class: 'a-table a-speed' },
+    h('caption', { class: 'sr-only' }, 'Page speed on phones and computers'),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Measure'), kinds.map(([, label]) => h('th', { scope: 'col' }, label)))),
+    h('tbody', {}, SPEED.map(([key, label, unit, what]) => h('tr', {},
+      h('th', { scope: 'row' }, label, h('small', {}, what)), kinds.map(([k]) => cell(a.speed?.[k]?.[key], unit))))))),
+    h('p', { class: 'v-note' }, `Three in four page views were within these figures. Measured on ${kinds.map(([k, label]) => `${int(a.speed?.[k]?.pageViews || 0)} ${label.toLowerCase()} page ${a.speed?.[k]?.pageViews === 1 ? 'view' : 'views'}`).join(' and ')}. Some browsers, such as Safari on iPhones, report only part of these.`));
 }
 
 function renderDevices(a) {

@@ -6,7 +6,7 @@ import * as store from '../../admin/store.js';
 import { columns, barList, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
 import { int, pct, hours, delta, NO_DATA } from '../../../../lib/format.js';
-import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours } from '../../../../lib/lead-rules.js';
+import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
 
 let everything = [];
@@ -105,12 +105,11 @@ function render() {
     gaps.length ? h('p', { class: 'v-note' }, `Most often missing: ${gaps.map(([k, n]) => `${k} (${n})`).join(', ')}. Asking for these in the first reply speeds up quoting.`) : h('span'));
 
   // markets and products
-  const markets = {}, products = {}, ports = {};
+  const markets = {}, ports = {}, products = productDemand(cur); // a packing list counts for every product in it
   cur.forEach((l) => {
     const d = scoreOf(l).details;
     if (d.market) markets[d.market.name] = (markets[d.market.name] || 0) + 1;
     if (d.port) ports[d.port] = (ports[d.port] || 0) + 1;
-    const p = l.product || 'Not specified'; products[p] = (products[p] || 0) + 1;
   });
   const top = (o, n = 5) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, n).map(([label, value]) => ({ label, value }));
   $('#enMarkets').replaceChildren(

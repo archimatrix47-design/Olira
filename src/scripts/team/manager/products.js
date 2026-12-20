@@ -5,7 +5,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { sparkline, deltaChip, empty } from '../../admin/charts.js';
 import { int, decimal, delta, per100, NO_DATA } from '../../../../lib/format.js';
-import { inPeriod } from '../../../../lib/lead-rules.js';
+import { inPeriod, productDemand } from '../../../../lib/lead-rules.js';
 import { inStudio, hasPhotoMockup } from '../../../../lib/catalogue-facts.js';
 import { agriCompleteness, packCompleteness } from '../../../../lib/completeness.js';
 import { priceFrom, etb } from '../../catalogue-panel.js';
@@ -48,14 +48,14 @@ function renderAgri(a, items) {
     h('thead', {}, h('tr', {}, ['Product', 'Details opened', 'Enquiries', 'Enquiries per 100 opens', 'Trend', 'Content'].map((t, i) => h('th', { scope: 'col', class: i && i < 4 ? 'num' : '' }, t)))),
     h('tbody', {}, rows.map(({ p, s, c }) => {
       const flags = [];
-      if (s.clicks >= 10 && !s.inquiries) flags.push(h('span', { class: 'flag' }, 'Interest, no enquiries'));
+      if (s.clicks >= 10 && s.inquiries === 0) flags.push(h('span', { class: 'flag' }, 'Interest, no enquiries'));
       if (!p.image) flags.push(h('span', { class: 'flag' }, 'No photo'));
       if (!s.clicks) flags.push(h('span', { class: 'flag info' }, 'Not opened'));
       return h('tr', {},
         h('th', { scope: 'row' }, p.name, ...flags),
         h('td', { class: 'num' }, int(s.clicks), deltaChip(delta(s.clicks, s.prevClicks), true)),
         h('td', { class: 'num' }, int(s.inquiries)),
-        h('td', { class: 'num' }, s.clicks ? per100((s.inquiries / s.clicks) * 100, 'Opens') : NO_DATA),
+        h('td', { class: 'num' }, s.clicks && s.inquiries != null ? per100((s.inquiries / s.clicks) * 100, 'Opens') : NO_DATA),
         h('td', {}, s.daily?.some(Boolean) ? sparkline(s.daily, { width: 110, height: 28, label: `${p.name} opened per day` }) : h('span', { class: 'a-note' }, 'No opens')),
         h('td', {}, meter(c.score, c.missing)));
     })));
@@ -72,24 +72,27 @@ function renderAgri(a, items) {
 function renderPack(bags, leads) {
   const box = $('#pkPerformance');
   if (!bags.length) { box.replaceChildren(empty('The packaging team has not added products yet.')); return; }
+  // demand: enquiries that ask for the product in any way, each once, the same count as the team's Insights
+  const demand = productDemand(leads, bags);
   const asked = new Map(), qty = new Map(), designed = new Map();
   for (const l of leads) {
+    for (const id of new Set((l.bundle || []).map((b) => b.productId))) asked.set(id, (asked.get(id) || 0) + 1); // a list with two sizes is one list
     for (const b of l.bundle || []) {
-      asked.set(b.productId, (asked.get(b.productId) || 0) + 1);
       qty.set(b.productId, (qty.get(b.productId) || 0) + (Number(b.qty) || 0));
     }
     if (l.design?.template) designed.set(l.design.template, (designed.get(l.design.template) || 0) + 1);
   }
-  const rows = bags.map((p) => ({ p, asked: asked.get(p.id) || 0, qty: qty.get(p.id) || 0, designed: designed.get(p.id) || 0 }))
-    .sort((x, y) => (y.asked + y.designed) - (x.asked + x.designed) || x.p.name.localeCompare(y.p.name));
+  const rows = bags.map((p) => ({ p, all: demand[p.name] || 0, asked: asked.get(p.id) || 0, qty: qty.get(p.id) || 0, designed: designed.get(p.id) || 0 }))
+    .sort((x, y) => y.all - x.all || x.p.name.localeCompare(y.p.name));
   const yes = (ok) => (ok ? 'Yes' : h('span', { class: 'flag' }, 'Missing'));
   const table = h('table', { class: 'a-table a-perf' },
     h('caption', { class: 'sr-only' }, 'Packaging product demand and readiness'),
-    h('thead', {}, h('tr', {}, ['Product', 'In packing lists', 'Units asked for', 'Studio designs', 'Photo', 'In the studio', 'Minimum order', 'Price per 1,000', 'Ready in', 'Content'].map((t, i) => h('th', { scope: 'col', class: i && i < 4 ? 'num' : '' }, t)))),
-    h('tbody', {}, rows.map(({ p, asked: n, qty: q, designed: d }) => {
+    h('thead', {}, h('tr', {}, ['Product', 'Enquiries', 'In packing lists', 'Units asked for', 'Studio designs', 'Photo', 'In the studio', 'Minimum order', 'Price per 1,000', 'Ready in', 'Content'].map((t, i) => h('th', { scope: 'col', class: i && i < 5 ? 'num' : '' }, t)))),
+    h('tbody', {}, rows.map(({ p, all, asked: n, qty: q, designed: d }) => {
       const c = packCompleteness(p), from = priceFrom(p);
       return h('tr', {},
         h('th', { scope: 'row' }, p.name),
+        h('td', { class: 'num' }, int(all)),
         h('td', { class: 'num' }, int(n)),
         h('td', { class: 'num' }, int(q)),
         h('td', { class: 'num' }, int(d)),

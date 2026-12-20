@@ -107,9 +107,14 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   // Sent: the page, where the visit came from (referrer host, utm_ tags), the
   // browser language, and when leaving, how long the page was visible and how
   // far it was scrolled. window.oliraTrack(name) records an action.
+  // A browser signed in to a staff or admin account is not a visitor: it sends nothing.
   (function () {
     try {
+      var staff = false;
+      try { staff = !!(localStorage.getItem('teamToken') || localStorage.getItem('adminToken')); } catch (e) {}
+      window.oliraStaff = staff;
       var send = function (body) {
+        if (staff) return;
         try { fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(function () {}); } catch (e) {}
       };
       var q = new URLSearchParams(location.search), utm = {};

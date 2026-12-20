@@ -598,7 +598,8 @@
    ],
    "tests": [
     "test/insights.test.js",
-    "test/track-events.test.js"
+    "test/track-events.test.js",
+    "test/product-figures.test.js"
    ],
    "data": [
     "analytics.json"
@@ -609,8 +610,10 @@
     "agri-catalogue",
     "enquiries",
     "enquiry-work",
+    "lead-store",
     "packaging-catalogue",
     "page-speed",
+    "seo",
     "site-basics",
     "staff-accounts",
     "staff-ui",
@@ -670,6 +673,16 @@
      "name": "agriProducts",
      "from": "agri-catalogue",
      "as": "agriProducts"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
     }
    ],
    "offers": [
@@ -689,6 +702,7 @@
     "enquiries",
     "enquiry-work",
     "page-speed",
+    "seo",
     "site-basics",
     "staff-accounts",
     "staff-ui",
@@ -1584,6 +1598,7 @@
    ],
    "usedBy": [
     "admin-tools",
+    "analytics",
     "enquiries",
     "enquiry-work",
     "site-health",
@@ -2412,6 +2427,7 @@
    "kind": "public",
    "files": [
     "src/lib/seo.ts",
+    "lib/product-paths.js",
     "src/lib/llms.ts",
     "src/lib/meta-text.js",
     "src/pages/sitemap.xml.ts",
@@ -2432,6 +2448,7 @@
    ],
    "usedBy": [
     "agri-catalogue",
+    "analytics",
     "home-page",
     "packaging-catalogue"
    ],
@@ -2601,7 +2618,9 @@
    "files": [
     "lib/site-log.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/site-log.test.js"
+   ],
    "data": [
     "ai-log.jsonl"
    ],
@@ -2618,6 +2637,7 @@
     "packaging-catalogue",
     "site-basics",
     "site-health",
+    "staff-ui",
     "storage",
     "targets"
    ],
@@ -2689,13 +2709,15 @@
    ],
    "offers": [
     "buildLog",
-    "history"
+    "history",
+    "fillHistory"
    ],
    "routes": [],
    "guards": 0,
    "imports": [
     "ai-access",
     "site-basics",
+    "staff-ui",
     "targets"
    ],
    "calls": {},
@@ -3062,6 +3084,7 @@
     "packaging-catalogue",
     "packing-list",
     "partners",
+    "site-log",
     "social-links",
     "staff-accounts",
     "targets",

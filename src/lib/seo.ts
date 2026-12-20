@@ -4,18 +4,14 @@
 // same structured data and the same visible text, so everything here is built
 // from the site's own data and never says more than the pages do.
 import { SITE, contact, products, packagingProducts, certifications, FAMILIES } from './site-data';
+import { slugify, agriSlug, packSlug } from '../../lib/product-paths.js'; // shared with the server's visitor counts
 
 export const ORG_ID = `${SITE}/#organization`;
 export const SITE_ID = `${SITE}/#website`;
 export const AGRO_ID = `${SITE}/agriculture/#brand`;
 export const PACK_ID = `${SITE}/packaging/#brand`;
 
-export const slugify = (s: string) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-  .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
-
-/** Agriculture product ids are already readable slugs; packaging ids are not (pk_flat), so their names are used. */
-export const agriSlug = (p: { id: string; name: string }) => (/^[a-z0-9-]+$/.test(p.id) ? p.id : slugify(p.name));
-export const packSlug = (p: { id: string; name: string }) => slugify(p.name) || p.id;
+export { slugify, agriSlug, packSlug };
 export const agriUrl = (p: { id: string; name: string }) => `/agriculture/${agriSlug(p)}/`;
 export const packUrl = (p: { id: string; name: string }) => `/packaging/${packSlug(p)}/`;
 

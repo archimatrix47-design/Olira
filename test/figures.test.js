@@ -18,7 +18,7 @@ const HANA = { id: 'tm_hana', name: 'Hana T' }, DAWIT = { id: 'tm_dawit', name: 
 let n = 0;
 const lead = (o) => ({ id: `inq_${++n}`, name: `Buyer ${n}`, email: `buyer${n}@example.com`, company: '', phone: '', message: '', line: 'agri', product: 'Ethiopian Coffee', status: 'new', ...o });
 const accepted = (who, days, hours) => ({ status: 'read', assignee: { ...who, at: ago(days, hours) }, history: [{ status: 'read', from: 'new', at: ago(days, hours), by: who }], activity: [{ type: 'accepted', at: ago(days, hours), by: who }] });
-const aggregate = { series: [], views: 0, uniques: 0, inquiries: 0, pages: {}, referrers: {}, devices: {}, productClicks: {}, productInquiries: {}, channels: {}, campaigns: {}, langs: {}, countries: {}, entries: {}, heat: {}, events: {}, funnel: {}, eng: {}, leaves: 0, engaged: 0, secs: 0, vitals: {} };
+const aggregate = { series: [], views: 0, uniques: 0, inquiries: 0, pages: {}, referrers: {}, devices: {}, productClicks: {}, channels: {}, campaigns: {}, langs: {}, countries: {}, entries: {}, heat: {}, events: {}, funnel: {}, eng: {}, leaves: 0, engaged: 0, secs: 0, vitals: {} };
 const logOf = (inquiries, days = 30) => buildAiLog({ now: NOW, days, cur: aggregate, prev: aggregate, inquiries });
 const ask = (q, leads, days) => answer(q, { log: logOf(leads, days), leads, members: [], overdue: [] }).lines.join(' ');
 

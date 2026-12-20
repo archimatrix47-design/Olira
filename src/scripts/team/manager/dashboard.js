@@ -6,7 +6,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
 import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
-import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
+import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
 import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands } from '../../../../lib/lead-rules.js';
 import { session, followupsOf, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
@@ -54,7 +54,7 @@ function showTargets(targets, leads) {
 
 function dailyCounts(series, leads) {
   const byDay = {};
-  for (const l of leads) { const k = String(l.createdAt).slice(0, 10); byDay[k] = (byDay[k] || 0) + 1; }
+  for (const l of leads) { const k = dayKey(l.createdAt); byDay[k] = (byDay[k] || 0) + 1; }
   return series.map((d) => byDay[d.date] || 0);
 }
 
@@ -162,6 +162,8 @@ function renderFacts(a, leads, days) {
 
 function renderFunnels(a) {
   const f = a.funnel || {};
+  // the period still holds days from before each line had its own product step
+  const from = a.journeysFrom ? longDate(a.journeysFrom) : null;
   const agri = [
     { label: 'Visitors', value: f.visit || 0 },
     { label: 'Saw agriculture', value: f.agri || 0 },
@@ -172,15 +174,16 @@ function renderFunnels(a) {
   const pack = [
     { label: 'Visitors', value: f.visit || 0 },
     { label: 'Saw packaging', value: f.pack || 0 },
+    { label: 'Opened a product', value: f.productPack || 0, partial: !!from, hint: from ? `Counted from ${from}` : null },
     { label: 'Used the mockup studio', value: f.studio || 0 },
     { label: 'Reached for contact', value: f.contactPack || 0, hint: 'Call, WhatsApp, email or form' },
     { label: 'Sent an enquiry', value: f.enquiryPack || 0 },
   ];
-  const render = (el, steps, name, cls) => {
+  const render = (el, steps, name, cls, note) => {
     el.className = cls;
-    el.replaceChildren(funnel(steps, { label: `${name} journey` }), tableFor(`${name} journey`, ['Step', 'Visitors'], steps.map((s) => [s.label, int(s.value)])));
+    el.replaceChildren(funnel(steps, { label: `${name} journey` }), note ? h('p', { class: 'v-note' }, note) : h('span'), tableFor(`${name} journey`, ['Step', 'Visitors'], steps.map((s) => [s.label, int(s.value)])));
   };
-  render($('#ovFunnelAgri'), agri, 'Agriculture', '');
+  render($('#ovFunnelAgri'), agri, 'Agriculture', '', from && `Right from ${from}. Before that day, visitors who opened a packaging product were counted here too, and those days cannot be worked out again.`);
   render($('#ovFunnelPack'), pack, 'Packaging', 'a-funnel-pack');
 }
 

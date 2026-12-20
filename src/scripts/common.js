@@ -295,6 +295,7 @@ for (const form of $$('form[data-endpoint]')) {
       }
       body = fd; headers = {};
     } else body = JSON.stringify(payload);
+    if (window.oliraStaff) headers['X-Staff-Browser'] = '1'; // the enquiry counts, the visitor does not (SiteLayout.astro)
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), body instanceof FormData ? 60000 : 15000);
     try {
       const res = await fetch(form.dataset.endpoint, { method: 'POST', headers, body, signal: ctrl.signal });

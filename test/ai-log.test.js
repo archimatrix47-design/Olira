@@ -11,7 +11,7 @@ const NOW = Date.parse('2026-11-07T12:00:00Z');
 const at = (daysAgo, h = 0) => new Date(NOW - daysAgo * 86400000 + h * 3600000).toISOString();
 const aggregate = (over = {}) => ({
   series: [{ date: '2026-11-07', views: 40, uniques: 12, inquiries: 3 }], views: 40, uniques: 12, inquiries: 3,
-  pages: {}, referrers: {}, devices: { desktop: 8, mobile: 4, tablet: 0 }, productClicks: {}, productInquiries: {},
+  pages: {}, referrers: {}, devices: { desktop: 8, mobile: 4, tablet: 0 }, productClicks: {},
   channels: { search: 7, direct: 5 }, campaigns: {}, langs: { en: 9, am: 3 }, countries: {}, entries: {}, heat: { '1-14': 9, '3-10': 4 },
   events: {}, inquiryLines: { agri: 2, pack: 1 }, funnel: { visit: 12, pack: 6, studio: 2, enquiryPack: 1 }, eng: {}, leaves: 10, engaged: 6, secs: 420, vitals: {}, ...over,
 });
@@ -34,7 +34,6 @@ const cur = aggregate({
   pages: { '/': 20, '/packaging/': 10, '/packaging/pizza-boxes/': 4, '/abebe-sample/': 3, '/x@y.com/': 1, '/agriculture/?email=abebe@sample-coffee.com.et': 2 },
   entries: { '/': 8, '/abebe-sample/': 1 },
   productClicks: { 'Cleaned Natural Sesame': 6, 'Call me on +251 900 00 33 44': 1 },
-  productInquiries: { 'Pizza boxes': 1, 'My own special thing for Abebe': 1 },
   referrers: { 'google.com': 5, direct: 5, 'abebe kebede': 1 },
   campaigns: { 'spring-launch / email / sesame': 4, 'Abebe Sample': 1 },
   events: { bundle_add: 3, view_3d: 2, reveal_phone: 1 },
@@ -79,7 +78,7 @@ test('the figures are what the staff screens count', () => {
   assert.equal(log.catalogue.packaging.products, 1, 'a product hidden from the site is not counted');
   assert.equal(log.catalogue.packaging.sizesWithWhatFits, 1);
   assert.equal(log.catalogue.packaging.shownAs3dBox, 1);
-  assert.deepEqual(log.catalogue.agriculture.interest, [{ name: 'Cleaned Natural Sesame', opened: 6, enquiries: 0 }]);
+  assert.deepEqual(log.catalogue.agriculture.interest, [{ name: 'Cleaned Natural Sesame', opened: 6, enquiries: 1 }], 'asked for in the stored enquiry, whatever the visitor counter says');
   assert.equal(log.certificates.expiringWithin60Days, 1);
   assert.deepEqual(log.health.emailDelivery, { working: false, lastAttempt: at(0) }, 'the status, never the address or the server\'s words');
 });

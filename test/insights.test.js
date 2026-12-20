@@ -48,14 +48,14 @@ test('each team sees its own line; the manager chooses; nobody else gets in', as
   assert.equal(a.line, 'agri', 'a team cannot ask for the other line');
   assert.equal(a.views, 3, 'agriculture pages only');
   assert.ok(a.pages.every((p) => p.path.startsWith('/agriculture')));
-  assert.ok(a.products.some((p) => p.name === 'Premium Spices' && p.opens === 1));
+  assert.ok(a.products.some((p) => p.name === 'Premium Spices' && p.opens === 2), 'its details opened once, and its own page visited once');
   assert.ok(!a.products.some((p) => p.name === 'Pizza boxes'), 'the other line\'s products are not listed');
   assert.equal(a.series.length, 30);
 
   const k = await (await req('GET', '/api/team/insights', { token: pack })).json();
   assert.equal(k.line, 'pack');
   assert.equal(k.views, 2);
-  assert.ok(k.products.some((p) => p.name === 'Pizza boxes' && p.opens === 1));
+  assert.ok(k.products.some((p) => p.name === 'Pizza boxes' && p.opens === 2));
 
   const m = await (await req('GET', '/api/team/insights?line=pack', { token: mgr })).json();
   assert.equal(m.line, 'pack', 'the manager chooses the line');

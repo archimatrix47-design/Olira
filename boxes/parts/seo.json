@@ -5,6 +5,7 @@
   "kind": "public",
   "files": [
     "src/lib/seo.ts",
+    "lib/product-paths.js",
     "src/lib/llms.ts",
     "src/lib/meta-text.js",
     "src/pages/sitemap.xml.ts",

@@ -89,6 +89,7 @@
 .a-table th.num, .a-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .a-table tbody th { font-weight: 500; color: var(--ink); text-align: left; border-bottom: 1px solid var(--line); padding: 10px 12px 10px 0; }
 .a-table td { padding-left: 12px; }
+.a-speed th small { display: block; font-weight: 400; color: var(--ink-2); }
 .v-note { font-size: .8125rem; color: var(--ink-2); margin-top: 10px; }
 .v-trend, .v-cols { width: 100%; height: auto; display: block; overflow: visible; }
 .v-grid { stroke: var(--line); }
@@ -212,6 +213,9 @@
 .v-meter i { display: block; height: 6px; border-radius: 999px; background: var(--fill-2); overflow: hidden; }
 .v-meter i b { display: block; height: 100%; background: var(--viz-a); }
 .a-scroll { overflow-x: auto; }
+/* on a phone a wide table scrolls inside its own card; it does not push the cards past the screen */
+.a-view:is([data-view="traffic"], [data-view="people"], [data-view="products"]) { grid-template-columns: minmax(0, 1fr); }
+.a-scroll:has(.sr-only) { position: relative; } /* words for screen readers stay inside it too */
 @media (prefers-reduced-motion: reduce) { .v-skeleton { animation: none; } }
 
 /* site health on the overview: the facts in a row */

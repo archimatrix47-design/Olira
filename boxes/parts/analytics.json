@@ -14,15 +14,18 @@
   ],
   "tests": [
     "test/insights.test.js",
-    "test/track-events.test.js"
+    "test/track-events.test.js",
+    "test/product-figures.test.js"
   ],
   "uses": [
     "admin-sign-in",
     "agri-catalogue",
     "enquiries",
     "enquiry-work",
+    "lead-store",
     "packaging-catalogue",
     "page-speed",
+    "seo",
     "site-basics",
     "staff-accounts",
     "staff-ui",

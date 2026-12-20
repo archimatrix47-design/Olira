@@ -88,8 +88,8 @@ function renderProducts(a) {
     h('caption', { class: 'sr-only' }, 'Your products: opened and asked about'),
     h('thead', {}, h('tr', {}, ['Product', 'Opened', 'Asked about', 'Per 100 opens', 'Trend'].map((t, i) => h('th', { scope: 'col', class: i && i < 4 ? 'num' : '' }, t)))),
     h('tbody', {}, a.products.map((p) => {
-      const per = p.opens ? (p.enquiries / p.opens) * 100 : null;
-      const flag = p.opens >= 10 && (!p.enquiries || per < 2) ? h('span', { class: 'flag' }, 'Opened often, rarely asked about') : !p.opens ? h('span', { class: 'flag info' }, 'Not opened') : null;
+      const per = p.opens && p.enquiries != null ? (p.enquiries / p.opens) * 100 : null; // null: the enquiries could not be read
+      const flag = p.enquiries != null && p.opens >= 10 && (!p.enquiries || per < 2) ? h('span', { class: 'flag' }, 'Opened often, rarely asked about') : !p.opens ? h('span', { class: 'flag info' }, 'Not opened') : null;
       return h('tr', {},
         h('th', { scope: 'row' }, p.name, flag),
         h('td', { class: 'num' }, int(p.opens), deltaChip(delta(p.opens, p.prevOpens), true)),
