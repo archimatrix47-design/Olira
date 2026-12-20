@@ -17,9 +17,9 @@ function missingQuestions(l) {
     const d = l.design;
     return [
       !d ? 'the bag type and size, or the dimensions you need' : null,
-      gaps.has('volume') ? 'the quantity of bags' : null,
+      gaps.has('quantity') ? 'the quantity of bags' : null,
       'how many colours your print uses',
-      gaps.has('destination or market') ? 'where the bags should be delivered' : null,
+      !sc.details.place ? 'where the bags should be delivered' : null,
       'when you need them',
     ].filter(Boolean);
   }

@@ -1,6 +1,7 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
-import { detailsOf, lineOfLead } from '../../../lib/lead-rules.js';
+import { detailsOf, lineOfLead, phoneOf, productsAsked } from '../../../lib/lead-rules.js';
+import { withText } from '../whatsapp-text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
 
@@ -8,29 +9,78 @@ const LEGAL = /\b(l\.?l\.?c|ltd|limited|plc|inc|incorporated|corp|corporation|co
 /** A company name reduced to what identifies it: "Gulf Trading L.L.C." -> "gulf trading". */
 export const companyKey = (name) => String(name || '').toLowerCase().replace(LEGAL, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+/** A phone number as one buyer's mark, however it was typed; none for made-up ones such as 0900000000. */
+function phoneKey(l) {
+  const p = phoneOf({ phone: l.phone, line: 'pack' }), digits = p ? p.e164.slice(1) || p.call : '';
+  return digits.length >= 9 && !/(\d)\1{5}/.test(digits) ? digits : '';
+}
+
 /**
- * Enquiries grouped by buyer: the same company name first, then the same business
- * email domain (an enquiry without a company joins the company that used its
- * domain), then the same email address. Returns [{ key, leads }].
+ * Enquiries grouped by buyer: the same company name, the same email address or the same phone
+ * number is the same buyer, so nobody is split in two for leaving the company out once. An enquiry
+ * without a company also joins the company that uses its business email domain. Two companies that
+ * share only a domain stay two. Returns [{ key, keys, leads }]: key names the buyer in an address
+ * (#buyers?b=), keys are all the names it answers to.
  */
 export function groupBuyers(list) {
-  const groups = new Map(), byDomain = new Map();
-  const put = (key, l) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(l); };
-  const withCo = [], rest = [];
-  for (const l of list) (companyKey(l.company) ? withCo : rest).push(l);
-  for (const l of withCo) {
-    const key = `co:${companyKey(l.company)}`;
-    const d = detailsOf(l);
-    if (d.domain && !d.freeMail && !byDomain.has(d.domain)) byDomain.set(d.domain, key);
-    put(key, l);
+  const up = new Map(), byDomain = new Map(); // up: every mark points to another mark of its buyer
+  const top = (k) => { while (up.get(k) !== k) { up.set(k, up.get(up.get(k))); k = up.get(k); } return k; };
+  const domainOf = (l) => { const d = detailsOf(l); return d.domain && !d.freeMail ? d.domain : ''; };
+  for (const l of list) if (companyKey(l.company)) { const d = domainOf(l); if (d && !byDomain.has(d)) byDomain.set(d, `co:${companyKey(l.company)}`); }
+  const marks = new Map(list.map((l) => {
+    const co = companyKey(l.company), email = String(l.email || '').trim().toLowerCase(), d = domainOf(l), phone = phoneKey(l);
+    return [l, [co ? `co:${co}` : d && (byDomain.get(d) || `dom:${d}`), email && `em:${email}`, phone && `ph:${phone}`].filter(Boolean)];
+  }));
+  for (const [l, own] of marks) {
+    if (!own.length) own.push(`em:${l.id}`);
+    for (const k of own) if (!up.has(k)) up.set(k, k);
+    for (const k of own.slice(1)) up.set(top(k), top(own[0]));
   }
-  for (const l of rest) {
-    const d = detailsOf(l);
-    const email = String(l.email || '').trim().toLowerCase();
-    put(d.domain && !d.freeMail ? (byDomain.get(d.domain) || `dom:${d.domain}`) : `em:${email || l.id}`, l);
+  const groups = new Map();
+  for (const [l, own] of marks) {
+    const g = groups.get(top(own[0])) || { keys: new Set(), leads: [] };
+    groups.set(top(own[0]), g); g.leads.push(l); for (const k of own) g.keys.add(k);
   }
-  return [...groups].map(([key, ls]) => ({ key, leads: ls.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) }));
+  const rank = (k) => ['co:', 'dom', 'em:', 'ph:'].indexOf(k.slice(0, 3));
+  return [...groups.values()].map(({ keys, leads }) => {
+    const all = [...keys].sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
+    return { key: all[0], keys: all, leads: leads.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt)) };
+  });
 }
+
+/**
+ * What is known about the buyer of one enquiry from their other enquiries, or null when there are
+ * none. list: the enquiries this account may see and nothing else, so a team never learns about the
+ * other line from it. me: the id of who is looking.
+ */
+export function historyOf(lead, list, me) {
+  const group = groupBuyers(list).find((g) => g.leads.some((l) => l.id === lead.id));
+  const others = (group?.leads || []).filter((l) => l.id !== lead.id);
+  if (!others.length) return null;
+  const won = others.filter((l) => l.status === 'won');
+  const quote = others.map((l) => l.quote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
+  const talking = others.find((l) => OPEN.includes(l.status) && l.assignee && l.assignee.id !== me && l.assignee.id !== lead.assignee?.id);
+  return { key: group.key, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
+    // everyone who worked with this buyer, the best one to hand the new enquiry to first
+    people: [...new Set([talking, ...won, ...others].map((l) => l?.assignee?.id).filter(Boolean))] };
+}
+/** The line at the top of the enquiry: "Bought before: 1 won, last quote ETB 260,000, served by Hana." */
+export const historyLine = (x, me) => `${x.won ? `Bought before: ${x.won} won` : `Wrote before: ${x.earlier} ${x.earlier === 1 ? 'enquiry' : 'enquiries'}`}${x.quote ? `, last quote ${money({ [x.quote.currency]: Number(x.quote.total) })}` : ''}${x.servedBy ? `, served by ${x.servedBy.id === me ? 'you' : x.servedBy.name}` : ''}.`;
+
+/** The links behind a buyer's number: tel, and WhatsApp with the first words written (none when the number would open a wrong address). */
+export function phoneLinks(l) {
+  const p = phoneOf(l);
+  return p ? { ...p, tel: `tel:${p.call}`, chat: p.whatsapp ? withText(`https://wa.me/${p.whatsapp}`, helloText(l)) : '' } : null;
+}
+
+/** The first words of a WhatsApp chat with a buyer, so they know at once who writes and why. */
+export function helloText(l) {
+  const first = String(l?.name || '').trim().split(/\s+/)[0], pack = lineOfLead(l) === 'pack';
+  const asked = productsAsked(l).filter((n) => !GENERIC_NAME.test(n)), names = asked.slice(0, 3);
+  const about = asked.length > 3 ? `${names.join(', ')} and more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `Hello${first ? ` ${first}` : ''}, this is ${pack ? 'Olira Packaging' : 'Olira Agro Industry'} about your request${about ? ` for ${about}` : ''}.`;
+}
+const GENERIC_NAME = /^(Agricultural products|Packaging|Not specified|Other|Several products)$/i;
 
 const mostCommon = (arr) => { const c = new Map(); for (const v of arr) if (v) c.set(v, (c.get(v) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
 const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity || []).map((a) => Date.parse(a.at) || 0), ...(l.history || []).map((x) => Date.parse(x.at) || 0));
@@ -51,16 +101,16 @@ export function byValue(line) {
 }
 
 /** What the list and the detail show about one buyer. */
-export function summarise({ key, leads: ls }) {
+export function summarise({ key, keys = [key], leads: ls }) {
   const people = [];
   for (const l of ls) {
     const email = String(l.email || '').trim().toLowerCase();
-    if (!people.some((p) => (email && p.email === email) || (!email && p.name === l.name))) people.push({ name: l.name || '', email, phone: l.phone || '' });
+    if (!people.some((p) => (email && p.email === email) || (!email && p.name === l.name))) people.push({ name: l.name || '', email, phone: l.phone || '', lead: l }); // lead: their latest, for the first words of a chat
   }
   const company = mostCommon(ls.map((l) => String(l.company || '').trim()));
   const market = mostCommon(ls.map((l) => detailsOf(l).market?.name));
   return {
-    key, leads: ls, people, company,
+    key, keys, leads: ls, people, company,
     name: company || people[0]?.name || people[0]?.email || 'Unknown buyer',
     market,
     lines: [...new Set(ls.map(lineOfLead))],
@@ -70,7 +120,7 @@ export function summarise({ key, leads: ls }) {
     lost: ls.filter((l) => l.status === 'lost').length,
     quoted: sumBy(ls.map((l) => l.quote)),
     wonValue: sumBy(ls.filter((l) => l.status === 'won').map((l) => l.quote)),
-    products: [...new Set(ls.map((l) => l.product).filter((p) => p && !/^(Agricultural products|Packaging|Not specified|Other|Several products)$/i.test(p)))],
+    products: [...new Set(ls.map((l) => l.product).filter((p) => p && !GENERIC_NAME.test(p)))],
     ports: [...new Set(ls.map((l) => detailsOf(l).port).filter(Boolean))],
   };
 }

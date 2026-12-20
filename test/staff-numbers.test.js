@@ -56,7 +56,7 @@ test('a lead score reads "Score 90" and lists why', () => {
   assert.equal(scoreLabel(sc), `Score ${sc.score}`);
   const why = scoreReasons(sc);
   assert.equal(why.length, sc.checks.length);
-  assert.ok(why.includes('+15 Company named'), why.join(' | '));
+  assert.ok(why.includes('+10 Company named'), why.join(' | ')); // 10 points on an export enquiry since WO-7
   assert.ok(why.some((r) => r.startsWith('0 ')), 'and what is missing, at 0');
   assert.match(BAND_KEY, /strong from 70, fair from 40, thin below 40/);
   const inbox = read('src/scripts/team/inbox.js');

@@ -6,9 +6,11 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong } from '../../../lib/lead-rules.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong } from '../../../lib/lead-rules.js';
 import { hours, int, pct } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
+import { timeThere } from '../../../lib/buyer-time.js';
+import { historyOf, historyLine, phoneLinks } from './buyer-groups.js';
 import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
@@ -68,6 +70,8 @@ export async function show({ params }) {
     }
     // up and down move through the enquiries, as in Mail
     arrowKeys($('#inboxList'), '.t-row', (id) => select(id, { push: false }));
+    // the buyer's own clock keeps running while the enquiry is open
+    setInterval(() => $$('[data-time-in]').forEach((el) => { el.textContent = theirTime(el.dataset.timeIn); }), 20000);
     // coming back to the tab after a while picks up new enquiries without a click
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !$('[data-view="inbox"]').hidden && Date.now() - loadedAt > 60000) load(true, { quiet: true });
@@ -235,6 +239,7 @@ function renderList() {
       stageName(l.status),
       `Lead score ${sc.score}, ${BAND_LABEL[sc.band].toLowerCase()}`,
       termChips(l).join(', ') || null,
+      flagChips(l, sc.details).join(', ') || null,
       boss() ? LINE_LABEL[lineOf(l)] : null,
       l.assignee ? (isMine(l) ? 'Accepted by you' : `Held by ${l.assignee.name}`) : boss() && OPEN.includes(l.status) ? 'Not handed out' : null,
       l.files?.length ? `${l.files.length} file${l.files.length === 1 ? '' : 's'}` : null,
@@ -252,6 +257,7 @@ function renderList() {
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
         h('span', { class: `a-score ${sc.band}`, title: `${BAND_LABEL[sc.band]}. ${scoreReasons(sc).join(', ')}` }, scoreLabel(sc), h('span', { class: 'sr-only' }, ` out of 100, ${BAND_LABEL[sc.band]}`)),
         ...termChips(l).slice(0, 2).map((c) => h('span', { class: 't-chip' }, c)),
+        ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
         l.design ? h('span', { class: 't-files' }, 'Studio design') : null,
@@ -308,11 +314,11 @@ function renderDetail() {
   if (!l) { panes().classList.remove('is-detail'); box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose an enquiry'), 'Its details, files and reply tools open here. Arrow keys move through the list.')); return; }
   // keep what someone is typing when the enquiry re-renders after an action
   const keep = captureDrafts(box, l.id);
-  const sc = scoreOf(l), d = sc.details;
+  const sc = scoreOf(l), d = sc.details, flags = flagChips(l, d);
   const key = scoreKey(l, sc);
   const who = l.name || 'this buyer';
   const mine = isMine(l);
-  const digits = String(l.phone || '').replace(/[^\d+]/g, '');
+  const past = historyOf(l, all, session.user?.id);
 
   const ownerBar = h('div', { class: 't-owner-bar', 'data-focus-scope': `owner-${l.id}` },
     !l.assignee && OPEN.includes(l.status) && !boss()
@@ -322,7 +328,7 @@ function renderDetail() {
       const ok = await confirmDialog({ title: 'Release this enquiry?', body: `It goes back to To accept so someone else on the ${LINE_NAME[lineOf(l)]} team can take it.`, confirm: 'Release' });
       if (ok) update(l, { assign: 'none' }, 'Released. It is back in To accept.');
     } }, 'Release') : null,
-    boss() ? assignSelect(l) : null,
+    boss() ? assignSelect(l, past?.people) : null,
     (() => {
       const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: (v) => update(l, { status: v }, `Moved to ${stageName(v)}.`) });
       return h('div', { class: 't-stage' }, h('label', { class: 'a-stage' }, 'Stage', stage.select), stage.button);
@@ -331,7 +337,7 @@ function renderDetail() {
   const facts = h('dl', { class: 't-facts' },
     fact('Reference', referenceOf(l)),
     fact('Email', l.email ? h('a', { href: `mailto:${l.email}` }, l.email) : 'Not given'),
-    fact('Phone', l.phone ? h('span', { class: 't-inline' }, h('a', { href: `tel:${digits}` }, l.phone), digits ? h('a', { class: 'btn btn-ghost btn-sm', href: `https://wa.me/${digits.replace('+', '')}`, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : 'Not given'),
+    fact('Phone', l.phone ? phoneFact(l, d.market) : 'Not given'),
     fact('Asked about', l.product || 'Not specified'),
     d.market ? fact('Market', `${d.market.name}, from the ${d.market.from}`) : null,
     d.port ? fact(isPack(l) ? 'Delivery' : 'Destination port', d.port) : null,
@@ -346,18 +352,19 @@ function renderDetail() {
       h('div', {},
         h('h2', {}, l.name || 'Unknown'),
         h('p', {}, [l.company, l.email].filter(Boolean).join(', ')),
-        termChips(l).length ? h('p', { class: 't-chips', 'aria-label': 'What the buyer asked for' }, ...[l.product && !GENERIC.test(l.product) ? l.product : null, ...termChips(l)].filter(Boolean).map((c) => h('span', { class: 't-chip' }, c))) : null),
+        termChips(l).length || flags.length ? h('p', { class: 't-chips', 'aria-label': 'What the buyer asked for' }, ...[l.product && !GENERIC.test(l.product) ? l.product : null, ...termChips(l)].filter(Boolean).map((c) => h('span', { class: 't-chip' }, c)), ...flags.map((c) => h('span', { class: 't-chip t-flag' }, c))) : null),
       h('div', { class: 'a-lead-meta' },
         boss() ? h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]) : null,
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
     ...(addressSeemsWrong(l) ? [h('p', { class: 't-mail-note' }, l.phone ? 'The buyer\'s address seems wrong, call them.' : 'The buyer\'s address seems wrong, and they left no phone number.')] : []),
+    ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, `${historyLine(past, session.user?.id)} `, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': 'See all enquiries from this buyer' }, 'See all'))] : []),
     ownerBar,
     jumpBar(l),
     section('Buyer', facts,
       h('details', { class: 't-why' }, h('summary', {}, `Why the lead scores ${sc.score}`),
-        h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, c.ok ? `+${c.pts}` : '0'), c.label))))),
+        h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, pointsOf(c)), c.label))))),
     section('Message', h('p', { class: 'a-lead-msg' }, String(l.message || '').trim() || 'No message.')),
   ];
   if (bundleCount(l)) parts.push(section('Packing list', bundleTable(l)));
@@ -387,13 +394,22 @@ function captureDrafts(box, id) {
 
 const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, v));
 
+const theirTime = (cc) => `Their time now: ${timeThere(cc)}`;
+// the number as the buyer typed it, the links as it is dialled, and what time it is there
+function phoneFact(l, market) {
+  const p = phoneLinks(l), clock = market && timeThere(market.cc);
+  return h('span', { class: 't-phone' },
+    h('span', { class: 't-inline' }, p ? h('a', { href: p.tel }, l.phone) : l.phone, p?.chat ? h('a', { class: 'btn btn-ghost btn-sm', href: p.chat, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null),
+    p?.local || clock ? h('span', { class: 'a-note' }, p?.local ? `Opens as ${spacedPhone(p.e164)}. ` : null, clock ? h('span', { 'data-time-in': market.cc }, theirTime(market.cc)) : null) : null);
+}
+
 // "Score 90" opens its key: what the buyer gave, what is missing, and what the bands mean
 function scoreKey(l, sc) {
   const id = `scoreWhy-${l.id}`;
   const button = h('button', { type: 'button', class: `a-score ${sc.band} t-score-btn`, popovertarget: id, 'aria-label': `${scoreLabel(sc)} out of 100, ${BAND_LABEL[sc.band]}. Show why` }, scoreLabel(sc));
   const pop = h('div', { id, popover: 'auto', class: 't-score-pop', role: 'dialog', 'aria-label': `Why the lead scores ${sc.score}` },
     h('p', { class: 't-score-pop-head' }, `${scoreLabel(sc)}, ${BAND_LABEL[sc.band].toLowerCase()}`),
-    h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, c.ok ? `+${c.pts}` : '0'), c.label))),
+    h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, pointsOf(c)), c.label))),
     h('p', { class: 't-score-pop-key' }, BAND_KEY));
   // opens under the button, kept on screen (the popover itself sits in the top layer)
   pop.addEventListener('toggle', (e) => {
@@ -430,11 +446,13 @@ function section(title, ...children) {
   return h('section', { class: 't-section', 'aria-labelledby': id, 'data-focus-scope': `${id}-${selectedId}` }, h('h3', { id }, title), ...children);
 }
 
-function assignSelect(l) {
-  const members = teamOf(lineOf(l));
+function assignSelect(l, known = []) {
+  // whoever already worked with this buyer comes first
+  const rank = (m) => (known.includes(m.id) ? known.indexOf(m.id) : known.length);
+  const members = [...teamOf(lineOf(l))].sort((a, b) => rank(a) - rank(b));
   if (!members.length) return h('p', { class: 'a-note' }, `No one is on the ${LINE_NAME[lineOf(l)]} team yet. Ask the site administrator to add someone.`);
   const hand = confirmSelect({
-    options: [['', `Hand to someone in ${LINE_NAME[lineOf(l)]}`], ...members.map((m) => [m.id, m.name])],
+    options: [['', `Hand to someone in ${LINE_NAME[lineOf(l)]}`], ...members.map((m) => [m.id, known.includes(m.id) ? `${m.name} (knows this buyer)` : m.name])],
     value: l.assignee?.id || '', label: 'Hand this enquiry to', verb: 'Hand',
     onConfirm: (v) => update(l, { assign: v }, `Handed to ${members.find((m) => m.id === v)?.name || 'them'}.`),
   });

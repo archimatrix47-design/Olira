@@ -7,6 +7,8 @@
   "files": [
     "lib/workspace.js",
     "lib/lead-rules.js",
+    "lib/buyer-words.js",
+    "lib/buyer-time.js",
     "src/scripts/team/inbox.js",
     "src/scripts/team/lists.js",
     "src/scripts/team/compose.js",
@@ -25,7 +27,8 @@
     "test/workspace.test.js",
     "test/buyers.test.js",
     "test/figures.test.js",
-    "test/same-moment.test.js"
+    "test/same-moment.test.js",
+    "test/buyer-reading.test.js"
   ],
   "uses": [
     "agri-catalogue",

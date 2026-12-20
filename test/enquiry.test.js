@@ -79,10 +79,13 @@ test('the inbox, the score and the CSV read new and old enquiries alike', () => 
   assert.deepEqual(termChips(now), ['500 MT', 'CIF Rotterdam', 'March 2027']);
   assert.deepEqual(termChips({ ...now, incoterm: 'FOB Djibouti' }), ['500 MT', 'FOB Djibouti', 'March 2027'], 'FOB Djibouti names its own port');
   const sc = scoreOf(now);
-  assert.equal(sc.score, 100, 'company, business email, phone code, product, volume, port, terms');
-  assert.ok(sc.checks.some((c) => c.ok && c.label === 'Terms given (CIF, March 2027)'));
+  assert.equal(sc.score, 100, 'volume, port, business email, shipment window, phone code, company, product, Incoterm');
+  // WO-7: the shipment window and the Incoterm count on their own
+  assert.ok(sc.checks.some((c) => c.ok && c.label === 'Shipment window given (March 2027)'));
+  assert.ok(sc.checks.some((c) => c.ok && c.label === 'Incoterm given (CIF)'));
   // an enquiry from before the fields: the port and quantity were written into the message
   const old = { product: 'Agricultural products', message: 'Destination port: Jeddah\nQuantity: 40 MT\n\nSesame please', email: 'sample.buyer.x@gmail.com' };
   assert.deepEqual([detailsOf(old).port, detailsOf(old).volume, detailsOf(old).incoterm], ['Jeddah', '40 MT', null]);
-  assert.ok(scoreOf(old).checks.some((c) => !c.ok && c.label === 'Short message'));
+  assert.ok(scoreOf(old).checks.some((c) => c.ok && c.label === 'Volume given (40 MT)'));
+  assert.ok(scoreOf(old).checks.some((c) => !c.ok && c.label === 'No shipment window'));
 });

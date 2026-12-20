@@ -1372,6 +1372,8 @@
    "files": [
     "lib/workspace.js",
     "lib/lead-rules.js",
+    "lib/buyer-words.js",
+    "lib/buyer-time.js",
     "src/scripts/team/inbox.js",
     "src/scripts/team/lists.js",
     "src/scripts/team/compose.js",
@@ -1390,7 +1392,8 @@
     "test/workspace.test.js",
     "test/buyers.test.js",
     "test/figures.test.js",
-    "test/same-moment.test.js"
+    "test/same-moment.test.js",
+    "test/buyer-reading.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1474,6 +1477,16 @@
      "name": "certificateFile",
      "from": "certificates",
      "as": "attachmentFor"
+    },
+    {
+     "name": "catalogue",
+     "from": "packaging-catalogue",
+     "as": "catalogue"
+    },
+    {
+     "name": "agriProducts",
+     "from": "agri-catalogue",
+     "as": "agriProducts"
     }
    ],
    "offers": [
@@ -1495,6 +1508,7 @@
    ],
    "guards": 0,
    "imports": [
+    "contact",
     "enquiries",
     "image-upload",
     "packing-list",

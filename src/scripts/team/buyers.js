@@ -5,7 +5,7 @@
 // both. Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
-import { groupBuyers, summarise, money, byValue } from './buyer-groups.js';
+import { groupBuyers, summarise, money, byValue, phoneLinks } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 
 /* ---------------- the view ---------------- */
@@ -29,10 +29,12 @@ export async function show({ params } = {}) {
   try {
     buyers = groupBuyers(await leads()).map(summarise);
     const want = params?.get('b');
-    selected = want && buyers.some((b) => b.key === want) ? want : selected && buyers.some((b) => b.key === selected) ? selected : null;
+    // a buyer answers to every name it has: company, email address and phone number
+    const named = (k) => (k && buyers.find((b) => b.keys.includes(k))?.key) || null;
+    selected = named(want) || named(selected);
     renderList();
     renderDetail();
-    if (want && selected) panes().classList.add('is-detail');
+    if (named(want)) panes().classList.add('is-detail');
   } catch (e) { if (e.status !== 401) toast(e.message, 'error'); }
   finally { view.removeAttribute('aria-busy'); }
 }
@@ -90,11 +92,14 @@ function back() {
 }
 
 const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, v));
+function phone(p) {
+  const links = phoneLinks(p.lead);
+  return h('span', { class: 't-inline' }, links ? h('a', { href: links.tel }, p.phone) : p.phone, links?.chat ? h('a', { class: 'btn btn-ghost btn-sm', href: links.chat, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null);
+}
 function renderDetail() {
   const box = $('#buyerDetail');
   const b = buyers.find((x) => x.key === selected);
   if (!b) { box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose a buyer'), 'Their people, every enquiry and quote, and where each stands open here.')); return; }
-  const digits = (p) => String(p || '').replace(/[^\d+]/g, '');
   box.replaceChildren(
     backButton('Buyers', back),
     h('header', { class: 't-detail-head' },
@@ -108,7 +113,7 @@ function renderDetail() {
       h('ul', { class: 't-people-list' }, b.people.map((p) => h('li', {},
         h('strong', {}, p.name || 'No name given'),
         p.email ? h('a', { href: `mailto:${p.email}` }, p.email) : null,
-        p.phone ? h('span', { class: 't-inline' }, h('a', { href: `tel:${digits(p.phone)}` }, p.phone), digits(p.phone) ? h('a', { class: 'btn btn-ghost btn-sm', href: `https://wa.me/${digits(p.phone).replace('+', '')}`, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : null)))),
+        p.phone ? phone(p) : null)))),
     h('section', { class: 't-section' }, h('h3', {}, 'At a glance'),
       h('dl', { class: 't-facts' },
         fact('First enquiry', b.first ? `${formatDate(b.first)}, ${timeAgo(b.first)}` : 'Unknown'),
