@@ -129,7 +129,7 @@ test('an enquiry: the inbox is told, the line\'s team on blind copy, and the buy
   assert.equal(header(note.data, 'Bcc'), undefined, 'a blind copy stays blind');
   assert.equal(header(note.data, 'Subject'), 'New Product Inquiry: Humera sesame');
   assert.deepEqual(thanks.to, ['buyer@example.com']);
-  assert.equal(header(thanks.data, 'Subject'), 'Thank You - Olira Agro Industry Inquiry');
+  assert.match(header(thanks.data, 'Subject'), /^We have your request, reference A-\d{8}-[A-Z0-9]{4}$/); // WO-34
   const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'inquiries.json'), 'utf8')).find((i) => i.email === 'buyer@example.com');
   assert.equal(rec.emailed, true, 'the enquiry records that the notification went out');
 });

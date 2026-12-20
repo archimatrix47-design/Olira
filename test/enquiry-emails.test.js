@@ -93,17 +93,29 @@ test('a second enquiry on the same day gets a confirmation of its own, with its 
   for (const r of [one, two]) { const rec = recs.find((x) => x.ref === r.reference); assert.ok(rec); assert.equal(r.reference.slice(-4), rec.id.slice(-4).toUpperCase()); }
 });
 
-test('the buyer\'s email keeps today\'s words for both lines and adds the reference and the checked lines under them', async () => {
+test('the buyer\'s email thanks in the name of its own line (WO-34) and adds the reference and the checked lines under it', async () => {
   const s = await site();
   await s.post({ volumeMt: '200', incoterm: 'CIF', port: 'Rotterdam', window: 'March 2027', company: 'Buyer Co' });
   await s.post({ product: 'Packaging', line: 'pack', bundle: [{ productId: 'bag', sizeId: 'm', qty: 20000, colours: 1 }, { productId: 'pizza', sizeId: 's', qty: 3000 }] });
   const [agri, pack] = s.toBuyers();
+  const words = {
+    A: ['Thank you for your enquiry to Olira Agro. We have received it and will get back to you within 24 hours.', 'Olira Agro'],
+    P: ['Thank you for your request to Olira Packaging. We have received it and will get back to you within 24 hours.', 'Olira Packaging'],
+  };
   for (const m of [agri, pack]) {
-    assert.equal(m.subject, 'Thank You - Olira Agro Industry Inquiry');
-    const at = ['Thank You for Your Inquiry', 'Dear Abebe Buyer,', 'Thank you for your interest in Olira Agro Industry products. We have received your inquiry and will get back to you within 24 hours.', 'Your reference is ', 'Please give it when you write to us.', 'You asked for:', 'If you did not send this request, you can ignore this email.', 'Best regards,<br/><strong>Olira Agro Industry Team</strong>'].map((t) => m.html.indexOf(t));
+    const reference = m.html.match(/Your reference is ([A-Z]-\d{8}-[A-Z0-9]{4})\./)?.[1];
+    assert.ok(reference, 'the email names its reference');
+    assert.equal(m.subject, `We have your request, reference ${reference}`);
+    const [thanks, signed] = words[reference[0]];
+    const at = ['Thank You for Your Inquiry', 'Dear Abebe Buyer,', thanks, 'Your reference is ', 'Please give it when you write to us.', 'You asked for:', 'If you did not send this request, you can ignore this email.', `Best regards,<br/><strong>${signed}</strong>`].map((t) => m.html.indexOf(t));
     assert.ok(at.every((x) => x >= 0), `every sentence is there: ${at}`);
     assert.deepEqual([...at].sort((a, b) => a - b), at, 'and in this order');
+    assert.doesNotMatch(m.html, /Olira Agro Industry/, 'no longer the company\'s long name, which read wrong to a packaging buyer');
   }
+  assert.equal(agri.html.match(/Your reference is (.)/)[1], 'A');
+  assert.equal(pack.html.match(/Your reference is (.)/)[1], 'P');
+  // without a reference the subject still reads as a sentence
+  assert.equal(buyerMail({ line: 'pack', name: 'A', reference: '', lines: [] }).subject, 'We have your request');
   for (const t of ['<li style="margin-bottom: 4px;">Humera sesame</li>', 'Volume: 200 MT', 'Incoterm: CIF']) assert.ok(agri.html.includes(t), t);
   for (const t of ['Twisted handle bag, Medium: 20,000, 1 print colour<', 'Pizza boxes, Small: 3,000<']) assert.ok(pack.html.includes(t), t);
   // nothing to check: no empty heading
