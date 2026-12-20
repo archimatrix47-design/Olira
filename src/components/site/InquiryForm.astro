@@ -4,6 +4,7 @@
 // /api/inquiry, and if sending fails keeps the text and offers WhatsApp, email
 // and phone with the message already written.
 import { contact } from '../../lib/site-data';
+import { EU_COFFEE } from '../../scripts/eu-coffee.js';
 
 interface Props {
   prefix: string;            // unique id prefix for this page's fields
@@ -60,6 +61,11 @@ const terms = extra === 'port';
             <option value="Other">Something else</option>
           </select>
           <p class="field-error" id={`${p}-product-error`} hidden></p>
+          {/* coffee chosen: the question for EU importers (agri.js shows it, WO-24) */}
+          <details class="pd-notice form-notice" data-eu-coffee hidden>
+            <summary>{EU_COFFEE.question}</summary>
+            <p>{EU_COFFEE.answer}</p>
+          </details>
         </div>
         <div class="field">
           <label for={`${p}-volume`}>Volume</label>

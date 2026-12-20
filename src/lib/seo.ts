@@ -4,6 +4,7 @@
 // same structured data and the same visible text, so everything here is built
 // from the site's own data and never says more than the pages do.
 import { SITE, contact, products, packagingProducts, certifications, FAMILIES } from './site-data';
+import { EU_COFFEE, isCoffee } from '../scripts/eu-coffee.js';
 
 export const ORG_ID = `${SITE}/#organization`;
 export const SITE_ID = `${SITE}/#website`;
@@ -85,6 +86,7 @@ export function agriFaq() {
     ...(mins.length ? [{ q: 'What is the minimum order?', a: `From ${Math.min(...mins)} MT to ${Math.max(...mins)} MT, depending on the product. Each product's minimum is on its page.` }] : []),
     { q: 'Where are the products processed?', a: `At our facility in Burayu, ${contact.factory?.city || 'west of Addis Ababa'}, where they are cleaned, sorted and tested. The facility processes 20 MT of sesame a day.` },
     ...(certs.length ? [{ q: 'Which certifications does Olira hold?', a: `${list(certs)}.` }] : []),
+    ...(products.some(isCoffee) ? [{ q: EU_COFFEE.faqQuestion, a: EU_COFFEE.answer }] : []),
     { q: 'How do I get a quote?', a: 'Send the product, volume and destination port with the enquiry form on the agriculture page. The export team answers within 24 hours.' },
   ];
 }

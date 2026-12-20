@@ -16,6 +16,7 @@
     "test/message-optional.test.js"
   ],
   "uses": [
+    "agri-catalogue",
     "analytics",
     "email",
     "enquiry-work",

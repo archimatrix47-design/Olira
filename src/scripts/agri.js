@@ -5,6 +5,7 @@
 import { $, h, prefill, getJSON, track } from './common.js';
 import { mountGrid } from './product-grid.js';
 import { askedCert, certRequest } from './cert-ask.js';
+import { EU_COFFEE, askedEu, isCoffee } from './eu-coffee.js';
 
 const toItem = (p) => ({ ...p, sub: p.category, cat: p.category });
 let RAW = JSON.parse($('#productsData').textContent || '[]');
@@ -63,11 +64,22 @@ function chooseProduct(name) {
   sel.dispatchEvent(new Event('change'));
 }
 
+// coffee chosen in the form: the question for EU importers opens beside it (WO-24)
+const euBox = $('#inquiry [data-eu-coffee]');
+const productSel = $('#inquiry [data-product-select]');
+if (euBox && productSel) {
+  const showEu = () => { euBox.hidden = !RAW.some((x) => x.name === productSel.value && isCoffee(x)); };
+  productSel.addEventListener('change', showEu);
+  showEu();
+}
+
 // a product page's "Request a quote" lands here with ?ask=<product id>
 {
   const ask = new URLSearchParams(location.search).get('ask');
   const p = ask && RAW.find((x) => x.id === ask);
   if (p) chooseProduct(p.name);
+  // the coffee page's "Ask about coffee for the EU" adds &eu=1: the message starts with the question
+  if (askedEu(location.search, RAW)) { prefill(EU_COFFEE.note); if (euBox) euBox.open = true; }
   // and "Copy on request" on a product page adds ?cert=<certificate name>: only a certificate listed here
   const cert = askedCert(location.search, [...document.querySelectorAll('.certs .cert > b')].map((b) => b.textContent.trim()));
   if (cert) prefill(certRequest(cert));

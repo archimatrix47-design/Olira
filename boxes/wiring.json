@@ -353,10 +353,12 @@
     "src/pages/agriculture/[slug].astro",
     "src/scripts/agri.js",
     "src/scripts/team/agri-products.js",
-    "src/components/team/views/AgriProducts.astro"
+    "src/components/team/views/AgriProducts.astro",
+    "src/scripts/eu-coffee.js"
    ],
    "tests": [
-    "test/agri-spec.test.js"
+    "test/agri-spec.test.js",
+    "test/eu-coffee.test.js"
    ],
    "data": [
     "products.json"
@@ -382,6 +384,7 @@
    ],
    "usedBy": [
     "analytics",
+    "enquiries",
     "enquiry-work",
     "facts-spreadsheet",
     "packaging-catalogue",
@@ -1147,6 +1150,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "agri-catalogue",
     "analytics",
     "email",
     "enquiry-work",
@@ -1234,6 +1238,7 @@
    ],
    "guards": 1,
    "imports": [
+    "agri-catalogue",
     "packaging-catalogue",
     "site-basics",
     "site-data"
