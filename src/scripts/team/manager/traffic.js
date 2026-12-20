@@ -136,7 +136,7 @@ function renderActions(a) {
     ['reveal_whatsapp', 'Opened WhatsApp number'], ['reveal_phone', 'Opened phone number'], ['email', 'Clicked the email address'],
     ['telegram', 'Opened Telegram'], ['form_start_agri', 'Started the agriculture form'], ['form_start_pack', 'Started the packaging form'],
   ], a);
-  const errors = actionItems([['form_invalid', 'Form sent with missing or wrong fields'], ['form_fail', 'Form could not be sent']], a, { higherIsBetter: false });
+  const errors = actionItems([['form_invalid', 'Form sent with missing or wrong fields'], ['form_refused', 'The form refused a request'], ['form_fail', 'Form could not be sent']], a, { higherIsBetter: false });
   $('#trContact').replaceChildren(
     barList(contact, { emptyText: 'No contact actions recorded in this period yet.' }),
     errors.length ? h('div', { style: 'margin-top:18px' }, h('h3', { class: 'a-label', style: 'margin-bottom:10px' }, 'Form problems'), barList(errors, { tone: 'context' })) : h('span'),

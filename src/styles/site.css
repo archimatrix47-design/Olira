@@ -458,6 +458,16 @@ a.reach-num:hover { color: var(--accent); text-decoration: underline; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .form-status { font-size: .9375rem; font-weight: 600; margin: 0; }
 .form-status.is-ok { color: var(--accent); }
+/* after sending: the form's place is taken by the reference and what was sent */
+.form-sent > * { margin: 0; }
+.form-sent .form-status:focus { outline: none; }
+.form-sent .btn { justify-self: start; }
+.sent-ref { font-size: 1.25rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.sent-ref strong { font-weight: 700; white-space: nowrap; }
+.form-sent h3 { font-size: .9375rem; font-weight: 600; color: var(--ink-2); }
+.sent-lines > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding-block: 9px; border-top: 1px solid var(--line); font-size: .9375rem; line-height: 1.5; }
+.sent-lines dt { color: var(--ink-2); }
+.sent-lines dd { margin: 0; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .form-fail { border-radius: 10px; padding: 14px 16px; background: var(--danger-subtle); color: var(--ink); font-size: .9375rem; line-height: 1.5; }
 .form-fail strong { color: var(--danger); display: block; margin-bottom: 4px; }
 .form-fail .row { flex-wrap: wrap; gap: 8px; margin-top: 10px; }

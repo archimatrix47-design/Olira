@@ -7,16 +7,20 @@
   "files": [
     "lib/enquiries.js",
     "lib/enquiry.js",
+    "lib/enquiry-mail.js",
     "src/components/site/InquiryForm.astro",
     "src/components/site/QuoteBar.astro",
     "src/scripts/quote-bar.js"
   ],
   "tests": [
     "test/enquiry.test.js",
-    "test/message-optional.test.js"
+    "test/message-optional.test.js",
+    "test/enquiry-emails.test.js"
   ],
   "uses": [
+    "agri-catalogue",
     "analytics",
+    "confirmation-limits",
     "email",
     "enquiry-work",
     "lead-store",
@@ -24,6 +28,7 @@
     "site-basics",
     "site-data",
     "staff-accounts",
+    "staff-ui",
     "storage",
     "web-guards"
   ],

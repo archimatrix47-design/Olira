@@ -8,7 +8,7 @@ import { isDefault, NEVER_SEEDED } from '../lib/storage.js';
 
 test('a new data folder is given the defaults, and nothing a running site wrote', () => {
   for (const f of ['products.json', 'packaging-products.json', 'certifications.json', 'contact-details.json', 'branding.json', 'partners.json', 'social-links.json', 'certificate-reminders.json']) assert.equal(isDefault(f), true, f);
-  for (const f of ['analytics.json', 'inquiries.json', 'inquiries-pending.json', 'database.json', 'auth.json', 'team.json', 'targets.json', 'ai-access.json', 'email-status.json', 'packaging-3d.json']) {
+  for (const f of ['analytics.json', 'inquiries.json', 'inquiries-pending.json', 'database.json', 'auth.json', 'team.json', 'targets.json', 'ai-access.json', 'email-status.json', 'packaging-3d.json', 'confirmations.json']) {
     assert.equal(isDefault(f), false, f);
     assert.ok(NEVER_SEEDED.has(f));
   }

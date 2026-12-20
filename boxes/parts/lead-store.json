@@ -8,7 +8,8 @@
     "lib/lead-store.js"
   ],
   "tests": [
-    "test/lead-store.test.js"
+    "test/lead-store.test.js",
+    "test/fake-maria.js"
   ],
   "uses": [
     "enquiry-work",

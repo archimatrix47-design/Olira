@@ -71,6 +71,7 @@
 .t-why .a-why { margin-top: var(--s-4); }
 .t-design { display: grid; gap: 10px; justify-items: start; }
 /* the studio's logo check, carried to the team with the client's design */
+.t-mail-note { margin: 0; padding: 10px 12px; border-radius: var(--t-radius-sm); background: var(--danger-subtle); color: var(--ink); font-size: .875rem; font-weight: 600; line-height: 1.5; }
 .t-logo-note { max-width: 62ch; padding: 10px 12px; border-radius: var(--t-radius-sm); background: var(--accent-subtle); color: var(--ink); font-size: .875rem; line-height: 1.5; }
 
 /* files */

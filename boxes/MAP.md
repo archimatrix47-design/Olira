@@ -29,6 +29,7 @@ flowchart LR
   enquiry_work["Working enquiries"]
   targets["Monthly targets"]
   analytics["Visitor counts"]
+  confirmation_limits["Confirmation limits"]
   enquiries["Enquiries arriving"]
   site_health["Site health check"]
   site_log["Performance log"]
@@ -66,6 +67,8 @@ flowchart LR
   certificates --> email
   certificates --> staff_accounts
   certificates --> storage
+  confirmation_limits --> admin_sign_in
+  confirmation_limits --> storage
   contact --> admin_sign_in
   contact --> social_links
   contact --> storage
@@ -73,7 +76,9 @@ flowchart LR
   email --> admin_sign_in
   email --> storage
   email --> web_guards
+  enquiries --> agri_catalogue
   enquiries --> analytics
+  enquiries --> confirmation_limits
   enquiries --> email
   enquiries --> enquiry_work
   enquiries --> lead_store
@@ -179,7 +184,8 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | analytics, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, storage, web-guards | 1 | 5 |
+| **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
+| **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards | 1 | 6 |
 | **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, site-basics, staff-accounts, staff-ui, storage, web-guards | 9 | 15 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
@@ -192,7 +198,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
 | **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
-| **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiry-work, packaging-3d, product-pages, site-shell, staff-accounts, staff-ui, targets | 0 | 9 |
+| **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, site-shell, staff-accounts, staff-ui, targets | 0 | 9 |
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
 | **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, storage | 1 | 1 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |

@@ -19,6 +19,7 @@
   ],
   "uses": [
     "certificates",
+    "enquiries",
     "enquiry-work",
     "packaging-3d",
     "product-pages",

@@ -6,8 +6,9 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips } from '../../../lib/lead-rules.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong } from '../../../lib/lead-rules.js';
 import { hours, int, pct } from '../../../lib/format.js';
+import { referenceOf } from '../../../lib/enquiry.js';
 import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
@@ -209,7 +210,9 @@ function filtered() {
   const product = $('#inboxProduct').value;
   const scoped = all.filter((l) => (ln === 'all' || lineOf(l) === ln) && (!owner || (owner === 'none' ? !l.assignee : l.assignee?.id === owner)) && (!product || String(l.product || '').trim() === product));
   for (const [k, fn] of Object.entries(test)) { const b = $(`[data-filter-count="${k}"]`); if (b) b.textContent = String(scoped.filter(fn).length); }
-  let list = scoped.filter(test[f] || test.open).filter((l) => !q || [l.name, l.company, l.email, l.phone, l.product, l.message, l.assignee?.name].some((v) => String(v || '').toLowerCase().includes(q)));
+  // a whole reference, read out by a buyer, finds its enquiry wherever it is
+  const named = /^[ap]-\d{8}-\S{4}$/.test(q) && all.filter((l) => referenceOf(l).toLowerCase() === q);
+  let list = named && named.length ? named : scoped.filter(test[f] || test.open).filter((l) => !q || [l.name, l.company, l.email, l.phone, l.product, l.message, l.assignee?.name, referenceOf(l)].some((v) => String(v || '').toLowerCase().includes(q)));
   if (sort === 'oldest') list.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   else if (sort === 'score') list.sort((a, b) => scoreOf(b).score - scoreOf(a).score);
   else list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -326,6 +329,7 @@ function renderDetail() {
     })());
 
   const facts = h('dl', { class: 't-facts' },
+    fact('Reference', referenceOf(l)),
     fact('Email', l.email ? h('a', { href: `mailto:${l.email}` }, l.email) : 'Not given'),
     fact('Phone', l.phone ? h('span', { class: 't-inline' }, h('a', { href: `tel:${digits}` }, l.phone), digits ? h('a', { class: 'btn btn-ghost btn-sm', href: `https://wa.me/${digits.replace('+', '')}`, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : 'Not given'),
     fact('Asked about', l.product || 'Not specified'),
@@ -348,6 +352,7 @@ function renderDetail() {
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
+    ...(addressSeemsWrong(l) ? [h('p', { class: 't-mail-note' }, l.phone ? 'The buyer\'s address seems wrong, call them.' : 'The buyer\'s address seems wrong, and they left no phone number.')] : []),
     ownerBar,
     jumpBar(l),
     section('Buyer', facts,
@@ -468,7 +473,7 @@ async function remove(l) {
 function csv() {
   const rows = filtered();
   if (!rows.length) return toast('There are no enquiries in this view to download.', 'error');
-  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['bundle', 'Packing list']];
+  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['confirmed', 'Confirmation emailed'], ['ref', 'Reference'], ['bundle', 'Packing list']];
   // quote every cell, and neutralise a leading = + - @ so spreadsheets never run it as a formula
   const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const value = (r, k) => {
@@ -482,6 +487,7 @@ function csv() {
     if (k === 'volume') return sc.details.volume || '';
     if (k === 'incoterm') return sc.details.incoterm || '';
     if (k === 'window') return sc.details.window || '';
+    if (k === 'ref') return referenceOf(r);
     if (k === 'bundle') return bundleText(r);
     if (k === 'quote') return r.quote ? `${r.quote.number} ${r.quote.currency} ${r.quote.total}` : '';
     if (k === 'contacted' || k === 'taken') { const x = k === 'taken' ? takenHours(r) : contactHours(r); return x == null ? '' : x.toFixed(1); }

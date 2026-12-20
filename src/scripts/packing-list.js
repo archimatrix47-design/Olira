@@ -258,6 +258,7 @@ $('#plSend')?.addEventListener('click', () => {
   const bad = lines.findIndex((l) => problem(l));
   if (bad >= 0) { renderDialog(); $$('.pl-line', dialog).forEach((li, i) => refreshLine(li, lines[i], true)); $(`.pl-line[data-index="${bad}"] input`, dialog)?.focus(); track({ event: 'bundle_below_min' }); return; }
   dialog.close();
+  formHooks.again?.(); // a request was just sent: the form comes back for the next one
   const form = $('#inquiry');
   if (form) form.dataset.product = 'Packaging';
   track({ event: 'bundle_send' });
@@ -277,6 +278,14 @@ formHooks.bundle = () => {
   if (bad) return { error: `${byId(bad.productId)?.name}: ${problem(bad)}` };
   return { items: lines.map((l) => ({ productId: l.productId, sizeId: l.sizeId || undefined, qty: units(l.qty), colours: l.colours === '' ? undefined : Number(l.colours) })) };
 };
+/** The list as the buyer wrote it: one line of words per product, with its quantity. */
+formHooks.listLines = () => lines.map((l) => {
+  const p = byId(l.productId), size = (p.sizes || []).find((s) => s.id === l.sizeId)?.label, q = units(l.qty);
+  return { what: [p.name, size, l.colours === '' || l.colours == null ? '' : colourLabel(l.colours).toLowerCase()].filter(Boolean).join(', '), qty: q ? fmt(q) : '' };
+});
+/** The same as plain text, for a WhatsApp message or an email written by the buyer; '' without a list. */
+export const listText = () => formHooks.listLines().map((l) => `- ${l.what}${l.qty ? `: ${l.qty}` : ''}`).join('\n');
+formHooks.listText = listText;
 formHooks.bundleProblem = () => {
   track({ event: 'bundle_below_min' });
   const i = lines.findIndex((l) => problem(l));

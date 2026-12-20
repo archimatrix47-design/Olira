@@ -142,9 +142,50 @@ getJSON('/api/branding').then((b) => {
    field by field, posts JSON to data-endpoint, announces the result in a live
    region, and if sending fails keeps the visitor's text and offers phone,
    WhatsApp and email with the message already filled in. */
-export function prefill(msg) { const m = $('#message'); if (m) { m.value = msg; m.dispatchEvent(new Event('input')); } }
+export function prefill(msg) { formHooks.again?.(); const m = $('#message'); if (m) { m.value = msg; m.dispatchEvent(new Event('input')); } }
 // Page scripts can add to a request: pack.js sets formHooks.design to send the studio design.
+// formHooks.again() brings the form back after a request was sent.
 export const formHooks = {};
+
+/** "What you sent", in the buyer's own words: [label, value] lines for the panel after sending. */
+export function sentLines(payload, { list = [], qty = '', files = 0, design = false, message = '' } = {}) {
+  const product = payload.product === 'Other' ? 'Something else' : payload.product;
+  const named = product && !/^(Packaging|Agricultural products)$/i.test(product);
+  return [
+    ...list.map((l) => [l.what, l.qty]),
+    !list.length && named && ['Product', product],
+    qty && ['Quantity', qty],
+    payload.volumeMt && ['Volume', `${Number(payload.volumeMt).toLocaleString('en-US')} MT`],
+    payload.port && ['Destination port', payload.port],
+    payload.incoterm && ['Incoterm', payload.incoterm === 'Other' ? 'Another term' : payload.incoterm],
+    payload.window && ['Shipment window', payload.window],
+    design && ['Design', 'Sent with your request'],
+    files && ['Files', `${files} file${files === 1 ? '' : 's'}`],
+    message && ['Message', message],
+  ].filter(Boolean);
+}
+
+/** The panel that takes the form's place. Everything in it is written as text. */
+function sentPanel({ sentence, reply, lines, email, again }) {
+  const box = h('div', { class: 'sheet form form-sent', 'data-sent': '' });
+  const first = h('p', { class: 'form-status is-ok', tabindex: '-1' }, sentence);
+  box.append(first);
+  if (reply.reference) {
+    const ref = h('p', { class: 'sent-ref' }, 'Your reference: ');
+    ref.append(h('strong', {}, reply.reference));
+    box.append(ref);
+  }
+  if (lines.length) {
+    const dl = h('dl', { class: 'sent-lines' });
+    for (const [k, v] of lines) { const row = h('div'); row.append(h('dt', {}, k), h('dd', {}, v)); dl.append(row); }
+    box.append(h('h3', {}, 'What you sent'), dl);
+  }
+  if (reply.confirmed) box.append(h('p', { class: 'note' }, `We have also sent this to ${email}. If it does not arrive, look in your spam folder.`));
+  const btn = h('button', { class: 'btn btn-lg', type: 'button' }, 'Send another request');
+  btn.addEventListener('click', again);
+  box.append(btn);
+  return { box, first };
+}
 
 const FILE_EXT = /\.(pdf|ai|eps|svg|png|jpe?g|webp)$/i;
 function checkFiles(input) {
@@ -207,6 +248,45 @@ for (const form of $$('form[data-endpoint]')) {
   const btnText = btn.textContent;
 
   form.addEventListener('focusin', () => track({ event: 'form_start' }), { once: true });
+
+  // after a request is in, a panel with its reference and lines takes the form's place;
+  // "Send another request", or choosing another product on the page, brings the form back
+  let panel = null;
+  const again = () => {
+    if (!panel) return;
+    panel.remove(); panel = null;
+    form.hidden = false;
+    status.textContent = ''; status.classList.remove('is-ok');
+  };
+  formHooks.again = again;
+  const showSent = (sentence, reply, lines, email) => {
+    status.classList.add('is-ok');
+    status.textContent = sentence;
+    form.reset(); delete form.dataset.product; syncConsent();
+    const made = sentPanel({ sentence, reply, lines, email, again: () => { again(); fields[0]?.focus(); } });
+    panel = made.box;
+    form.after(panel);
+    form.hidden = true;
+    made.first.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  };
+  // the request did not get through: WhatsApp, email and a call, with the whole request written out
+  const offerDirect = async (text, product) => {
+    $('[data-fail="mail"]', fail).href = `mailto:${salesEmail()}?subject=${encodeURIComponent(product + ' enquiry')}&body=${encodeURIComponent(text)}`;
+    // the numbers are fetched only now, after a failed send (see reach.js)
+    const waLink = $('[data-fail="wa"]', fail), telLink = $('[data-fail="tel"]', fail);
+    waLink.hidden = true; telLink.hidden = true;
+    fail.hidden = false;
+    try {
+      const c = await reveal();
+      if (c.whatsapp) {
+        // WhatsApp documents %20-style encoding for text=; URLSearchParams would write + for spaces
+        const wa = new URL(c.whatsapp.href); wa.search = '';
+        waLink.href = `${wa.href}?text=${encodeURIComponent(text)}`; waLink.hidden = false;
+      }
+      if (c.phones?.[0]) { telLink.href = c.phones[0].href; telLink.hidden = false; }
+    } catch (x) { /* email stays available */ }
+  };
 
   // packaging: the consent box appears once files or the studio design are being sent
   const fileInput = $('input[type=file][name=files]', form), designBox = $('[data-send-design]', form), consentRow = $('[data-consent]', form);
@@ -275,6 +355,9 @@ for (const form of $$('form[data-endpoint]')) {
     }
     const termsText = [payload.volumeMt && `Volume: ${payload.volumeMt} MT`, payload.port && `Destination port: ${payload.port}`, payload.incoterm && `Incoterm: ${payload.incoterm}`, payload.window && `Shipment window: ${payload.window}`].filter(Boolean).join('\n');
     if (bundle?.items?.length) payload.bundle = bundle.items;
+    // read before the form and the list are emptied: what the buyer sent, for the panel and for WhatsApp or email
+    const list = bundle?.items?.length ? formHooks.listLines?.() || [] : [];
+    const directText = `${payload.product} enquiry from ${payload.name}${payload.company ? ', ' + payload.company : ''}\n\n${[list.length && `Packing list:\n${formHooks.listText()}`, termsText, payload.message].filter(Boolean).join('\n\n')}`;
 
     btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Sending';
     status.textContent = 'Sending your request.';
@@ -300,45 +383,34 @@ for (const form of $$('form[data-endpoint]')) {
     try {
       const res = await fetch(form.dataset.endpoint, { method: 'POST', headers, body, signal: ctrl.signal });
       const reply = await res.json().catch(() => ({}));
+      const sent = sentLines(payload, { list, qty: (data.qty || '').trim(), files: body instanceof FormData && !reply.saved ? fileInput?.files?.length || 0 : 0, design: !!extras, message: data.message.trim() });
       if (!res.ok && reply.saved) {
         // the enquiry is in, only the files were refused
-        status.classList.add('is-ok');
-        status.textContent = reply.error;
-        form.reset(); delete form.dataset.product; syncConsent();
+        showSent(reply.error, reply, sent, payload.email);
+        if (payload.bundle) formHooks.sent?.();
         return;
       }
-      // the server refused something the visitor can fix (a packing list line under its
-      // minimum, a product no longer offered): say what, keep everything as it is
-      if (res.status === 400 && reply.error && reply.code) {
+      // the server refused the request and says why: that is not a sending fault, and nobody
+      // should check the mail settings for it (its own count, form_refused)
+      if (res.status >= 400 && res.status < 500 && reply.error) {
+        track({ event: 'form_refused' });
         status.textContent = reply.error;
-        const bad = reply.field && form.elements[reply.field];
-        if (bad && bad.id) { showError(bad, reply.error); bad.focus(); }
-        formHooks.rejected?.(reply);
+        if (reply.code) {
+          // something the visitor can fix (a packing list line under its minimum, a product
+          // no longer offered): everything stays as it is
+          const bad = reply.field && form.elements[reply.field];
+          if (bad && bad.id) { showError(bad, reply.error); bad.focus(); }
+          formHooks.rejected?.(reply);
+        } else await offerDirect(directText, payload.product);
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      status.classList.add('is-ok');
-      status.textContent = body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within 24 hours.' : 'Thank you. Your request is in and our team will reply within 24 hours.';
-      form.reset(); delete form.dataset.product; syncConsent();
+      showSent(body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within 24 hours.' : 'Thank you. Your request is in and our team will reply within 24 hours.', reply, sent, payload.email);
       if (payload.bundle) formHooks.sent?.();
       try { window.gtag('event', 'form_submission', { form_name: 'inquiry', product: payload.product }); window.trackConversion({ product: payload.product }); } catch (err) {}
     } catch (err) {
-      const body = `${payload.product} enquiry from ${payload.name}${payload.company ? ', ' + payload.company : ''}\n\n${[termsText, payload.message].filter(Boolean).join('\n\n')}`;
       track({ event: 'form_fail' });
-      $('[data-fail="mail"]', fail).href = `mailto:${salesEmail()}?subject=${encodeURIComponent(payload.product + ' enquiry')}&body=${encodeURIComponent(body)}`;
-      // the numbers are fetched only now, after a failed send (see reach.js)
-      const waLink = $('[data-fail="wa"]', fail), telLink = $('[data-fail="tel"]', fail);
-      waLink.hidden = true; telLink.hidden = true;
-      fail.hidden = false;
-      try {
-        const c = await reveal();
-        if (c.whatsapp) {
-          // WhatsApp documents %20-style encoding for text=; URLSearchParams would write + for spaces
-          const wa = new URL(c.whatsapp.href); wa.search = '';
-          waLink.href = `${wa.href}?text=${encodeURIComponent(body)}`; waLink.hidden = false;
-        }
-        if (c.phones?.[0]) { telLink.href = c.phones[0].href; telLink.hidden = false; }
-      } catch (x) { /* email stays available */ }
+      await offerDirect(directText, payload.product);
       status.textContent = 'Sending failed. Your details are still in the form.';
     } finally {
       clearTimeout(timer);

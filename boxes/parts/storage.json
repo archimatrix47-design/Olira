@@ -27,6 +27,7 @@
     "inquiries.json",
     "packaging-3d.json",
     "targets.json",
-    "team.json"
+    "team.json",
+    "confirmations.json"
   ]
 }

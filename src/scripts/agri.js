@@ -2,7 +2,7 @@
 // details window's purity and minimum order, the "Ask about this product" link,
 // a fresh render if the admin has changed the products since the build, and the
 // home page's product lines (?p=sesame) pointed out when the visitor arrives.
-import { $, h, prefill, getJSON, track } from './common.js';
+import { $, h, prefill, getJSON, track, formHooks } from './common.js';
 import { mountGrid } from './product-grid.js';
 import { askedCert, certRequest } from './cert-ask.js';
 
@@ -55,6 +55,7 @@ for (const a of document.querySelectorAll('.ag-hero [data-p]')) a.addEventListen
 function chooseProduct(name) {
   const form = $('#inquiry');
   if (!form) return;
+  formHooks.again?.(); // a request was just sent: the form comes back for the next one
   form.dataset.product = name;
   const sel = form.querySelector('[data-product-select]');
   if (!sel) { prefill(`Interested in ${name}. Volume and shipment window: `); return; }

@@ -33,6 +33,7 @@
   "enquiry-work",
   "targets",
   "analytics",
+  "confirmation-limits",
   "enquiries",
   "site-health",
   "site-log",
@@ -146,6 +147,7 @@
     "analytics",
     "branding",
     "certificates",
+    "confirmation-limits",
     "contact",
     "email",
     "marketing-tags",
@@ -246,7 +248,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "adminAuth",
@@ -383,6 +385,7 @@
    ],
    "usedBy": [
     "analytics",
+    "enquiries",
     "enquiry-work",
     "facts-spreadsheet",
     "packaging-catalogue",
@@ -504,7 +507,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "dataDir",
@@ -919,6 +922,71 @@
    "sends": [],
    "hears": []
   },
+  "confirmation-limits": {
+   "name": "Confirmation limits",
+   "does": "How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back.",
+   "kind": "sales",
+   "files": [
+    "lib/confirmation-limits.js"
+   ],
+   "tests": [
+    "test/confirmation-limits.test.js"
+   ],
+   "data": [
+    "confirmations.json"
+   ],
+   "reads": [],
+   "uses": [
+    "admin-sign-in",
+    "storage"
+   ],
+   "usedBy": [
+    "enquiries"
+   ],
+   "plugOrder": 22,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "tokenSecret",
+     "from": "admin-sign-in",
+     "as": "tokenSecret"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    }
+   ],
+   "offers": [
+    "mayConfirm",
+    "clearOldConfirmations"
+   ],
+   "routes": [],
+   "guards": 0,
+   "imports": [],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "contact": {
    "name": "Company details",
    "does": "The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button.",
@@ -1151,18 +1219,22 @@
    "files": [
     "lib/enquiries.js",
     "lib/enquiry.js",
+    "lib/enquiry-mail.js",
     "src/components/site/InquiryForm.astro",
     "src/components/site/QuoteBar.astro",
     "src/scripts/quote-bar.js"
    ],
    "tests": [
     "test/enquiry.test.js",
-    "test/message-optional.test.js"
+    "test/message-optional.test.js",
+    "test/enquiry-emails.test.js"
    ],
    "data": [],
    "reads": [],
    "uses": [
+    "agri-catalogue",
     "analytics",
+    "confirmation-limits",
     "email",
     "enquiry-work",
     "lead-store",
@@ -1170,6 +1242,7 @@
     "site-basics",
     "site-data",
     "staff-accounts",
+    "staff-ui",
     "storage",
     "web-guards"
    ],
@@ -1177,10 +1250,11 @@
     "agri-catalogue",
     "analytics",
     "enquiry-work",
+    "manager-reports",
     "packaging-catalogue",
     "product-pages"
    ],
-   "plugOrder": 22,
+   "plugOrder": 23,
    "receives": [
     {
      "name": "rateLimit",
@@ -1228,6 +1302,11 @@
      "as": "teamEmailsFor"
     },
     {
+     "name": "managerEmails",
+     "from": "staff-accounts",
+     "as": "managerEmails"
+    },
+    {
      "name": "workspaceUrl",
      "from": "enquiry-work",
      "as": "workspaceUrl"
@@ -1238,9 +1317,19 @@
      "as": "catalogue"
     },
     {
+     "name": "agriProducts",
+     "from": "agri-catalogue",
+     "as": "agriProducts"
+    },
+    {
      "name": "recordInquiry",
      "from": "analytics",
      "as": "recordInquiry"
+    },
+    {
+     "name": "mayConfirm",
+     "from": "confirmation-limits",
+     "as": "mayConfirm"
     }
    ],
    "offers": [],
@@ -1249,9 +1338,11 @@
    ],
    "guards": 1,
    "imports": [
+    "enquiry-work",
     "packaging-catalogue",
     "site-basics",
-    "site-data"
+    "site-data",
+    "staff-ui"
    ],
    "calls": {},
    "sends": [],
@@ -1281,7 +1372,8 @@
    "tests": [
     "test/workspace.test.js",
     "test/buyers.test.js",
-    "test/figures.test.js"
+    "test/figures.test.js",
+    "test/same-moment.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1583,7 +1675,8 @@
     "lib/lead-store.js"
    ],
    "tests": [
-    "test/lead-store.test.js"
+    "test/lead-store.test.js",
+    "test/fake-maria.js"
    ],
    "data": [
     "inquiries.json",
@@ -1639,6 +1732,7 @@
     "get",
     "add",
     "put",
+    "change",
     "remove",
     "health",
     "status",
@@ -1677,6 +1771,7 @@
    "reads": [],
    "uses": [
     "certificates",
+    "enquiries",
     "enquiry-work",
     "packaging-3d",
     "product-pages",
@@ -1698,6 +1793,7 @@
    "guards": 0,
    "imports": [
     "certificates",
+    "enquiries",
     "enquiry-work",
     "packaging-3d",
     "product-pages",
@@ -1887,7 +1983,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "distPath",
@@ -2565,7 +2661,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 23,
+   "plugOrder": 24,
    "receives": [
     {
      "name": "dataDir",
@@ -2644,7 +2740,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 24,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",
@@ -3075,6 +3171,7 @@
     "certificates",
     "contact",
     "email",
+    "enquiries",
     "enquiry-work",
     "facts-spreadsheet",
     "manager-reports",
@@ -3191,7 +3288,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "PORT",
@@ -3277,7 +3374,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3329,7 +3426,8 @@
     "inquiries.json",
     "packaging-3d.json",
     "targets.json",
-    "team.json"
+    "team.json",
+    "confirmations.json"
    ],
    "uses": [
     "site-basics"
@@ -3342,6 +3440,7 @@
     "analytics",
     "branding",
     "certificates",
+    "confirmation-limits",
     "contact",
     "email",
     "enquiries",

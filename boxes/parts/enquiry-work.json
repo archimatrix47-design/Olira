@@ -24,7 +24,8 @@
   "tests": [
     "test/workspace.test.js",
     "test/buyers.test.js",
-    "test/figures.test.js"
+    "test/figures.test.js",
+    "test/same-moment.test.js"
   ],
   "uses": [
     "agri-catalogue",

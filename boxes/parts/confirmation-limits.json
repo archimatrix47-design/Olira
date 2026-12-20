@@ -1,0 +1,21 @@
+{
+  "id": "confirmation-limits",
+  "name": "Confirmation limits",
+  "does": "How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/confirmation-limits.js"
+  ],
+  "tests": [
+    "test/confirmation-limits.test.js"
+  ],
+  "uses": [
+    "admin-sign-in",
+    "storage"
+  ],
+  "data": [
+    "confirmations.json"
+  ],
+  "reads": []
+}

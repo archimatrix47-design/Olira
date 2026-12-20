@@ -7,7 +7,8 @@ import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
 import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
 import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
-import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands } from '../../../../lib/lead-rules.js';
+import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong } from '../../../../lib/lead-rules.js';
+import { referenceOf } from '../../../../lib/enquiry.js';
 import { session, followupsOf, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
@@ -210,8 +211,13 @@ function renderAttention(a, leads, prods, days, bags, certs) {
   if (unheld) add('medium', `${overdue(unheld)} on enquiries not handed out`, 'Buyers waiting on a first contact, a quote to chase or a conversation gone quiet, with nobody holding the enquiry. Hand each one to someone.', '#inbox?filter=unassigned', 'Hand out');
   const undelivered = inPeriod(leads, days).filter((l) => l.emailed === false);
   if (undelivered.length) add('high', `${undelivered.length} ${undelivered.length === 1 ? 'enquiry' : 'enquiries'} did not reach anyone by email`, 'They are safe here. Ask the site administrator to check Email delivery so the next ones arrive.', '#inbox?filter=all', 'See them');
-  const fails = a.events?.form_fail || 0;
-  if (fails) add('high', `Visitors saw a sending error ${fails} ${fails === 1 ? 'time' : 'times'}`, 'The form offered them WhatsApp, email or a call instead. Ask the site administrator to check Email delivery.', null, null);
+  // the other mail mark: the team was told, the buyer's own confirmation did not go out
+  const wrong = inPeriod(leads, days).filter((l) => addressSeemsWrong(l) && OPEN.includes(l.status));
+  if (wrong.length) add('medium', wrong.length === 1 ? `The address of ${wrong[0].name || 'a buyer'} seems wrong` : `${wrong.length} buyers' addresses seem wrong`, `Their confirmation could not be delivered, so a reply by email will probably not arrive either. Call ${wrong.length === 1 ? 'them' : `them: ${wrong.slice(0, 3).map((l) => l.name || referenceOf(l)).join(', ')}${wrong.length > 3 ? ' and others' : ''}`}.`, wrong.length === 1 ? `#inbox?lead=${encodeURIComponent(wrong[0].id)}` : '#inbox?filter=open', wrong.length === 1 ? 'Open it' : 'See them');
+  const fails = a.events?.form_fail || 0, refused = a.events?.form_refused || 0;
+  const visits = (n) => `${int(n)} ${n === 1 ? 'time' : 'times'}`;
+  if (fails) add('high', `Sending failed ${visits(fails)}`, 'Visitors pressed Send and the form could not deliver it. It offered them WhatsApp, email or a call instead. Ask the site administrator to check Email delivery.', null, null);
+  if (refused) add('medium', `The form refused a request ${visits(refused)}`, 'The website did not accept what the visitor sent, and told them why. The mail settings are not the cause. If it keeps happening, ask whoever looks after the website to check the form.', null, null);
   const noPhoto = (prods || []).filter((p) => !p.image);
   if (noPhoto.length) add('medium', `${noPhoto.length} agriculture ${noPhoto.length === 1 ? 'product has' : 'products have'} no photo`, `${noPhoto.map((p) => p.name).join(', ')}. The agriculture team adds photos in its workspace.`, '#products', 'See products');
   const noPackPhoto = onSite(bags).filter((p) => !p.image);

@@ -8,53 +8,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileLeadStore, mariaLeadStore, createLeadStore, checkMaria, dbConfigFrom, cleanDbSettings, saveDbFile, readDbFile, StoreUnavailable, StoreFull, plainDbError } from '../lib/lead-store.js';
+import { fileLeadStore, mariaLeadStore, StaleRecord, createLeadStore, checkMaria, dbConfigFrom, cleanDbSettings, saveDbFile, readDbFile, StoreUnavailable, StoreFull, plainDbError } from '../lib/lead-store.js';
+import { fakeMaria } from './fake-maria.js';
 
 const readJsonFile = (f, d) => { try { return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d; } catch { return d; } };
 const writeJsonFile = (f, v) => { try { fs.writeFileSync(f, JSON.stringify(v)); return true; } catch { return false; } };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'olira-leads-'));
 const lead = (id, at, extra = {}) => ({ id, createdAt: at, name: `Buyer ${id}`, email: `${id}@example.com`, company: 'Co', product: 'Humera Sesame Seeds', line: 'agri', status: 'new', ...extra });
 
-/** A stand-in MariaDB: rows in a Map, the store's statements only. */
-function fakeMaria() {
-  const rows = new Map();
-  const db = { rows, down: false, tables: new Set(), dropped: [], queries: [], locks: 0 };
-  const fail = () => Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:3306'), { code: 'ECONNREFUSED' });
-  async function query(sql, params = []) {
-    if (db.down) throw fail();
-    db.queries.push(sql);
-    const s = sql.replace(/\s+/g, ' ').trim();
-    let m;
-    if (/^CREATE TABLE IF NOT EXISTS (\w+)/.test(s)) { db.tables.add(RegExp.$1); return [{}]; }
-    if (s === 'SELECT 1') return [[{ 1: 1 }]];
-    if (/^DROP TABLE IF EXISTS (\w+)$/.test(s)) { db.dropped.push(RegExp.$1); db.tables.delete(RegExp.$1); return [{}]; }
-    if (/^SELECT GET_LOCK/.test(s)) { db.locks++; return [[{ got: 1 }]]; }
-    if (/^SELECT RELEASE_LOCK/.test(s)) return [[{ released: 1 }]];
-    if (/^SELECT COUNT\(\*\) AS n FROM \w+$/.test(s)) return [[{ n: rows.size }]];
-    if (/^INSERT IGNORE INTO \w+ \(id, created_at, updated_at, line, status, name, email, company, product, assignee, doc\) VALUES/.test(s)) {
-      const [id, created, updated, line, status, name, email, company, product, assignee, doc] = params;
-      assert.ok(created instanceof Date && updated instanceof Date, 'times go in as dates');
-      if (!rows.has(id)) rows.set(id, { id, created, version: 1, line, status, name, email, company, product, assignee, doc });
-      return [{ affectedRows: rows.has(id) ? 1 : 0 }];
-    }
-    if (/^SELECT doc FROM \w+ ORDER BY created_at DESC, id DESC$/.test(s)) {
-      return [[...rows.values()].sort((a, b) => b.created - a.created || (b.id > a.id ? 1 : -1)).map((r) => ({ doc: r.doc }))];
-    }
-    if (/^SELECT doc FROM \w+ WHERE id = \?$/.test(s)) return [rows.has(params[0]) ? [{ doc: rows.get(params[0]).doc }] : []];
-    if ((m = s.match(/^UPDATE \w+ SET updated_at = \?, version = version \+ 1, line = \?, status = \?, name = \?, email = \?, company = \?, product = \?, assignee = \?, doc = \? WHERE id = \?$/))) {
-      const [, line, status, name, email, company, product, assignee, doc, id] = params;
-      const r = rows.get(id);
-      if (!r) return [{ affectedRows: 0 }];
-      Object.assign(r, { line, status, name, email, company, product, assignee, doc, version: r.version + 1 });
-      return [{ affectedRows: 1 }];
-    }
-    if (/^DELETE FROM \w+ WHERE id = \?$/.test(s)) { const had = rows.delete(params[0]); return [{ affectedRows: had ? 1 : 0 }]; }
-    throw new Error(`the stand-in does not know: ${s}`);
-  }
-  const conn = { query, beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} };
-  db.pool = { query, getConnection: async () => { if (db.down) throw fail(); return conn; }, end: async () => {} };
-  return db;
-}
 const maria = (dir, db, extra = {}) => mariaLeadStore({ config: { database: 'oliraagr_site', user: 'u' }, dataDir: dir, readJsonFile, writeJsonFile, createPool: () => db.pool, pingMs: 3600000, logError: () => {}, ...extra });
 
 /* ---------- the same behaviour from both stores ---------- */
@@ -92,6 +53,58 @@ for (const kind of ['file', 'mariadb']) {
     } finally { await store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   });
 }
+
+// Someone reads an enquiry, someone else saves it, then the first one saves: that used to write the
+// whole older copy over the newer one (review board, OPS-9: an acceptance in the first seconds).
+for (const kind of ['file', 'mariadb']) {
+  test(`${kind}: nobody can save over a newer version; change() works on a fresh copy and tries again`, async () => {
+    const dir = tmp(), db = fakeMaria();
+    const store = kind === 'file' ? fileLeadStore({ file: path.join(dir, 'inquiries.json'), readJsonFile, writeJsonFile }) : maria(dir, db);
+    try {
+      const form = await store.add(lead('inq_a', '2026-12-20T08:00:00.000Z'));
+      const member = await store.get('inq_a');
+      member.assignee = { id: 'm1', name: 'Hana' };
+      assert.equal(await store.put(member), true);
+      member.activity = [{ type: 'note', text: 'Called.' }];
+      assert.equal(await store.put(member), true, 'the one who saved last may go on saving');
+      form.emailed = true;
+      await assert.rejects(store.put(form), StaleRecord, 'the form\'s older copy is refused');
+      await assert.rejects(store.put({ ...member }), StaleRecord, 'and so is a copy nobody read from the store');
+      let now = await store.get('inq_a');
+      assert.deepEqual([now.assignee?.name, now.activity?.length, now.emailed], ['Hana', 1, undefined]);
+      assert.equal(store.health(), true, 'a refusal is not a fault');
+      // change(): only its own field, even when someone saves between its reading and its saving
+      let tries = 0;
+      const saved = await store.change('inq_a', (cur) => {
+        if (!tries++) { // someone else is quicker this once
+          if (kind === 'file') { const l = readJsonFile(path.join(dir, 'inquiries.json')); l[0].status = 'contacted'; writeJsonFile(path.join(dir, 'inquiries.json'), l); }
+          else { const r = db.rows.get('inq_a'); r.doc = JSON.stringify({ ...JSON.parse(r.doc), status: 'contacted' }); r.version++; }
+        }
+        cur.emailed = true;
+      });
+      assert.equal(tries, 2, 'read again and done again');
+      now = await store.get('inq_a');
+      assert.deepEqual(saved, now);
+      assert.deepEqual([now.status, now.assignee.name, now.activity.length, now.emailed], ['contacted', 'Hana', 1, true]);
+      assert.equal(await store.change('inq_gone', () => {}), null);
+    } finally { await store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test('mariadb: change() reaches an enquiry that waits in the file while the database is down', async () => {
+  const dir = tmp(), db = fakeMaria(), store = maria(dir, db);
+  try {
+    db.down = true;
+    await store.add(lead('inq_w', '2026-12-20T08:00:00.000Z'));
+    assert.equal((await store.change('inq_w', (cur) => { cur.emailed = true; })).emailed, true);
+    await assert.rejects(store.change('inq_else', () => {}), StoreUnavailable);
+    db.down = false;
+    const back = await store.get('inq_w');
+    assert.equal(back.emailed, true);
+    back.status = 'read';
+    assert.equal(await store.put(back), true);
+  } finally { await store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('file: when full, only a finished enquiry makes room; open ones are never pushed out', async () => {
   const dir = tmp();
