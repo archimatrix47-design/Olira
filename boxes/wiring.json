@@ -1395,7 +1395,9 @@
     "src/components/team/views/Followups.astro",
     "src/components/team/views/Buyers.astro",
     "src/components/team/views/Quotes.astro",
-    "src/scripts/team/quote-send.js"
+    "src/scripts/team/quote-send.js",
+    "lib/outcome-rules.js",
+    "src/scripts/team/outcome.js"
    ],
    "tests": [
     "test/workspace.test.js",
@@ -1404,7 +1406,8 @@
     "test/same-moment.test.js",
     "test/buyer-reading.test.js",
     "test/quote-fill.test.js",
-    "test/quote-sent.test.js"
+    "test/quote-sent.test.js",
+    "test/outcome.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1425,6 +1428,7 @@
     "staff-accounts",
     "staff-ui",
     "storage",
+    "targets",
     "web-guards"
    ],
    "usedBy": [
@@ -1518,6 +1522,7 @@
    "routes": [
     "GET /api/team/inquiries",
     "POST /api/team/inquiries/:id",
+    "POST /api/team/inquiries/:id/again",
     "DELETE /api/team/inquiries/:id",
     "POST /api/team/inquiries/:id/activity",
     "POST /api/team/inquiries/:id/quote",
@@ -1538,7 +1543,8 @@
     "quote-pdf",
     "site-basics",
     "staff-accounts",
-    "staff-ui"
+    "staff-ui",
+    "targets"
    ],
    "calls": {
     "agri-catalogue": [
@@ -3690,6 +3696,7 @@
    "usedBy": [
     "ai-access",
     "analytics",
+    "enquiry-work",
     "manager-reports",
     "site-log"
    ],

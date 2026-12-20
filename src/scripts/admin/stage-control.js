@@ -2,7 +2,8 @@
 // <select> fire "change" on every press, so saving on change moved enquiries
 // through several stages (and wrote each into the history) while someone was
 // only reading the options. Choosing shows a "Move to ..." button; Enter on the
-// select confirms too, Escape puts it back.
+// select confirms too, Escape puts it back. onConfirm may ask more first (why was it lost?): when
+// its promise gives null nothing was changed, and the select goes back, too.
 import { h } from './api.js';
 
 export function confirmSelect({ options, value = '', label, verb = 'Move', onConfirm }) {
@@ -14,10 +15,11 @@ export function confirmSelect({ options, value = '', label, verb = 'Move', onCon
     button.hidden = !changed();
     if (changed()) button.textContent = `${verb} to ${select.selectedOptions[0].textContent}`;
   };
-  const commit = () => {
+  const commit = async () => {
     if (!changed()) return;
     button.disabled = true;
-    onConfirm(select.value);
+    if (await onConfirm(select.value) !== null) return;
+    button.disabled = false; select.value = value; sync(); select.focus();
   };
   select.addEventListener('change', sync);
   select.addEventListener('keydown', (e) => {

@@ -146,6 +146,15 @@
 .t-follow-group .a-row-link strong { font-size: .9375rem; }
 .t-follow-when { font-size: .8125rem; font-weight: 600; color: var(--danger); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .t-follow-when.is-soon { color: var(--ink-2); }
+.t-follow-group li:has(> .btn) { flex-wrap: wrap; justify-content: flex-end; padding-bottom: 10px; }
+/* how an enquiry ended, and the dashboard's line about the ones nobody answered */
+.t-outcome-panel { display: grid; gap: 10px; }
+.t-only { margin: 0; padding: 12px 16px 8px; font-size: .8125rem; color: var(--ink-2); }
+.t-only a { display: inline-flex; align-items: center; min-height: var(--ctl); color: var(--ink); }
+.t-silent { margin: 0 0 var(--s-4); }
+.t-silent a { display: inline-flex; align-items: center; min-height: var(--ctl); font-weight: 600; color: var(--danger); }
+.t-lost :is(th, td):not(:first-child) { text-align: left; padding-left: 16px; }
+.t-lost th[scope="row"] { font-weight: 600; }
 .t-follow-more { justify-self: start; margin: 8px 0 4px; }
 
 /* quotes, account */

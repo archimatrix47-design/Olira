@@ -6,14 +6,16 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote } from '../../../lib/lead-rules.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered } from '../../../lib/lead-rules.js';
 import { hours, int, pct } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
-import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
+import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
+import { closing, outcomePanel, outcomeWords } from './outcome.js';
+import { monthOf } from '../../../lib/targets-progress.js';
 import { scrollBehavior, captureFocus, restoreFocus } from '../admin/motion.js';
 import { quoteBuilder, printQuote } from './quote.js';
 import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
@@ -22,6 +24,7 @@ import { arrowKeys, backButton } from '../admin/tools.js';
 let all = [];
 let bound = false;
 let selectedId = null;
+let unanswered = false; // only those closed this month without any answer (a link from the manager's dashboard)
 // the enquiry's own line decides its templates, files and wording (a manager sees both)
 const isPack = (l) => lineOf(l) === 'pack';
 const boss = () => session.oversees;
@@ -33,7 +36,7 @@ function setCounts() {
   const toAccept = all.filter(waiting).length;
   const badge = $('[data-count="inbox"]');
   badge.hidden = !toAccept; badge.textContent = toAccept > 99 ? '99+' : String(toAccept || ''); badge.setAttribute('aria-label', `${toAccept} ${boss() ? 'not handed out' : 'to accept'}`);
-  const due = followupsOf(all).length;
+  const due = followupCount(all);
   const fb = $('[data-count="followups"]');
   fb.hidden = !due; fb.textContent = String(due || ''); fb.setAttribute('aria-label', `${due} follow-ups due`);
 }
@@ -52,7 +55,7 @@ function filtersOn() {
 export async function show({ params }) {
   if (!bound) {
     bound = true;
-    $$('input[name="inboxFilter"]').forEach((r) => r.addEventListener('change', () => { renderList(); writeUrl(); }));
+    $$('input[name="inboxFilter"]').forEach((r) => r.addEventListener('change', () => { unanswered = false; renderList(); writeUrl(); }));
     $('#inboxSort').addEventListener('change', () => { renderList(); writeUrl(); });
     $('#inboxProduct').addEventListener('change', () => { renderList(); writeUrl(); });
     let t; $('#inboxSearch').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { renderList(); writeUrl(); }, 200); });
@@ -83,6 +86,7 @@ export async function show({ params }) {
   if (f && $(`input[name="inboxFilter"][value="${CSS.escape(f)}"]`)) $(`input[name="inboxFilter"][value="${CSS.escape(f)}"]`).checked = true;
   if (s && $(`#inboxSort option[value="${CSS.escape(s)}"]`)) $('#inboxSort').value = s;
   if (q != null) $('#inboxSearch').value = q;
+  unanswered = f === 'closed' && params.get('answer') === 'none';
   pendingProduct = params.get('product') || '';
   if (boss()) {
     const ln = params.get('line'), owner = params.get('owner');
@@ -145,6 +149,7 @@ function writeUrl() {
   const p = new URLSearchParams();
   const f = $('input[name="inboxFilter"]:checked').value, s = $('#inboxSort').value, q = $('#inboxSearch').value.trim();
   if (f !== 'unassigned') p.set('filter', f);
+  if (unanswered) p.set('answer', 'none');
   if (s !== 'newest') p.set('sort', s);
   if (q) p.set('q', q);
   if ($('#inboxProduct').value) p.set('product', $('#inboxProduct').value);
@@ -164,7 +169,7 @@ function renderKpis() {
   const contact = boss() ? contactFigure(recent) : personFigure(recent, session.user?.id);
   const won = closedIn(boss() ? all : all.filter(isMine), 'won', 30).length;
   const oldest = toAccept.length ? Math.max(...toAccept.map(ageHours)) : null;
-  const due = followupsOf(all).length;
+  const due = followupCount(all);
   // [value, label, note, overdue]; overdue is said in words, not only in colour
   const stat = (value, label, note, overdue, href) => {
     const body = [h('strong', {}, value), h('span', {}, label), note ? h('em', {}, overdue ? `Overdue, ${note}` : note) : null];
@@ -203,11 +208,12 @@ function fillProducts() {
 function filtered() {
   const f = $('input[name="inboxFilter"]:checked').value, sort = $('#inboxSort').value;
   const q = $('#inboxSearch').value.trim().toLowerCase();
+  const only = unanswered && f === 'closed' ? new Set(closedUnanswered(all, monthOf().start)) : null;
   const test = {
     unassigned: waiting,
     mine: (l) => isMine(l) && OPEN.includes(l.status),
     open: (l) => OPEN.includes(l.status),
-    closed: (l) => CLOSED.includes(l.status),
+    closed: (l) => CLOSED.includes(l.status) && (!only || only.has(l)),
     all: () => true,
   };
   // the line and owner narrow the list first, so the counts on the filters match what shows
@@ -227,6 +233,7 @@ function filtered() {
 function renderList() {
   const list = filtered(), ul = $('#inboxList');
   const f = $('input[name="inboxFilter"]:checked').value;
+  $('#inboxOnly').hidden = !unanswered;
   $('#inboxSummary').textContent = `${list.length} shown of ${all.length} ${boss() ? '' : `${LINE_NAME[session.line]} `}${all.length === 1 ? 'enquiry' : 'enquiries'}.`;
   if (!list.length) {
     const msg = { unassigned: boss() ? ['Nothing to hand out', 'Every open enquiry has someone on it.'] : ['Nothing to accept', 'New enquiries from the website appear here.'], mine: ['Nothing open for you', 'Accept an enquiry in To accept to make it yours.'], open: ['No open enquiries', 'Everything has been won, lost or archived.'], closed: ['Nothing closed yet', 'Enquiries marked Won, Lost or Archived appear here.'], all: ['No enquiries', 'Try another line, owner or search.'] }[f];
@@ -333,7 +340,7 @@ function renderDetail() {
     } }, 'Release') : null,
     boss() ? assignSelect(l, past?.people) : null,
     (() => {
-      const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: (v) => update(l, { status: v }, `Moved to ${stageName(v)}.`) });
+      const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: async (v) => { const body = await closing(l, v); return body && update(l, body, `Moved to ${stageName(v)}.`); } });
       return h('div', { class: 't-stage' }, h('label', { class: 'a-stage' }, 'Stage', stage.select), stage.button);
     })());
 
@@ -367,6 +374,7 @@ function renderDetail() {
     ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, past.earlier ? `${historyLine(past, session.user?.id)} ` : null, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': past.earlier ? 'See all enquiries from this buyer' : 'See the earlier enquiries with this company name' }, past.earlier ? 'See all' : 'See the earlier enquiries'))] : []),
     ownerBar,
     jumpBar(l),
+    ...(['won', 'lost'].includes(l.status) ? [section(stageName(l.status), outcomePanel(l, { onChange: replace }))] : []),
     section('Buyer', facts,
       h('details', { class: 't-why' }, h('summary', {}, `Why the lead scores ${sc.score}`),
         h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, pointsOf(c)), c.label))))),
@@ -647,7 +655,7 @@ function logForm(l, keep = {}) {
 
 /* ---------- timeline ---------- */
 function timeline(l) {
-  const items = [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
+  const items = l.again ? [] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
   for (const x of l.history || []) items.push({ at: x.at, title: `Moved to ${stageName(x.status)}${x.by ? ` by ${x.by.name}` : ''}` });
   const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
   for (const a of l.activity || []) {
@@ -657,6 +665,9 @@ function timeline(l) {
     else if (a.type === 'released') items.push({ at: a.at, title: `Released${by}` });
     else if (a.type === 'quote') items.push({ at: a.at, title: `Quote ${a.number || ''} saved${by}`, text: a.text, kind: 'quote' });
     else if (a.type === 'quote-sent') items.push({ at: a.at, title: `Quote ${a.number || ''} sent ${SENT_WORDS[a.how] || 'another way'}${by}`, text: a.text, kind: 'contact' });
+    else if (a.type === 'outcome') items.push({ at: a.at, ...outcomeWords(a, by), extra: a.held ? `${a.held} held this enquiry.` : null, kind: 'note' });
+    else if (a.type === 'copied') items.push({ at: a.at, title: `Copied as the new enquiry ${a.text}${by}` });
+    else if (a.type === 'again') items.push({ at: a.at, title: `Copied from the order ${a.text}${by}` });
     else if (a.type === 'file') items.push({ at: a.at, title: `File added${by}`, text: a.text });
     else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });

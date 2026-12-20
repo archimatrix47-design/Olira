@@ -24,7 +24,8 @@
     "src/components/team/views/Buyers.astro",
     "src/components/team/views/Quotes.astro",
     "src/scripts/team/quote-send.js",
-    "lib/outcome-rules.js"
+    "lib/outcome-rules.js",
+    "src/scripts/team/outcome.js"
   ],
   "tests": [
     "test/workspace.test.js",

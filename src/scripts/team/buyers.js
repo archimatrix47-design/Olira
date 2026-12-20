@@ -5,7 +5,7 @@
 // both. Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
-import { unsentQuote } from '../../../lib/lead-rules.js';
+import { unsentQuote, noValueNote } from '../../../lib/lead-rules.js';
 import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 
@@ -121,7 +121,7 @@ function renderDetail() {
         fact('First enquiry', b.first ? `${formatDate(b.first)}, ${timeAgo(b.first)}` : 'Unknown'),
         fact('Last contact', timeAgo(new Date(b.last).toISOString())),
         fact('Quoted', money(b.quoted) || 'Nothing quoted yet'),
-        fact('Won', money(b.wonValue) || (b.won ? `${b.won} won, value not in a quote` : 'Nothing won yet')),
+        fact('Won', [money(b.wonValue), noValueNote(b.wonWithoutValue)].filter(Boolean).join(', ') || 'Nothing won yet'),
         b.products.length ? fact('Asked about', b.products.join(', ')) : null,
         b.ports.length ? fact('Ports', b.ports.join(', ')) : null)),
     h('section', { class: 't-section' }, h('h3', {}, 'Enquiries'),

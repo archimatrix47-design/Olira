@@ -21,10 +21,13 @@ async function products(line) {
   return catalogues[line];
 }
 
-function defaults(l) {
+/** What the quote form opens with. */
+export function defaults(l) {
   const pack = lineOf(l) === 'pack';
   const prev = l.quote;
   if (prev) return JSON.parse(JSON.stringify(prev));
+  // copied from an earlier order: its lines and prices, with a new date to hold them
+  if (l.again?.quote) return { ...JSON.parse(JSON.stringify(l.again.quote)), validUntil: inDays(pack ? 14 : 7) };
   // the enquiry's own fields first (agriculture form); older enquiries wrote them into the message
   const port = l.port || (String(l.message || '').match(/Destination port:\s*(.+)/i) || [])[1]?.trim() || '';
   const incoterm = ['FOB Djibouti', 'CFR', 'CIF'].includes(l.incoterm) ? l.incoterm : 'FOB Djibouti';
@@ -48,7 +51,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
   products(lineOf(l)).then((list) => {
     datalist.replaceChildren(...list.map((p) => h('option', { value: p.name })));
     // the catalogue came after the form: its prices and measurements go into what nobody has changed yet
-    if (!l.quote && !draft) quoteLines(l, list).forEach((it, i) => opened[i]?.__fill(it));
+    if (!l.quote && !draft && !l.again?.quote) quoteLines(l, list).forEach((it, i) => opened[i]?.__fill(it));
   });
 
   const rows = h('div', { class: 't-lines' });

@@ -1,9 +1,10 @@
 // Follow-ups (what is waiting on the team) and Quotes (every saved quote).
 import { $, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { hours } from '../../../lib/format.js';
-import { session, leads, putLead, OPEN, followupsOf, savedQuotes, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
+import { session, leads, putLead, OPEN, followupsOf, savedQuotes, reordersDue, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
 import { printQuote } from './quote.js';
 import { sentAnotherWay, stateOf } from './quote-send.js';
+import { againButton } from './outcome.js';
 import { sentOf, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
 import { expiryNote, money as cash, longDate } from '../../../lib/quote-rules.js';
 
@@ -22,7 +23,7 @@ export async function showFollowups() {
     const all = await leads(true);
     done();
     // a quote saved a minute ago is listed too, and due a day after it was saved
-    const due = [...savedQuotes(all).map((l) => ({ lead: l, kind: 'saved', saved: unsentQuote(l).at })).sort((a, b) => Date.parse(a.saved) - Date.parse(b.saved)), ...followupsOf(all).filter((d) => d.kind !== 'saved')];
+    const due = [...savedQuotes(all).map((l) => ({ lead: l, kind: 'saved', saved: unsentQuote(l).at })).sort((a, b) => Date.parse(a.saved) - Date.parse(b.saved)), ...followupsOf(all).filter((d) => d.kind !== 'saved'), ...reordersDue(all)];
     if (!due.length) {
       sum.replaceChildren();
       box.replaceChildren(h('div', { class: 'a-card a-empty' }, h('strong', {}, session.oversees ? 'Nothing is waiting' : 'Nothing is waiting on you'), 'New enquiries, quiet buyers and quotes that need a nudge will appear here.'));
@@ -34,6 +35,7 @@ export async function showFollowups() {
       ['contact', 'Accepted, not contacted yet', 'to contact', 'Accepted more than a day ago with no reply, call or message logged.'],
       ['quote', 'Quotes to follow up', 'quotes to chase', 'Quoted more than 5 days ago with nothing since.'],
       ['quiet', 'Gone quiet', 'gone quiet', 'Contacted, then nothing for a week.'],
+      ['reorder', 'Likely to order again', 'likely to order again', 'They bought before and may need the same about now. To move the day, or to take it away, change the weeks on the enquiry.'],
     ].map(([kind, title, short, note]) => ({ kind, title, short, note, items: due.filter((d) => d.kind === kind) })).filter((g) => g.items.length);
     // one line that says what is waiting, before the lists
     sum.replaceChildren(...groups.map((g) => h('span', {}, h('strong', {}, String(g.items.length)), ` ${g.short}`)));
@@ -44,7 +46,8 @@ export async function showFollowups() {
           h('div', { class: 'grow' },
             h('strong', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`),
             h('span', {}, `${session.oversees ? `${LINE_LABEL[lineOf(l)]}, ` : ''}${stageName(l.status)}${l.assignee ? `, ${isMine(l) ? 'yours' : l.assignee.name}` : session.oversees ? ', not handed out' : ''}. Arrived ${timeAgo(l.createdAt)}.`)),
-          h('span', { class: `t-follow-when${saved && Date.now() - Date.parse(saved) < 86400000 ? ' is-soon' : ''}` }, saved ? `Saved ${timeAgo(saved)}` : `Due ${hours((Date.now() - at) / 3600000)} ago`)))));
+          h('span', { class: `t-follow-when${kind === 'reorder' || (saved && Date.now() - Date.parse(saved) < 86400000) ? ' is-soon' : ''}` }, kind === 'reorder' ? `Around ${longDate(l.outcome.reorder.on)}` : saved ? `Saved ${timeAgo(saved)}` : `Due ${hours((Date.now() - at) / 3600000)} ago`)),
+        kind === 'reorder' ? againButton(l) : null)));
       const more = items.length > SHOWN ? h('button', {
         class: 'btn btn-ghost btn-sm t-follow-more', type: 'button', 'aria-expanded': 'false',
         onclick: (e) => {

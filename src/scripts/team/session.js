@@ -1,7 +1,8 @@
 // Who is signed in to the workspace, and the enquiries loaded for them: a
 // team member's line, or both lines for a manager.
 import { api } from '../admin/api.js';
-import { STAGES, firstContactAt, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
+import { STAGES, firstContactAt, unsentQuote, unsentOf, reorderOf } from '../../../lib/lead-rules.js';
+import { dayKey, dayStart } from '../../../lib/format.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
 export const session = { user: null, members: [], line: 'agri', oversees: false };
@@ -54,7 +55,15 @@ const H = 3600000;
 
 /** Saved quotes that were not sent, on the enquiries this person follows up: also the ones saved just now. */
 export const savedQuotes = (list) => unsentOf(list).filter((l) => session.oversees || !l.assignee || isMine(l));
-/** Follow-up rules: what is waiting on the team, most urgent first. */
+/** Won orders whose buyer is likely to order again about now, from the day the team gave: shown in Follow-ups until it is copied as a new quote. */
+export function reordersDue(list, now = Date.now()) {
+  const today = dayKey(now);
+  return list.filter((l) => { const r = reorderOf(l); return r && !r.copied && r.on <= today && (session.oversees || !l.assignee || isMine(l)); })
+    .map((l) => ({ lead: l, kind: 'reorder', label: 'Likely to order again', due: dayStart(l.outcome.reorder.on) })).sort((a, b) => a.due - b.due);
+}
+/** How many lines Follow-ups has for this person. */
+export const followupCount = (list) => followupsOf(list).length + reordersDue(list).length;
+/** Follow-up rules for open enquiries: what is waiting on the team, most urgent first. */
 export function followupsOf(list, now = Date.now()) {
   const out = [];
   for (const l of list) {

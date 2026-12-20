@@ -1,6 +1,6 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
-import { detailsOf, lineOfLead, phoneOf, productsAsked, latestQuote, sentQuote } from '../../../lib/lead-rules.js';
+import { detailsOf, lineOfLead, phoneOf, productsAsked, latestQuote, sentQuote, worthOf, withoutValue } from '../../../lib/lead-rules.js';
 import { withText } from '../whatsapp-text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
@@ -149,7 +149,7 @@ export function summarise({ key, keys = [key], leads: ls }) {
     won: ls.filter((l) => l.status === 'won').length,
     lost: ls.filter((l) => l.status === 'lost').length,
     quoted: sumBy(ls.map(theirQuote)),
-    wonValue: sumBy(ls.filter((l) => l.status === 'won').map((l) => l.quote)),
+    wonValue: sumBy(ls.filter((l) => l.status === 'won').map(worthOf)), wonWithoutValue: withoutValue(ls),
     products: [...new Set(ls.map((l) => l.product).filter((p) => p && !GENERIC_NAME.test(p)))],
     ports: [...new Set(ls.map((l) => detailsOf(l).port).filter(Boolean))],
   };

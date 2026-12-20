@@ -14,6 +14,7 @@ import { LOST_REASONS, worthOf, valueByCurrency, withoutValue, whyLost, whyLostB
 import { progress, monthOf } from '../lib/targets-progress.js';
 import { buildAiLog } from '../lib/ai-log.js';
 import { answer } from '../lib/ask-rules.js';
+import { fakePage } from './fake-page.js';
 
 const DAY = 86400000, NOW = Date.now(), ago = (d) => new Date(NOW - d * DAY).toISOString();
 const HANA = { id: 'hana', name: 'Hana' }, DAWIT = { id: 'dawit', name: 'Dawit' }, MERON = { id: 'meron', name: 'Meron' };
@@ -207,4 +208,46 @@ test('a client who did not come from the website, with only a name and a phone n
   assert.deepEqual([made.name, made.phone, made.email, made.again.quote], ['Sara', '0900 000 001', '', undefined]);
   const other = await desk(bare), gone = (await other.close('hana', 'lost', { reason: 'buyer' })).inquiry;
   assert.deepEqual([whyLost([gone])[0].label, whyLostByProduct([gone])[0].product, closedUnanswered([gone], monthOf().start).length], ['No answer from the buyer', productsAsked(gone)[0], 1]);
+});
+
+/* ---------- the screens ---------- */
+
+test('the buyer is back in Follow-ups on the day, and the screens name the reasons and the wins without a value', async () => {
+  const today = new Date(NOW + 3 * 3600000).toISOString().slice(0, 10), midnight = Date.parse(`${today}T00:00:00+03:00`);
+  const start = new Date(Math.max(monthOf(NOW).start + 1000, NOW - 60000)).toISOString();
+  const again = won('Again', { history: [{ status: 'won', at: start }], assignee: HANA, quote: QUOTE, quotes: [QUOTE], outcome: { status: 'won', amount: null, delivery: null, at: start, by: HANA, reorder: { weeks: 8, on: today } } });
+  const list = [again, won('Dear', { history: [{ status: 'won', at: start }], assignee: HANA, outcome: { status: 'won', amount: { currency: 'ETB', total: 60000 } } }), lost('Gone', 'minimum', { history: [{ status: 'lost', at: start }], activity: [] }), lost('Old', null, { line: 'agri', product: 'Coffee', history: [{ status: 'lost', at: start }], activity: [{ type: 'call', at: ago(8) }] })];
+  const totals = { views: 1, uniques: 1, viewsPerVisitor: 1, engagedRate: 1, avgSeconds: 1 };
+  const page = fakePage({ '/api/team/inquiries': { inquiries: list }, '/api/analytics': { totals, previous: totals, series: [], previousSeries: [], channels: {}, heatmap: [], languages: [], pages: [], events: {}, funnel: {}, products: [] }, '/api/products': [], '/api/packaging-products': [], '/api/certifications': [], '/api/team/targets': { targets: {} }, '/api/team/insights': { line: 'pack', views: 1, prevViews: 1, series: [], pages: [], products: [], site: { channels: [], countries: [] } } });
+  const { session, reordersDue, followupsOf, followupCount } = await import('../src/scripts/team/session.js'), load = (f) => import(`../src/scripts/team/${f}.js`);
+  (await import('../src/scripts/admin/store.js')).invalidate('');
+  Object.assign(session, { user: { ...MERON, role: 'manager' }, oversees: true, line: 'manager', members: [{ ...HANA, role: 'pack' }, { ...DAWIT, role: 'pack' }] });
+  assert.deepEqual([reordersDue(list, midnight - 1).length, reordersDue(list, midnight).length], [0, 1], 'on the day, by the clock in Addis Ababa');
+  assert.deepEqual([followupsOf(list).length, followupCount(list)], [0, 1]);
+  assert.equal(reordersDue([{ ...again, activity: [{ type: 'copied', on: today, lead: 'x', at: start }] }]).length, 0, 'copied: no longer waiting');
+  assert.equal(reordersDue([{ ...again, status: 'contacted' }]).length, 0);
+  await (await load('lists')).showFollowups();
+  assert.match(page.text('#followupList'), /Likely to order again 1 .*Again.* Copy as a new quote/);
+  page.set('input[name="pipeLine"]:checked', 'all'); page.set('#pipeOwner', ''); page.set('input[name="reportLine"]:checked', 'all');
+  for (const view of ['report', 'people', 'pipeline', 'dashboard']) { page.at(`#${view}?days=30`); await (await load(`manager/${view}`)).show(); }
+  assert.equal((page.text('#enLost').split('By product')[0].match(/No reason recorded/g) || []).length, 1, 'each line has only its own reasons');
+  assert.match(page.text('#enLost'), /Agriculture, 1 lost .*No reason recorded.* Packaging, 1 lost .*Minimum order too high.* By product/);
+  assert.deepEqual(page.rows('#enLost').slice(1).map((r) => r.join(' | ')), ['Coffee | 1 | No reason recorded 1', 'Pizza boxes | 1 | Minimum order too high 1']);
+  assert.match(page.text('#pipeSummary'), /Won \(30 days\): 2 , ETB 60,000, 1 won without a value/);
+  assert.match(page.text('#pipeSummary'), /0 overdue/, 'a likely order is not an overdue enquiry');
+  assert.match(page.text('#peopleWon'), /2, ETB 60,000, 1 won without a value/);
+  assert.match(page.text('#ovTeam'), /Closed without any answer: 1 this month/);
+  assert.match(page.text('#ovTargets'), /1 won without a value: not in this sum\./);
+  Object.assign(session, { user: { ...HANA, role: 'pack' }, oversees: false, line: 'pack' });
+  page.at('#insights?days=30'); await (await load('insights')).show();
+  assert.match(page.text('#insMine'), /2 won, 0 lost .*ETB 60,000, 1 won without a value/);
+  // on the enquiry itself
+  const { outcomePanel } = await load('outcome'), words = (l) => outcomePanel(l, {}).textContent.replace(/\s+/g, ' ');
+  assert.match(words(again), /Agreed amount ?Not known yet.*Likely to order again ?In 8 weeks, around .*Change.*Copy as a new quote/);
+  assert.match(words(list[3]), /Reason ?No reason recorded.*Add the reason/);
+  assert.equal(outcomePanel({ ...again, status: 'quoted' }, {}), null);
+  // the copy's quote opens with the old lines, prices and terms, and a new date to hold them
+  const { defaults } = await load('quote'), q = defaults({ id: 'n', line: 'pack', bundle: [{ productId: 'pizza', name: 'Pizza boxes', qty: 1 }], again: { id: 'Again', ref: 'P-1', quote: { currency: 'USD', items: QUOTE.items, terms: QUOTE.terms, notes: '' } } });
+  assert.deepEqual([q.currency, q.items, q.terms, q.number], ['USD', QUOTE.items, QUOTE.terms, undefined]);
+  assert.ok(Date.parse(q.validUntil) > NOW + 10 * DAY);
 });

@@ -4,9 +4,10 @@
 // be changed on the card, with the same confirm step as the enquiry screen. The
 // board scrolls sideways on narrow screens, with a fade on the side that has more.
 import { $, $$, h, api, toast, formatDate, timeAgo } from '../../admin/api.js';
-import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn, valueByCurrency, latestQuote, sentQuote, unsentQuote } from '../../../../lib/lead-rules.js';
+import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn, valueByCurrency, worthOf, sentQuote, unsentQuote, withoutValue, noValueNote } from '../../../../lib/lead-rules.js';
 import { int } from '../../../../lib/format.js';
 import { confirmSelect } from '../../admin/stage-control.js';
+import { closing } from '../outcome.js';
 import { leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
 
 const COLUMNS = [
@@ -52,11 +53,13 @@ function writeUrl() {
   history.replaceState(null, '', `#pipeline${p.toString() ? `?${p}` : ''}`);
 }
 
-/** Quote totals by currency, as "USD 92,500 and ETB 1,200,000". quoteOf: each enquiry's newest quote, or sentQuote. */
-export function money(list, quoteOf = latestQuote) {
+/** Totals by currency, as "USD 92,500 and ETB 1,200,000". quoteOf: what an enquiry is worth, or sentQuote. */
+export function money(list, quoteOf = worthOf) {
   const parts = Object.entries(valueByCurrency(list, quoteOf)).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`);
   return parts.length ? parts.join(' and ') : '';
 }
+/** What these wins are worth, and how many have no known value: "ETB 120,000, 1 won without a value". */
+export const wonMoney = (won) => [money(won), noValueNote(withoutValue(won))].filter(Boolean).join(', ');
 const age = (l) => {
   const d = (Date.now() - Date.parse(l.createdAt)) / 86400000;
   return d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${Math.round(d)} d`;
@@ -78,7 +81,7 @@ function render() {
   // Won and Lost are outcomes, not work: a line above the board (last 30 days), so the
   // four working columns fit on a laptop screen
   const outcome = (id) => {
-    const c = cols.find((x) => x.id === id), v = money(c.items);
+    const c = cols.find((x) => x.id === id), v = id === 'won' ? wonMoney(c.items) : money(c.items);
     return h('a', { class: `t-outcome t-outcome-${id}`, href: `#inbox?filter=closed${ln !== 'all' ? `&line=${ln}` : ''}` }, c.label, ' (30 days): ', h('strong', {}, int(c.items.length)), v ? `, ${v}` : '');
   };
   $('#pipeSummary').replaceChildren(...[
@@ -121,10 +124,12 @@ function edges() {
   b.toggleAttribute('data-more-right', max - b.scrollLeft > 4);
 }
 
-/** Change a card's stage; the server writes it into the enquiry's history. */
+/** Change a card's stage; the server writes it into the enquiry's history. null: nothing was changed. */
 async function move(l, status) {
+  const body = await closing(l, status); // closing one asks what happened first
+  if (!body) return null;
   try {
-    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}`, { method: 'POST', body: { status } });
+    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}`, { method: 'POST', body });
     putLead(r.inquiry);
     const i = all.findIndex((x) => x.id === l.id);
     if (i >= 0) all[i] = r.inquiry;

@@ -7,7 +7,7 @@ import * as store from '../admin/store.js';
 import { kpiCard, contactCard } from '../admin/widgets.js';
 import { trendChart, tableFor, sparkline, barList, deltaChip, empty } from '../admin/charts.js';
 import { int, decimal, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
-import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency } from '../../../lib/lead-rules.js';
+import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency, withoutValue, noValueNote } from '../../../lib/lead-rules.js';
 import { leads, session } from './session.js';
 import { renderTargets } from './targets.js';
 
@@ -51,9 +51,7 @@ function renderKpis(a, cur, prev) {
     kpiCard({ label: 'Won', value: int(won.length), delta: delta(won.length, prevWon.length), context: valueOf(won) || 'No quote value recorded' }),
   );
 }
-const valueOf = (list) => {
-  return Object.entries(valueByCurrency(list)).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
-};
+const valueOf = (list) => [Object.entries(valueByCurrency(list)).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and '), noValueNote(withoutValue(list))].filter(Boolean).join(', ');
 
 function renderTrend(a) {
   const box = $('#insTrend');

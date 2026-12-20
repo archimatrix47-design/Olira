@@ -6,7 +6,7 @@ import * as store from '../../admin/store.js';
 import { columns, barList, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
 import { int, pct, hours, delta, NO_DATA } from '../../../../lib/format.js';
-import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand } from '../../../../lib/lead-rules.js';
+import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand, whyLost, whyLostByProduct } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
 
 let everything = [];
@@ -44,7 +44,7 @@ function render() {
   const both = ln === 'all';
   const cur = inPeriod(all, days), prev = inPeriod(all, days, days);
   // by the day they were closed, whenever they arrived: a deal takes weeks
-  const won = closedIn(all, 'won', days).length, lost = closedIn(all, 'lost', days).length;
+  const won = closedIn(all, 'won', days).length, gone = closedIn(all, 'lost', days), lost = gone.length;
   const winRate = won + lost ? (won / (won + lost)) * 100 : null;
   const avg = (list) => (list.length ? list.reduce((n, l) => n + scoreOf(l).score, 0) / list.length : null);
   const avgScore = avg(cur), prevAvg = avg(prev);
@@ -79,6 +79,17 @@ function render() {
       const b = h('b'); b.style.width = `${(n / max) * 100}%`;
       return h('li', { class: s.id === 'won' ? 'is-won' : s.open ? '' : 'is-closed' }, h('span', {}, s.label), h('i', { 'aria-hidden': 'true' }, b), h('span', {}, int(n)));
     })) : empty('No enquiries in this period.'));
+
+  // why we lose: what staff said when they closed it, by line and by product
+  const reasons = (list) => barList(whyLost(list).map((r) => ({ label: r.label, value: r.count })));
+  $('#enLost').replaceChildren(...(lost ? [
+    ...(both ? ['agri', 'pack'].map((l) => [l, gone.filter((x) => lineOfLead(x) === l)]).filter(([, list]) => list.length)
+      .flatMap(([l, list]) => [h('h3', { class: 'v-sub' }, `${l === 'pack' ? 'Packaging' : 'Agriculture'}, ${int(list.length)} lost`), reasons(list)]) : [reasons(gone)]),
+    h('h3', { class: 'v-sub' }, 'By product'),
+    h('table', { class: 'a-table t-lost' }, h('caption', { class: 'sr-only' }, 'Why we lose, by product'),
+      h('thead', {}, h('tr', {}, ['Product', 'Lost', 'Why'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', {}, whyLostByProduct(gone).slice(0, 12).map((p) => h('tr', {}, h('th', { scope: 'row' }, p.product), h('td', {}, int(p.lost)), h('td', {}, p.why.map((r) => `${r.label} ${int(r.count)}`).join(', ')))))),
+  ] : [empty('Nothing was lost in this period.')]));
 
   // response speed
   const waiting = cur.filter((l) => OPEN.includes(l.status) && firstContactAt(l) === null);

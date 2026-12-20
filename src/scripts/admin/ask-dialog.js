@@ -23,6 +23,7 @@ export function askDialog({ title, body, choices = null, fields = [], confirm = 
     cancel.addEventListener('click', () => done(null));
     if (choices) for (const b of buttons) b.addEventListener('click', () => done(b.dataset.answer));
     form.addEventListener('submit', (e) => { e.preventDefault(); if (choices) return; try { done(read()); } catch (x) { warn.textContent = x.message; } });
+    form.addEventListener('input', () => { warn.textContent = ''; }); // what was said about an answer goes when the answer changes
     dlg.showModal();
     (form.querySelector('select, input, textarea') || buttons[0]).focus();
   });

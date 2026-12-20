@@ -54,6 +54,7 @@ const { manager, pack, team } = Astro.props;
     </div>
     <p class="sr-only" id="inboxSummary" role="status" aria-live="polite"></p>
   </div>
+  <p class="t-only" id="inboxOnly" hidden>Closed this month without any answer. <a href="#inbox?filter=closed">Show all closed</a></p>
   <div class="t-inbox">
     <ul class="t-list" id="inboxList" aria-label="Enquiries"></ul>
     <article class="t-detail a-card" id="leadDetail" aria-live="off">

@@ -11,7 +11,7 @@ import { kpiCard, contactCard } from '../../admin/widgets.js';
 import { int, pct, NO_DATA } from '../../../../lib/format.js';
 import { inPeriod, closedIn, quotedIn, firstSent, sentQuote, personFigure } from '../../../../lib/lead-rules.js';
 import { session, leads, followupsOf, OPEN, LINE_LABEL } from '../session.js';
-import { money } from './pipeline.js';
+import { money, wonMoney } from './pipeline.js';
 
 const view = () => $('[data-view="people"]');
 const CONTACT = new Set(['call', 'whatsapp', 'email', 'meeting', 'quote-sent']);
@@ -116,6 +116,6 @@ function render() {
       barList([...rows.map((r) => ({ label: r.m.name, value: r.open, part: r.overdue, note: r.overdue ? `${int(r.overdue)} overdue` : null })), ...(loose ? [{ label: 'Not handed out', value: loose }] : [])].sort((a, b) => b.value - a.value), { emptyText: 'Nothing open.' }),
       rows.some((r) => r.overdue) ? h('p', { class: 'v-bars-key' }, h('i', { class: 'is-part', 'aria-hidden': 'true' }), 'Overdue', h('i', { 'aria-hidden': 'true' }), 'On time') : null)
     : empty('No one on the teams yet.'));
-  const winners = [...rows.map((r) => ({ name: r.m.name, won: r.won })), ...others].filter((r) => r.won.length).map((r) => ({ label: r.name, value: r.won.length, display: `${int(r.won.length)}${money(r.won) ? `, ${money(r.won)}` : ''}` }));
+  const winners = [...rows.map((r) => ({ name: r.m.name, won: r.won })), ...others].filter((r) => r.won.length).map((r) => ({ label: r.name, value: r.won.length, display: [int(r.won.length), wonMoney(r.won)].filter(Boolean).join(', ') }));
   $('#peopleWon').replaceChildren(winners.length ? barList(winners, { tone: 'b' }) : empty('Nothing marked Won in this period.'));
 }

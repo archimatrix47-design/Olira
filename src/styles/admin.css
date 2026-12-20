@@ -419,8 +419,14 @@ html[data-input="keyboard"] .a-dialog, html[data-input="keyboard"] .a-dialog::ba
 /* a question with fields or with one button per answer (ask-dialog.js) */
 .a-ask { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
 .a-ask form > :not(h2, p, .a-actions) { text-align: left; }
+.a-ask .a-warn { color: var(--danger); }
 .a-ask .a-warn:empty { display: none; }
+.a-ask form > .a-note { text-align: left; }
 .a-ask-choices .a-actions { grid-template-columns: 1fr; }
+.a-ask .a-check { text-align: left; }
+.a-ask .a-choice { display: grid; }
+.a-ask .a-money { display: grid; grid-template-columns: 1fr 7rem; gap: 10px; }
+.a-ask .a-field .a-note { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .a-toast { animation: none; } .a-dialog, .a-dialog::backdrop { transition: none; } }
 
 /* ---------- packaging products: photos, print corners, preview ---------- */
