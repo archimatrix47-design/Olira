@@ -15,22 +15,15 @@ function phoneKey(l) {
   return digits.length >= 9 && !/(\d)\1{5}/.test(digits) ? digits : '';
 }
 
-/**
- * Enquiries grouped by buyer: the same company name, the same email address or the same phone
- * number is the same buyer, so nobody is split in two for leaving the company out once. An enquiry
- * without a company also joins the company that uses its business email domain. Two companies that
- * share only a domain stay two. Returns [{ key, keys, leads }]: key names the buyer in an address
- * (#buyers?b=), keys are all the names it answers to.
- */
-export function groupBuyers(list) {
-  const up = new Map(), byDomain = new Map(); // up: every mark points to another mark of its buyer
+/** The contact details a buyer is known by: email address, its business domain, phone number. A company name is not one: anybody can type it. */
+const contactMarks = (l) => { const email = String(l.email || '').trim().toLowerCase(), d = domainOf(l), phone = phoneKey(l); return [d && `dom:${d}`, email && `em:${email}`, phone && `ph:${phone}`].filter(Boolean); };
+const domainOf = (l) => { const d = detailsOf(l); return d.domain && !d.freeMail ? d.domain : ''; };
+
+/** Enquiries that share a mark, directly or through others: [{ keys (a Set), leads }]. */
+function joined(list, marksOf) {
+  const up = new Map(); // every mark points to another mark of its group
   const top = (k) => { while (up.get(k) !== k) { up.set(k, up.get(up.get(k))); k = up.get(k); } return k; };
-  const domainOf = (l) => { const d = detailsOf(l); return d.domain && !d.freeMail ? d.domain : ''; };
-  for (const l of list) if (companyKey(l.company)) { const d = domainOf(l); if (d && !byDomain.has(d)) byDomain.set(d, `co:${companyKey(l.company)}`); }
-  const marks = new Map(list.map((l) => {
-    const co = companyKey(l.company), email = String(l.email || '').trim().toLowerCase(), d = domainOf(l), phone = phoneKey(l);
-    return [l, [co ? `co:${co}` : d && (byDomain.get(d) || `dom:${d}`), email && `em:${email}`, phone && `ph:${phone}`].filter(Boolean)];
-  }));
+  const marks = new Map(list.map((l) => [l, marksOf(l)]));
   for (const [l, own] of marks) {
     if (!own.length) own.push(`em:${l.id}`);
     for (const k of own) if (!up.has(k)) up.set(k, k);
@@ -41,26 +34,58 @@ export function groupBuyers(list) {
     const g = groups.get(top(own[0])) || { keys: new Set(), leads: [] };
     groups.set(top(own[0]), g); g.leads.push(l); for (const k of own) g.keys.add(k);
   }
+  return [...groups.values()];
+}
+
+/**
+ * Enquiries grouped by buyer: the same company name, the same email address or the same phone
+ * number is the same buyer, so nobody is split in two for leaving the company out once. An enquiry
+ * without a company also joins the company that uses its business email domain. Two companies that
+ * share only a domain stay two. Returns [{ key, keys, leads }]: key names the buyer in an address
+ * (#buyers?b=), keys are all the names it answers to.
+ */
+export function groupBuyers(list) {
+  const byDomain = new Map();
+  for (const l of list) if (companyKey(l.company)) { const d = domainOf(l); if (d && !byDomain.has(d)) byDomain.set(d, `co:${companyKey(l.company)}`); }
+  const marksOf = (l) => {
+    const co = companyKey(l.company), d = domainOf(l);
+    return [co ? `co:${co}` : d && (byDomain.get(d) || `dom:${d}`), ...contactMarks(l).filter((k) => !k.startsWith('dom:'))].filter(Boolean);
+  };
   const rank = (k) => ['co:', 'dom', 'em:', 'ph:'].indexOf(k.slice(0, 3));
-  return [...groups.values()].map(({ keys, leads }) => {
+  return joined(list, marksOf).map(({ keys, leads }) => {
     const all = [...keys].sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
     return { key: all[0], keys: all, leads: leads.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt)) };
   });
 }
 
 /**
+ * One buyer's enquiries split by who is proven to be the same: linked by an email address, its
+ * business domain or a phone number. nameOnly: they joined this buyer later and by the company name
+ * alone, which anyone can type, so they may be a colleague, or someone who pretends. Once an order
+ * of their own was won, they are known.
+ */
+function split(leads) {
+  const arrived = (l) => Date.parse(l.createdAt) || 0;
+  const parts = joined(leads, contactMarks).map((p) => ({ leads: p.leads, first: Math.min(...p.leads.map(arrived)) })).sort((x, y) => x.first - y.first);
+  return parts.map((p, k) => ({ leads: p.leads, nameOnly: k > 0 && !p.leads.some((l) => l.status === 'won') }));
+}
+export const NAME_ONLY = 'Same company name as an earlier buyer, but a new email address. Check who it is before you send prices.';
+
+/**
  * What is known about the buyer of one enquiry from their other enquiries, or null when there are
- * none. list: the enquiries this account may see and nothing else, so a team never learns about the
- * other line from it. me: the id of who is looking.
+ * none. Only enquiries proven to be theirs count; nameOnly says that the company name is known and
+ * this person is not. list: the enquiries this account may see and nothing else, so a team never
+ * learns about the other line from it. me: the id of who is looking.
  */
 export function historyOf(lead, list, me) {
   const group = groupBuyers(list).find((g) => g.leads.some((l) => l.id === lead.id));
-  const others = (group?.leads || []).filter((l) => l.id !== lead.id);
-  if (!others.length) return null;
+  const own = split(group?.leads || []).find((p) => p.leads.some((l) => l.id === lead.id)), nameOnly = !!own?.nameOnly;
+  const others = (own?.leads || []).filter((l) => l.id !== lead.id).sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt));
+  if (!others.length && !nameOnly) return null;
   const won = others.filter((l) => l.status === 'won');
   const quote = others.map((l) => l.quote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
   const talking = others.find((l) => OPEN.includes(l.status) && l.assignee && l.assignee.id !== me && l.assignee.id !== lead.assignee?.id);
-  return { key: group.key, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
+  return { key: group.key, nameOnly, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
     // everyone who worked with this buyer, the best one to hand the new enquiry to first
     people: [...new Set([talking, ...won, ...others].map((l) => l?.assignee?.id).filter(Boolean))] };
 }
@@ -105,10 +130,10 @@ export function byValue(line) {
 
 /** What the list and the detail show about one buyer. */
 export function summarise({ key, keys = [key], leads: ls }) {
-  const people = [];
+  const people = [], unproven = new Set(split(ls).filter((p) => p.nameOnly).flatMap((p) => p.leads));
   for (const l of ls) {
     const email = String(l.email || '').trim().toLowerCase();
-    if (!people.some((p) => (email && p.email === email) || (!email && p.name === l.name))) people.push({ name: l.name || '', email, phone: l.phone || '', lead: l }); // lead: their latest, for the first words of a chat
+    if (!people.some((p) => (email && p.email === email) || (!email && p.name === l.name))) people.push({ name: l.name || '', email, phone: l.phone || '', lead: l, nameOnly: unproven.has(l) }); // lead: their latest, for the first words of a chat
   }
   const company = mostCommon(ls.map((l) => String(l.company || '').trim()));
   const market = mostCommon(ls.map((l) => detailsOf(l).market?.name));

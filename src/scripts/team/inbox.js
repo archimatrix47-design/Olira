@@ -10,7 +10,7 @@ import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, points
 import { hours, int, pct } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
-import { historyOf, historyLine, phoneLinks } from './buyer-groups.js';
+import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
 import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
@@ -359,7 +359,8 @@ function renderDetail() {
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
     ...(addressSeemsWrong(l) ? [h('p', { class: 't-mail-note' }, l.phone ? 'The buyer\'s address seems wrong, call them.' : 'The buyer\'s address seems wrong, and they left no phone number.')] : []),
-    ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, `${historyLine(past, session.user?.id)} `, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': 'See all enquiries from this buyer' }, 'See all'))] : []),
+    ...(past?.nameOnly ? [h('p', { class: 't-mail-note' }, NAME_ONLY)] : []),
+    ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, past.earlier ? `${historyLine(past, session.user?.id)} ` : null, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': past.earlier ? 'See all enquiries from this buyer' : 'See the earlier enquiries with this company name' }, past.earlier ? 'See all' : 'See the earlier enquiries'))] : []),
     ownerBar,
     jumpBar(l),
     section('Buyer', facts,

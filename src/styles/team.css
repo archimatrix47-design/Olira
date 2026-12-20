@@ -346,6 +346,7 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-people-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .t-people-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .t-people-list strong { flex-basis: 100%; font-weight: 600; }
+.t-people-list .t-mail-note { flex-basis: 100%; }
 /* a buyer's enquiries: text columns read from the left; dates do not wrap */
 #buyerDetail .a-table :is(th, td) { text-align: left; vertical-align: top; }
 #buyerDetail .a-table :is(th, td):last-child { text-align: right; }

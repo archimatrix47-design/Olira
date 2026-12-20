@@ -5,7 +5,7 @@
 // both. Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
-import { groupBuyers, summarise, money, byValue, phoneLinks } from './buyer-groups.js';
+import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 
 /* ---------------- the view ---------------- */
@@ -113,7 +113,8 @@ function renderDetail() {
       h('ul', { class: 't-people-list' }, b.people.map((p) => h('li', {},
         h('strong', {}, p.name || 'No name given'),
         p.email ? h('a', { href: `mailto:${p.email}` }, p.email) : null,
-        p.phone ? phone(p) : null)))),
+        p.phone ? phone(p) : null,
+        p.nameOnly ? h('p', { class: 't-mail-note' }, NAME_ONLY) : null)))),
     h('section', { class: 't-section' }, h('h3', {}, 'At a glance'),
       h('dl', { class: 't-facts' },
         fact('First enquiry', b.first ? `${formatDate(b.first)}, ${timeAgo(b.first)}` : 'Unknown'),

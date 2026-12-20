@@ -22,7 +22,7 @@ for (const key of ['ADMIN_LOGIN_RATE_PER_MIN', 'GENERAL_RATE_PER_MIN', 'TEAM_REP
 const { scoreOf, phoneOf, spacedPhone, marketOf, minimumOf, underMinimum, flagChips, detailsOf, scoreReasons } = await import('../lib/lead-rules.js');
 const { massIn, piecesIn, numberIn, placeIn, whenIn, wantsSample } = await import('../lib/buyer-words.js');
 const { timeThere, knownZones } = await import('../lib/buyer-time.js');
-const { groupBuyers, historyOf, historyLine, helloText, phoneLinks } = await import('../src/scripts/team/buyer-groups.js');
+const { groupBuyers, historyOf, historyLine, helloText, phoneLinks, summarise } = await import('../src/scripts/team/buyer-groups.js');
 
 /* ---------- 1. phone numbers ---------- */
 
@@ -218,6 +218,37 @@ test('the history line says what this buyer did before, and who is talking to th
   assert.equal(historyOf(now, [now, { ...won, email: 'else@gmail.com', company: 'Else', phone: '' }], 'x'), null, 'a new buyer has no line');
 });
 
+test('a company name alone, which anyone can type, proves nothing', () => {
+  const hana = { id: 'h', name: 'Hana' };
+  const won = { ...cafe, id: 'won', status: 'won', email: 'orders@sample-cafe.example', phone: '0912 345 678', assignee: hana, createdAt: at('06-01'), quote: { currency: 'ETB', total: 260000, at: at('06-02') } };
+  const open = { ...won, id: 'open', status: 'contacted', createdAt: at('07-01'), quote: null };
+  const stranger = { ...cafe, id: 'new', status: 'new', email: 'sample.cafe.orders@gmail.com', phone: '0987 654 321', company: 'SAMPLE CAFE PLC', createdAt: at('12-01') };
+  const all = [won, open, stranger];
+  const x = historyOf(stranger, all, 'boss');
+  assert.deepEqual([x.nameOnly, x.earlier, x.won, x.quote, x.servedBy, x.talking, x.people], [true, 0, 0, null, null, null, []], 'nothing of the real buyer is said about them, and nobody "knows" them');
+  // the email address, the business domain or the phone number proves it, each on its own
+  for (const [proof, change] of Object.entries({ email: { email: 'Orders@sample-cafe.example' }, domain: { email: 'kitchen@sample-cafe.example' }, phone: { phone: '+251 912 345 678' } })) {
+    const y = historyOf({ ...stranger, ...change }, [won, open, { ...stranger, ...change }], 'boss');
+    assert.deepEqual([y.nameOnly, y.won, y.talking?.name], [false, 1, 'Hana'], proof);
+  }
+  // a shared free mail provider is no proof
+  assert.equal(historyOf(stranger, [{ ...won, email: 'someone.else@gmail.com' }, stranger], 'boss').nameOnly, true);
+  // writing twice does not make them known: their own first message is all that counts as earlier
+  const again = { ...stranger, id: 'again', createdAt: at('12-02') }, z = historyOf(again, [...all, again], 'boss');
+  assert.deepEqual([z.nameOnly, z.earlier, z.won, z.servedBy], [true, 1, 0, null]);
+  // the real buyer keeps their history, without the warning, also after the stranger wrote
+  const back = { ...won, id: 'back', status: 'new', assignee: null, quote: null, createdAt: at('12-03') }, real = historyOf(back, [...all, back], 'boss');
+  assert.deepEqual([real.nameOnly, real.won], [false, 1]);
+  const first = { ...open, id: 'first', createdAt: at('01-01') };
+  assert.deepEqual([historyOf(first, [first, stranger], 'boss'), historyOf(stranger, [first, stranger], 'boss').nameOnly], [null, true], 'whoever wrote first is not the new one, also before anything was won');
+  // once an order of their own was won, they are known
+  assert.equal(historyOf(again, [...all.map((l) => (l.id === 'new' ? { ...l, status: 'won' } : l)), again], 'boss').nameOnly, false);
+  // Buyers keeps one group, with the note on the new person only
+  const groups = groupBuyers(all);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(summarise(groups[0]).people.map((p) => [p.email, p.nameOnly]), [['sample.cafe.orders@gmail.com', true], ['orders@sample-cafe.example', false]]);
+});
+
 /* ---------- 7. their time ---------- */
 
 test('the buyer\'s time, with a range where the country has several', () => {
@@ -295,6 +326,16 @@ test('the enquiry shows the chips, the history line, the right links and their t
     session.oversees = true;
     page.set('input[name="inboxFilter"]:checked', 'open'); page.set('#inboxSort', 'newest'); page.set('#inboxLine', 'all');
     const inbox = await import('../src/scripts/team/inbox.js');
+    await inbox.show({ params: new URLSearchParams('lead=now&filter=open') });
+    // someone else who types the same company name: the warning, and nothing of the buyer's history
+    inbox.replace({ ...now, id: 'stranger', email: 'else@gmail.com', phone: '0987654321', createdAt: new Date().toISOString() });
+    await inbox.show({ params: new URLSearchParams('lead=stranger&filter=open') });
+    const seen = page.text('#leadDetail');
+    assert.match(seen, /Same company name as an earlier buyer, but a new email address\. Check who it is before you send prices\. +See the earlier enquiries/);
+    assert.doesNotMatch(seen, /Bought before|knows this buyer|already talking/);
+    await (await import('../src/scripts/team/buyers.js')).show({ params: new URLSearchParams('b=co:sample cafe') });
+    assert.match(page.text('#buyerDetail'), /People .*else@gmail\.com .*Same company name as an earlier buyer.* At a glance/);
+    assert.equal(page.text('#buyerDetail').split('Same company name').length, 2, 'on the new person only');
     await inbox.show({ params: new URLSearchParams('lead=now&filter=open') });
   } finally { globalThis.setInterval = realInterval; }
   const text = page.text('#leadDetail');
