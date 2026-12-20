@@ -264,13 +264,17 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   assert.ok(page, 'the new product has its own page');
   T.boxPath = '/' + page[0].replace(/\\/g, '/').replace(/index\.html$/, '');
   const html = page[1];
-  assert.match(html, /ETB 1,250\.50 per 1,000/, 'its price per 1,000');
   assert.match(html, /5,000/, 'its minimum order');
   assert.match(html, /12 working days/, 'its lead time');
+  assert.match(html, /Price is confirmed in your quote\./, 'the price is named as given in the quote');
   const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => { const j = JSON.parse(m[1]); return j['@graph'] || [j]; });
   const productLd = ld.find((n) => n['@type'] === 'Product');
-  assert.equal(productLd.offers?.price, 1250.5, 'structured data carries the price');
-  assert.equal(productLd.offers?.priceCurrency, 'ETB');
+  assert.equal(productLd.offers, undefined, 'structured data carries no offer with a price');
+  // the team's price is for our quotes only (owner, 20 Dec 2026, WO-21): in no page, structured
+  // data, llms.txt, sitemap or script of the build (the printed page is the page itself)
+  const built = fs.readdirSync(DIST, { recursive: true }).filter((f) => fs.statSync(path.join(DIST, f)).isFile() && /\.(html|txt|xml|json|js|mjs)$/.test(f));
+  // (scripts may name the field: the staff tools share the code that reads it; the data never has it)
+  for (const f of built) assert.doesNotMatch(read(f), /\.(m?js)$/.test(f) ? /1,?250\.50?\b/ : /1,?250\.50?\b|pricePer1000|priceConfirmed/, `no packaging price in ${f}`);
   // the catalogue, the sitemap, llms.txt
   assert.match(read(path.join('packaging', 'index.html')), /"shape3d":"mailer"/, 'the catalogue data carries the 3D shape (both switches were on at build time)');
   const box3d = JSON.parse((html.match(/data-box3d="([^"]*)"/) || [])[1]?.replace(/&#34;|&quot;/g, '"').replace(/&amp;/g, '&') || 'null');
@@ -307,15 +311,21 @@ test('10. serving the new build: its own script policy without a restart', async
   }
 });
 
-test('11. live facts: a price changed after the build reaches the page without a rebuild', async () => {
+test('11. live facts: a change after the build reaches the page without a rebuild, and a price never does', async () => {
   assert.equal((await req('POST', `/api/team/packaging-products/${T.boxId}/minimums`, { token: T.pack, body: { prices: { [T.small]: '2000' } } })).status, 200);
-  const p = (await req('GET', '/api/packaging-products')).json.find((x) => x.id === T.boxId);
+  const list = await req('GET', '/api/packaging-products');
+  assert.doesNotMatch(list.text, /pricePer1000|priceConfirmed/, 'the public answer has no price (WO-21)');
+  const p = list.json.find((x) => x.id === T.boxId);
   // pd-live.js and the catalogue write exactly these rows into the page
   const rows = Object.fromEntries(facts.specRows(p, 4));
-  assert.equal(rows.Price, 'From ETB 2,000 per 1,000', 'the page shows the new price');
+  assert.equal(rows.Price, undefined, 'no price row');
   assert.equal(rows['Minimum order'], '5,000');
   assert.equal(rows['Ready in'], '12 working days');
-  assert.deepEqual(facts.pendingFacts(p), [], 'no fact is "confirmed with your quote" any more');
+  assert.deepEqual(facts.pendingFacts(p), ['price'], 'only the price is "confirmed in your quote"');
+  // the packaging team still has it, dated, for its quotes
+  const team = (await req('GET', '/api/packaging-products?scope=team', { token: T.pack })).json.find((x) => x.id === T.boxId);
+  assert.equal(team.sizes.find((s) => s.id === T.small).pricePer1000, 2000);
+  assert.ok(Date.parse(team.priceConfirmed), 'with the day it was confirmed');
 });
 
 test('12. enquiries: a visitor request reaches the right team, with its files and design', async () => {

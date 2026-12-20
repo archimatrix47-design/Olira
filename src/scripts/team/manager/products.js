@@ -22,7 +22,7 @@ export async function show() {
 async function load() {
   view().setAttribute('aria-busy', 'true');
   try {
-    const [a, prods, bags, inbox] = await Promise.all([store.analytics(), store.products().catch(() => []), store.packaging().catch(() => []), store.inquiries()]);
+    const [a, prods, bags, inbox] = await Promise.all([store.analytics(), store.products().catch(() => []), store.packagingPriced().catch(() => []), store.inquiries()]); // with the prices (WO-21)
     renderAgri(a, prods || []);
     renderPack(bags || [], inPeriod(inbox?.inquiries || [], store.getDays()));
   } catch (e) { if (e.status !== 401) toast(e.message, 'error'); }

@@ -6,17 +6,21 @@ import { $, h, api, toast } from '../admin/api.js';
 import { session, lineOf } from './session.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
 import { canEmail } from './quote-send.js';
-import { quoteLines, quoteSheet, companyLines, catalogueNote, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
+import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-// the line's products, for the names offered and the team's prices; the public lists, so a manager can quote both lines
+// the line's products, for the names offered and the team's prices. Packaging prices are for our
+// quotes only (WO-21): the public list has none, so the packaging team and the manager read the
+// staff list (the products on the website, as before) with the prices and the day they were confirmed
 const catalogues = {};
 async function products(line) {
   if (catalogues[line]) return catalogues[line];
   try {
-    catalogues[line] = await api(line === 'pack' ? '/api/packaging-products' : '/api/products');
+    catalogues[line] = line === 'pack'
+      ? (await api('/api/packaging-products?scope=all')).filter((p) => p.site !== false)
+      : await api('/api/products');
   } catch (e) { return []; } // asked again with the next enquiry
   return catalogues[line];
 }
@@ -82,19 +86,21 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
       h('div', { class: 't-cell t-cell-remove' }, remove));
     remove.addEventListener('click', () => { if (rows.children.length > 1) { line.remove(); recalc(); } });
     const input = (name) => line.querySelector(`[name=${name}]`), same = (name) => input(name).value === String(from[name] ?? '');
+    // the catalogue's price beside the field, marked when it is older than 30 days or undated (WO-21)
+    const showNote = () => { note.textContent = catalogueNote(from.per1000, from.confirmed); note.classList.toggle('is-check', !!from.per1000 && priceToCheck(from.confirmed)); };
     // a catalogue price is in birr: in another currency it is only shown, never filled in
     const price = () => (currency.value === 'ETB' ? piecePrice(from.per1000) : '');
     line.__fill = (next) => {
       for (const name of ['item', 'detail', 'qty', 'unit']) if (same(name)) input(name).value = next[name] ?? '';
       const untouched = input('price').value === '' || same('price');
-      from = next; note.textContent = catalogueNote(from.per1000);
+      from = next; showNote();
       if (untouched) input('price').value = price();
       recalc();
     };
     line.__currency = () => { if (from.per1000 && ['', String(piecePrice(from.per1000))].includes(input('price').value)) input('price').value = price(); };
     // a product typed by hand: bags are counted in bags, the rest in pieces
     if (pack) input('item').addEventListener('change', () => { if (['bags', 'pieces'].includes(input('unit').value)) input('unit').value = unitFor({ name: input('item').value }); });
-    note.textContent = catalogueNote(from.per1000);
+    showNote();
     line.__per1000 = () => from.per1000;
     rows.append(line);
     recalc();

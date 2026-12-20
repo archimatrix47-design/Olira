@@ -54,7 +54,7 @@ test('the catalogue\'s price per 1,000 becomes a price per piece, and the form s
   assert.equal(piecePrice(12500), 12.5);
   assert.equal(piecePrice(12345.67), 12.34567, 'nothing is rounded away: 1,000 pieces cost what the catalogue says');
   assert.equal(piecePrice(null), '');
-  assert.equal(catalogueNote(12500), 'Catalogue: ETB 12,500 per 1,000');
+  assert.equal(catalogueNote(12500, new Date().toISOString()), 'Catalogue: ETB 12,500 per 1,000', 'confirmed today (an older or undated one is marked, test/price-private.test.js)');
   assert.equal(catalogueNote(null), '');
   assert.equal(unitMoney('ETB', 12.34567), 'ETB 12.34567');
   assert.equal(unitMoney('ETB', 12.5), 'ETB 12.50');

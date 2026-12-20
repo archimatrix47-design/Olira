@@ -4,7 +4,7 @@ import { clipDescription, packTitle } from '../../lib/meta-text.js';
 import ProductPage from '../../components/site/ProductPage.astro';
 import { packagingProducts, packaging3d, view3dAtBuild, FLEXO_MAX_COLOURS } from '../../lib/site-data';
 import { packSlug, packUrl, graph, organizationGraph, breadcrumbs, ORG_ID, PACK_ID, abs, familyLabel } from '../../lib/seo';
-import { cutoutOf, inStudio, specRows, priceFrom, pendingFacts, pendingList } from '../../scripts/catalogue-panel.js';
+import { cutoutOf, inStudio, specRows, pendingFacts, pendingList } from '../../scripts/catalogue-panel.js';
 import { has3d } from '../../../lib/box-styles.js';
 import { minimumFor } from '../../../lib/packaging-rules.js';
 
@@ -20,14 +20,13 @@ const cm = (s: any) => (s.w && s.h ? `${[s.w, s.d, s.h].filter(Boolean).join(' x
 
 // the same facts the catalogue shows, with each size spelled out when its measurements are known
 const rowsOf = specRows(p, FLEXO_MAX_COLOURS);
-const [sizes, minimum, print, price, ready] = rowsOf;
+const [sizes, minimum, print, ready] = rowsOf;
 const fits = rowsOf.find(([label]) => label === 'What fits');
-// price, minimum and lead time first: they decide whether to ask at all. The ones the
-// packaging team has not set yet stay hidden (pd-live.js shows them once set) and one
-// line names them instead, rather than three rows of "confirmed with your quote".
+// the smallest order and the lead time first: they decide whether to ask at all. No price:
+// it is given in the quote only (WO-21). The facts the packaging team has not set yet stay
+// hidden (pd-live.js shows them once set) and one line names them with the price instead.
 const pending = pendingFacts(p);
 const facts = [
-  { key: 'price', label: price[0], value: price[1], note: 'For 1,000 units. The quote confirms it for your size, print and quantity', hero: true, hidden: pending.includes('price') },
   { key: 'minimum', label: minimum[0], value: minimum[1], hero: true, hidden: pending.includes('minimum') },
   { key: 'ready', label: ready[0], value: ready[1], note: 'From artwork approval', hero: true, hidden: pending.includes('ready') },
   { key: 'sizes', label: sizes[0], value: sizes[1], note: (p.sizes || []).filter((s: any) => cm(s)).map((s: any) => `${s.label} ${cm(s)}`).join(', ') || 'Made to the size you need', hero: true },
@@ -35,7 +34,6 @@ const facts = [
   { key: 'print', label: print[0], value: print[1], note: 'One ink station per colour, printed in register' },
   { label: 'Group', value: fam },
 ];
-const from = priceFrom(p);
 // the same group first, and those with a picture before those without
 const score = (x: any) => (x.family === p.family ? 2 : 0) + (x.image ? 1 : 0);
 const related = packagingProducts.filter((x) => x.id !== p.id).sort((a, b) => score(b) - score(a)).slice(0, 4)
@@ -60,17 +58,7 @@ const product = {
     ...(p.leadTimeDays ? [{ '@type': 'PropertyValue', name: 'Lead time', value: ready[1] }] : []),
     ...(p.specs || []).map((s: string) => ({ '@type': 'PropertyValue', name: 'Key point', value: s })),
   ],
-  // only a price the packaging team has set: the lowest per 1,000 units, in birr
-  ...(from ? {
-    offers: {
-      '@type': 'Offer',
-      url: abs(url),
-      price: from.price,
-      priceCurrency: 'ETB',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: from.price, priceCurrency: 'ETB', referenceQuantity: { '@type': 'QuantitativeValue', value: 1000, unitCode: 'C62' } },
-      seller: { '@id': ORG_ID },
-    },
-  } : {}),
+  // no offer with a price: prices are given in the quote only (WO-21)
 };
 const jsonLd = graph(organizationGraph(), product, breadcrumbs([['Home', '/'], ['Packaging', '/packaging/'], [p.name, url]]));
 ---

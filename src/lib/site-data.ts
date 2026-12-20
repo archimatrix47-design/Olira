@@ -48,14 +48,15 @@ export const products = read<Product[]>('products.json', []);
 
 // Packaging products, managed in the admin. Those with a photo and print corners are also the mockup studio's bags.
 // normalise() is the server's own: older records read as bags with the three studio sizes.
-import { normalise, FAMILIES } from '../../lib/packaging-rules.js';
+import { normalise, withoutPrices, FAMILIES } from '../../lib/packaging-rules.js';
 import { view3dLive } from '../../lib/box-styles.js';
 export { FAMILIES };
-export interface PackagingSize { id: string; label: string; w: number | null; d: number | null; h: number | null; minOrder: number | null; pricePer1000?: number | null }
+// No price: the team's prices are for our quotes only and never reach a page (WO-21, withoutPrices).
+export interface PackagingSize { id: string; label: string; w: number | null; d: number | null; h: number | null; minOrder: number | null }
 export interface PackagingProduct {
   id: string; name: string; handle?: string; family?: string; description?: string; moq?: string; specs?: string[];
   sizes?: PackagingSize[]; minOrder?: number | null; printColours?: number | null;
-  pricePer1000?: number | null; leadTimeDays?: number | null; // ETB per 1,000 units; working days
+  leadTimeDays?: number | null; // working days
   shape3d?: string | null; board3d?: string; // the studio's 3D view, lib/box-styles.js
   image?: string | null; imageDark?: string | null; width?: number | null; height?: number | null;
   quad?: number[][] | null; safeTop?: number; site?: boolean; team?: boolean;
@@ -69,15 +70,15 @@ export const FLEXO_MAX_COLOURS = 4;
 export const view3dAtBuild = view3dLive(read<object>('packaging-3d.json', {}, true));
 const sitePackaging = read<PackagingProduct[]>('packaging-products.json', [])
   .filter((p) => p && p.id && p.site !== false && p.name)
-  .map((raw) => normalise(raw) as PackagingProduct);
+  .map((raw) => withoutPrices(normalise(raw)) as PackagingProduct);
 /** Each product's 3D shape and board whatever the switches say: for a product page, which asks the live switches before it draws. */
 export const packaging3d: Record<string, { shape3d: string | null; board3d: string }> = Object.fromEntries(
   sitePackaging.map((p) => [p.id, { shape3d: p.shape3d ?? null, board3d: p.board3d || 'kraft' }]));
 export const packagingProducts = sitePackaging
-  .map(({ id, name, handle, family, description, moq, specs, sizes, minOrder, printColours, pricePer1000, leadTimeDays, shape3d, board3d, image, imageDark, width, height, quad, safeTop }) => ({
+  .map(({ id, name, handle, family, description, moq, specs, sizes, minOrder, printColours, leadTimeDays, shape3d, board3d, image, imageDark, width, height, quad, safeTop }) => ({
     id, name, handle: handle || '', family: family || 'bags', description: description || '', moq: moq || '', specs: specs || [],
     sizes: sizes || [], minOrder: minOrder ?? null, printColours: printColours ?? null,
-    pricePer1000: pricePer1000 ?? null, leadTimeDays: leadTimeDays ?? null,
+    leadTimeDays: leadTimeDays ?? null,
     shape3d: view3dAtBuild ? shape3d ?? null : null, board3d: board3d || 'kraft',
     image: image || null, imageDark: image ? imageDark || null : null, width, height,
     quad: image && Array.isArray(quad) && quad.length === 4 ? quad : null, safeTop: safeTop ?? 0.1,

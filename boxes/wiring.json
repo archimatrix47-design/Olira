@@ -2178,7 +2178,8 @@
    ],
    "tests": [
     "test/catalogue.test.js",
-    "test/catalogue-grid.test.js"
+    "test/catalogue-grid.test.js",
+    "test/price-private.test.js"
    ],
    "data": [
     "packaging-products.json",
@@ -2339,7 +2340,6 @@
     "contact",
     "enquiry-work",
     "packaging-catalogue",
-    "product-pages",
     "site-shell",
     "staff-ui"
    ],
@@ -2358,7 +2358,6 @@
     "contact",
     "enquiry-work",
     "packaging-catalogue",
-    "product-pages",
     "site-shell",
     "staff-ui"
    ],
@@ -2549,7 +2548,6 @@
     "manager-reports",
     "mockup-studio",
     "packaging-catalogue",
-    "packing-list",
     "seo"
    ],
    "plugOrder": null,

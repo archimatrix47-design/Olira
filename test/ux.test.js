@@ -31,9 +31,10 @@ test('what each size holds: stored as typed, shown only where the team said', ()
   assert.equal(p.sizes[1].holds.length, 60);
   assert.equal(p.sizes[2].holds, '');
   const rows = specRows(p, 4);
-  assert.deepEqual(rows.slice(0, 5).map(([k]) => k), ['Sizes', 'Minimum order', 'Print', 'Price', 'Ready in'], 'the first five rows keep their places');
-  assert.deepEqual(rows[5], ['What fits', `Small: 250 g coffee; Large: ${'x'.repeat(60)}`]);
-  assert.equal(specRows(normalise({ id: 'b', name: 'B', sizes: [{ label: 'Small' }] }), 4).length, 5, 'no row when nothing is known');
+  // no Price row since WO-21: prices are given in the quote only
+  assert.deepEqual(rows.slice(0, 4).map(([k]) => k), ['Sizes', 'Minimum order', 'Print', 'Ready in'], 'the first four rows keep their places');
+  assert.deepEqual(rows[4], ['What fits', `Small: 250 g coffee; Large: ${'x'.repeat(60)}`]);
+  assert.equal(specRows(normalise({ id: 'b', name: 'B', sizes: [{ label: 'Small' }] }), 4).length, 4, 'no row when nothing is known');
 });
 
 // just enough of a document for the product page's specification sheet

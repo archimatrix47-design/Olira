@@ -291,9 +291,6 @@
 .pl-min { grid-column: 1 / -1; font-size: .8125rem; color: var(--ink-2); margin: -2px 0 0; }
 .pl-min.is-error { color: var(--danger); font-weight: 600; }
 .pl-cost { grid-column: 1 / -1; font-size: .8125rem; color: var(--ink); margin: -6px 0 0; font-variant-numeric: tabular-nums; }
-.pl-estimate { flex-wrap: wrap; row-gap: 2px; }
-.pl-estimate small { flex-basis: 100%; font-size: .75rem; color: var(--ink-2); }
-.pl-summary .pl-summary-est td { font-weight: 600; }
 @media (max-width: 520px) { .pl-fields .pl-field:first-child { grid-column: 1 / -1; } }
 .pl-foot { padding: 16px 24px 24px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
 .pl-total { display: flex; justify-content: space-between; font-size: .9375rem; color: var(--ink-2); }

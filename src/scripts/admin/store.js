@@ -35,6 +35,9 @@ export const inquiries = () => cached('inquiries', () => api('/api/team/inquirie
 export const products = () => cached('products', () => api('/api/products'));
 // the packaging products on the website (the packaging team's editor loads hidden ones too)
 export const packaging = () => cached('packaging', () => api('/api/packaging-products'));
+// the same products with the prices for our quotes, which the public list never has (WO-21):
+// the packaging team and the manager only, so never the admin
+export const packagingPriced = () => cached('packaging:priced', () => api('/api/packaging-products?scope=all').then((l) => l.filter((p) => p.site !== false)));
 export const setup = () => cached('setup', async () => {
   const safe = (p) => p.catch(() => null);
   const [certs, email, integrations, branding, social, contacts, status, team] = await Promise.all([

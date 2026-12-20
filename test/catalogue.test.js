@@ -125,7 +125,7 @@ test('the packaging team sets minimums; the agriculture team cannot', async () =
   await req('POST', url, { token: pack, body: { minOrder: 2000 } });
 });
 
-test('prices and lead time: set by the packaging team, public, and kept when the product form saves', async () => {
+test('prices and lead time: set by the packaging team, the price for the team only (WO-21), and kept when the product form saves', async () => {
   const { priceFor, pricePer1000, leadDays } = await import('../lib/packaging-rules.js');
   // self-check of the readers
   assert.equal(pricePer1000('1,250.555'), 1250.56);
@@ -150,10 +150,14 @@ test('prices and lead time: set by the packaging team, public, and kept when the
   assert.equal(r.product.sizes.find((s) => s.id === 'medium').pricePer1000, null);
   assert.equal(r.product.leadTimeDays, 15);
   assert.equal(r.product.minOrder, 2000, 'a field not sent keeps its value');
-  // public
+  // public: the lead time, never the price (owner, 20 Dec 2026, WO-21); the team still gets it
   const pub = (await json(await req('GET', '/api/packaging-products'))).find((p) => p.id === 'pk_pizza');
   assert.equal(pub.leadTimeDays, 15);
-  assert.equal(pub.sizes.find((s) => s.id === 'large').pricePer1000, 2000);
+  assert.equal(pub.sizes.find((s) => s.id === 'large').pricePer1000, undefined);
+  assert.equal('pricePer1000' in pub || 'priceConfirmed' in pub, false);
+  const team = (await json(await req('GET', '/api/packaging-products?scope=team', { token: pack }))).find((p) => p.id === 'pk_pizza');
+  assert.equal(team.sizes.find((s) => s.id === 'large').pricePer1000, 2000);
+  assert.ok(team.priceConfirmed, 'a price the team sets is dated');
   // the product form sends sizes without prices: the prices stay
   const full = (await json(await req('GET', '/api/packaging-products?scope=all', { token: pack }))).find((p) => p.id === 'pk_pizza');
   const sizes = full.sizes.map(({ pricePer1000: _, ...s }) => s);
@@ -220,7 +224,8 @@ test('the teams import their facts from a spreadsheet: previewed, then saved who
   const saved = await json(await req('POST', '/api/team/packaging-products/facts', { token: pack, body: { csv, apply: true } }));
   assert.equal(saved.applied, true);
   assert.equal(stored().pricePer1000, 900);
-  assert.equal((await json(await req('GET', '/api/packaging-products'))).find((p) => p.id === 'pk_fries').pricePer1000, 900, 'the website shows it at once');
+  assert.equal((await json(await req('GET', '/api/packaging-products'))).find((p) => p.id === 'pk_fries').pricePer1000, undefined, 'the website never shows it (WO-21)');
+  assert.equal((await json(await req('GET', '/api/packaging-products?scope=team', { token: pack }))).find((p) => p.id === 'pk_fries').pricePer1000, 900, 'the team has it at once, for its quotes');
   // agriculture
   const arows = parseCsv(await (await req('GET', '/api/products/facts.csv', { token: agri })).text());
   arows[1][arows[0].indexOf('HS code')] = '1207.40';

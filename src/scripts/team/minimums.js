@@ -3,9 +3,12 @@
 // where they differ, a minimum and a price per size. Change as many as needed and
 // save once: only the products that changed are sent, each to
 // POST /api/team/packaging-products/:id/minimums, which changes nothing else.
+// The price is for our quotes only, never on the website (WO-21); it carries the day
+// it was last confirmed, and "Still right" confirms it unchanged.
 import { $, $$, h, api, toast, busy } from '../admin/api.js';
 import { clean } from '../admin/tools.js';
 import { mountFactsImport } from './facts-import.js';
+import { priceToCheck } from '../../../lib/catalogue-facts.js';
 
 const FAMILY = { bags: 'Paper bags', food: 'Bakery and food boxes', medical: 'Medical packets', foil: 'Aluminium foil bags' };
 const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -78,10 +81,22 @@ function field(id, product, label, value, hint, kind, unit) {
   return { wrap: h('div', { class: 'a-field' }, h('label', { for: id }, h('span', { class: 'sr-only' }, `${product}, `), label), control, err), input, err, kind };
 }
 
+// the day the prices were last confirmed, and "Check this price" after 30 days, as the quote says it
+const confirmedLine = (p) => {
+  const priced = !!(p.pricePer1000 || (p.sizes || []).some((s) => s.pricePer1000));
+  if (!priced) return '';
+  const day = Date.parse(p.priceConfirmed || '') ? new Date(p.priceConfirmed).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Addis_Ababa' }) : '';
+  return `${day ? `Price confirmed ${day}` : 'Price not dated yet'}${priceToCheck(p.priceConfirmed) ? '. Check this price.' : '.'}`;
+};
+
 function rowFor(p) {
   const sized = (p.sizes || []).length > 0;
   const main = field(`min-${p.id}`, p.name, 'Minimum order', p.minOrder, 'Agreed per quote', 'units');
-  const price = field(`price-${p.id}`, p.name, sized ? 'Price per 1,000, any size' : 'Price per 1,000', p.pricePer1000, 'In the quote', 'price', 'ETB');
+  // for our quotes only: never on the website (WO-21)
+  const price = field(`price-${p.id}`, p.name, sized ? 'Price for our quotes, per 1,000, any size' : 'Price for our quotes, per 1,000', p.pricePer1000, 'In the quote', 'price', 'ETB');
+  const dated = h('p', { class: 't-min-dated', id: `dated-${p.id}` }, confirmedLine(p));
+  const still = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-describedby': dated.id }, 'Still right');
+  const confirm = h('div', { class: 't-min-confirm', hidden: !confirmedLine(p) || null }, dated, still);
   const lead = field(`lead-${p.id}`, p.name, 'Ready in', p.leadTimeDays, 'Per quote', 'days', 'working days');
   const sizes = (p.sizes || []).map((s) => {
     const name = `${s.label}${s.w && s.h ? ` (${[s.w, s.d, s.h].filter(Boolean).join(' x ')} cm)` : ''}`;
@@ -94,14 +109,17 @@ function rowFor(p) {
   });
   const el = h('div', { class: 't-min-row', 'data-id': p.id },
     h('div', { class: 't-min-name' }, h('strong', {}, p.name), h('span', {}, sized ? `${sizes.length} size${sizes.length === 1 ? '' : 's'}` : 'One size')),
-    h('div', { class: 't-min-product' }, main.wrap, price.wrap, lead.wrap),
+    h('div', { class: 't-min-product' }, main.wrap, price.wrap, confirm, lead.wrap),
     sized
       ? h('div', { class: 't-min-sizes' }, ...sizes.map((x) => h('fieldset', { class: 't-min-size' }, h('legend', {}, x.name), x.min.wrap, x.price.wrap)))
       : h('span'));
-  const r = { p, main, price, lead, sizes, el, fields: [main, price, lead, ...sizes.flatMap((x) => [x.min, x.price])] };
+  const r = { p, main, price, lead, sizes, el, confirm, dated, fields: [main, price, lead, ...sizes.flatMap((x) => [x.min, x.price])] };
   r.values = () => r.fields.map((f) => f.input.value.replace(/[\s,]/g, ''));
   r.initial = JSON.stringify(r.values());
-  r.changed = () => JSON.stringify(r.values()) !== r.initial;
+  // "Still right": the prices are sent with Save and dated today, unchanged
+  r.stillRight = false;
+  still.addEventListener('click', () => { r.stillRight = true; dated.textContent = 'Confirmed when you save.'; mark(); });
+  r.changed = () => r.stillRight || JSON.stringify(r.values()) !== r.initial;
   return r;
 }
 
@@ -132,9 +150,13 @@ async function submit(e) {
         minOrder: val(r.main), pricePer1000: val(r.price), leadTimeDays: val(r.lead),
         sizes: Object.fromEntries(r.sizes.map(({ s, min }) => [s.id, val(min)])),
         prices: Object.fromEntries(r.sizes.map(({ s, price }) => [s.id, val(price)])),
+        ...(r.stillRight ? { confirmPrice: true } : {}),
       };
       const res = await api(`/api/team/packaging-products/${encodeURIComponent(r.p.id)}/minimums`, { method: 'POST', body });
       Object.assign(r.p, res.product);
+      r.stillRight = false;
+      r.dated.textContent = confirmedLine(r.p);
+      r.confirm.hidden = !confirmedLine(r.p);
       const show = (f, v) => { f.input.value = v ? num(v) : ''; };
       show(r.main, res.product.minOrder); show(r.price, res.product.pricePer1000); show(r.lead, res.product.leadTimeDays);
       for (const x of r.sizes) { const now = (res.product.sizes || []).find((z) => z.id === x.s.id); show(x.min, now?.minOrder); show(x.price, now?.pricePer1000); }
@@ -149,7 +171,7 @@ async function submit(e) {
   mark();
   if (!failed.length) clean(form());
   if (saved.length) {
-    const msg = saved.length === 1 ? `${saved[0]}: prices and minimums saved. The packaging page uses them now.` : `Prices and minimums saved for ${saved.length} products. The packaging page uses them now.`;
+    const msg = saved.length === 1 ? `${saved[0]}: prices and minimums saved. The packaging page shows the minimums now; prices stay in our quotes.` : `Prices and minimums saved for ${saved.length} products. The packaging page shows the minimums now; prices stay in our quotes.`;
     toast(msg); say(msg);
   }
   if (failed.length) toast(`Not saved: ${failed.join('. ')}`, 'error');

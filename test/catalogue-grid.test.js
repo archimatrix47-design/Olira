@@ -5,8 +5,9 @@ import { pendingFacts, pendingLine, pendingList, knownRows, specRows, photoFirst
 import { cardHTML, itemKey } from '../src/scripts/product-grid.js';
 
 // The product grid and the quote facts (fresh-eyes review FR-R9, FR-R11): every
-// product in view, photos first, and price, minimum and lead time shown only once
-// the packaging team has set them, named in one line until then.
+// product in view, photos first, and minimum and lead time shown only once the
+// packaging team has set them, named in one line until then. The price is never
+// shown: it is always named in that line, confirmed in the quote (WO-21).
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const bare = { id: 'pk_flat', name: 'Flat handle bags', family: 'bags', sizes: [{ id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }] };
@@ -14,9 +15,9 @@ const set = { ...bare, minOrder: 5000, leadTimeDays: 10, pricePer1000: 1250 };
 
 test('the facts the team has not set are the ones still to come', () => {
   assert.deepEqual(pendingFacts(bare), ['price', 'minimum', 'ready']);
-  assert.deepEqual(pendingFacts(set), []);
+  assert.deepEqual(pendingFacts(set), ['price'], 'a price the team has set is still for the quote only (WO-21)');
   assert.deepEqual(pendingFacts({ ...bare, leadTimeDays: 7 }), ['price', 'minimum']);
-  assert.deepEqual(pendingFacts({ ...bare, sizes: [{ id: 'small', label: 'Small', minOrder: 2000, pricePer1000: 900 }] }), ['ready'], 'a size of its own counts');
+  assert.deepEqual(pendingFacts({ ...bare, sizes: [{ id: 'small', label: 'Small', minOrder: 2000, pricePer1000: 900 }] }), ['price', 'ready'], 'a size of its own counts');
   assert.deepEqual(pendingFacts({ ...bare, minOrder: 0, leadTimeDays: -1 }), ['price', 'minimum', 'ready'], 'zero and negative are not set');
 });
 
@@ -29,15 +30,16 @@ test('one line names what is still to come', () => {
 });
 
 test('the details show set facts only, never a placeholder row', () => {
-  const placeholder = /Confirmed with your quote|Price in your quote/;
+  const placeholder = /Confirmed with your quote/;
   assert.ok(specRows(bare).some(([, v]) => placeholder.test(v)), 'specRows itself still fills the gaps (llms and live pages read it)');
   const { rows, line } = knownRows(bare);
   assert.equal(rows.some(([, v]) => placeholder.test(v)), false);
   assert.deepEqual(rows.map(([k]) => k), ['Sizes', 'Print']);
   assert.equal(line, 'Price, minimum order and lead time are confirmed in your quote.');
   const full = knownRows(set);
-  assert.deepEqual(full.rows.map(([k]) => k), ['Sizes', 'Minimum order', 'Print', 'Price', 'Ready in']);
-  assert.equal(full.line, '');
+  assert.deepEqual(full.rows.map(([k]) => k), ['Sizes', 'Minimum order', 'Print', 'Ready in'], 'no Price row, even when the team has set one (WO-21)');
+  assert.equal(full.line, 'Price is confirmed in your quote.');
+  assert.equal(specRows(set).some(([k, v]) => k === 'Price' || /ETB|1,250/.test(v)), false, 'specRows has no price either');
 });
 
 test('the product page hides unset rows and shows the single line, and its live update keeps them in step', () => {
@@ -47,7 +49,8 @@ test('the product page hides unset rows and shows the single line, and its live 
   assert.match(page, /data-pending-line hidden=\{!pendingText\}/);
   assert.match(page, /data-pending-row hidden=\{!p\.pending\}/);
   const slug = read('src/pages/packaging/[slug].astro');
-  for (const k of ['price', 'minimum', 'ready']) assert.match(slug, new RegExp(`hidden: pending\\.includes\\('${k}'\\)`), k);
+  for (const k of ['minimum', 'ready']) assert.match(slug, new RegExp(`hidden: pending\\.includes\\('${k}'\\)`), k);
+  assert.doesNotMatch(slug, /key: 'price'|offers:|priceFrom|priceCurrency/, 'no price fact and no offer with a price (WO-21)');
   assert.match(slug, /pending\.includes\('minimum'\) \? \[\] :/, 'structured data leaves out a minimum that is not set');
   const live = read('src/scripts/pd-live.js');
   assert.match(live, /showPending\(pendingFacts\(p\)\)/);

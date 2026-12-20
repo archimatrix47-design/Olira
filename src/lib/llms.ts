@@ -5,7 +5,7 @@
 import { SITE, contact, products, packagingProducts, certifications, FLEXO_MAX_COLOURS } from './site-data';
 import { agriUrl, packUrl, familyLabel, agriFaq, packFaq } from './seo';
 import { withStatus } from '../../lib/certificates.js';
-import { knownRows, priceFrom, etb } from '../scripts/catalogue-panel.js';
+import { knownRows } from '../scripts/catalogue-panel.js'; // never a price: prices are in the quote only (WO-21)
 import { cleanSpec, specRowsOf } from '../../lib/agri-spec.js';
 
 const certLines = () => certifications.map((c) => withStatus(c)).filter((c) => c.status !== 'expired').map((c) =>
@@ -32,7 +32,7 @@ ${products.map((p) => `- [${p.name}](${SITE}${agriUrl(p)}): ${p.category || 'Agr
 ## Printed packaging (Olira Packaging)
 
 - [Packaging overview](${SITE}/packaging/): catalogue, mockup studio, packing list and quote request
-${packagingProducts.map((p) => { const f = priceFrom(p); return `- [${p.name}](${SITE}${packUrl(p)}): ${familyLabel[p.family || 'bags'] || 'Packaging'}${f ? `, from ${etb(f.price)} per 1,000` : ''}`; }).join('\n')}
+${packagingProducts.map((p) => { const min = knownRows(p, FLEXO_MAX_COLOURS).rows.find(([k]) => k === 'Minimum order'); return `- [${p.name}](${SITE}${packUrl(p)}): ${familyLabel[p.family || 'bags'] || 'Packaging'}${min ? `, minimum order ${min[1]}` : ''}`; }).join('\n')}
 
 ## Certifications
 

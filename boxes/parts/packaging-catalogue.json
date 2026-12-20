@@ -22,7 +22,8 @@
   ],
   "tests": [
     "test/catalogue.test.js",
-    "test/catalogue-grid.test.js"
+    "test/catalogue-grid.test.js",
+    "test/price-private.test.js"
   ],
   "uses": [
     "agri-catalogue",
