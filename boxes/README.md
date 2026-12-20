@@ -53,7 +53,7 @@ Find the box in the map; everything it touches is listed there. If you connect t
 ## Keep in mind
 
 - **Order matters in `server.js`.** Express runs routes and guards in the order they are added. The guards go first and `static-site` goes last, or the 404 page answers before your route does.
-- **Server code must not import from `src/`.** The Docker image does not contain it. Shared rules go in `lib/`, which the pages can import too.
+- **Server code must not import from `src/`.** It holds the pages' sources (Astro and TypeScript), which Node does not run. Shared rules go in `lib/`, which the pages can import too.
 - **A box reads the environment when it is plugged in, not when it is imported,** because `server.js` loads `.env` first.
 - A few wires wait on a box plugged in later (`later(...)` in `server.js`). They only run once the site is up; the map marks them "once running".
 

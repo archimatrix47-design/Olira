@@ -4,7 +4,8 @@ The site is an Express app (`server.js`) that serves the Astro build (`dist/`)
 **and** the API. It is not a static site, so it runs under cPanel's Node.js
 application support (Passenger) rather than being dropped into `public_html`.
 
-Deployment is: **push to GitHub → pull in cPanel → click Deploy.**
+Deployment is: **push to GitHub → pull in cPanel → click Deploy.** This is the only way the
+site is deployed (the old Docker, Cloudflare tunnel and mini PC plan was removed in December 2026).
 
 > **Replacing an existing site?** Start at
 > [Replacing the current website](#replacing-the-current-website) instead — the
@@ -261,11 +262,29 @@ the first night's job cannot open its log.
 | When | Command | What it does |
 |---|---|---|
 | Daily 03:15 | `/bin/sh /home/oliraagr/olira/scripts/backup-data.sh >> /home/oliraagr/olira-backups/backup.log` | Archives `~/olira-data`, `~/olira-uploads` and an export of the enquiry database to `~/olira-backups`, checks the archive, keeps 14 days. Successes go to `backup.log`; a failure is mailed (see "Backups") |
+| Daily 04:00 | `/bin/sh /home/oliraagr/olira/scripts/nightly-build.sh >> /home/oliraagr/olira-backups/nightly.log` | Rebuilds the pages from `~/olira-data` when the teams changed what they are built from that day (or once a week), so search engines and AI assistants read the catalogue as it is; then tells IndexNow. One run at a time; a build that fails keeps the old pages and is mailed (see "Nightly refresh") |
 | Every 10 minutes | `/bin/sh /home/oliraagr/olira/scripts/uptime-check.sh` | Mails once when `/api/health` stops answering "ok", once when it is back |
 
 The uptime check runs on the same server: it catches the app failing, not the
 whole server going down. A free outside monitor watching
 `https://oliraagroindustry.com/api/health` covers that case.
+
+### Nightly refresh
+
+The pages are built at each deploy. What the teams save between deploys (a product, a
+minimum order, a certificate) reaches the visitors at once through the API, but search
+engines, AI assistants, `llms.txt` and the sitemap read the built pages. The 04:00 job
+rebuilds them from the same data folder as the deploy, into `~/olira/dist-next`, and only a complete
+build replaces `~/olira/dist`: a failed build leaves the site as it was, and cron mails the
+last lines of `~/olira/tmp/nightly-build.log`. It skips the night when nothing the pages are
+made of has changed. To run it by hand (Terminal):
+
+```bash
+NIGHTLY_FORCE=1 /bin/sh ~/olira/scripts/nightly-build.sh
+```
+
+It must end with "nightly: rebuilt the pages". Do not deploy at 04:00: a deploy and the
+refresh would both build at once.
 
 ---
 

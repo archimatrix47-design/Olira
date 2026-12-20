@@ -153,11 +153,9 @@ SMTP_PASSWORD         # App-specific password (not account password)
 NODE_ENV              # Set to 'production' for production
 ```
 
-### Docker Security
-- Non-root user (Node.js default)
-- Read-only filesystem where possible
-- Health checks enabled
-- Resource limits recommended
+### Hosting
+The site runs as a Node.js app in cPanel, deployed as `CPANEL_DEPLOY.md` describes. There is
+no Docker setup (removed with WO-33, 20 Dec 2026).
 
 ## Incident Response
 

@@ -145,7 +145,7 @@ export function analyse(plugged) {
   for (const [f, list] of imports) {
     for (const { spec, to } of list) {
       if (!to) { if (!/\.(png|jpg|webp|svg|json)$/.test(spec) || !isTest(f)) say(`${f} imports ${spec}, which does not exist.`); continue; }
-      if (isServer(f) && to.startsWith('src/')) say(`${f} imports ${to}. Server code must not depend on src/: the Docker image does not contain it. Put shared rules in lib/.`);
+      if (isServer(f) && to.startsWith('src/')) say(`${f} imports ${to}. Server code must not depend on src/: it holds the pages' sources, which Node does not run. Put shared rules in lib/.`);
       if (isTest(f) || f === 'server.js') continue;
       const [a, c] = [owner.get(f), owner.get(to)];
       if (a && c && a !== c) boxImports.get(a).add(c);
