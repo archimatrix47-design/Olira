@@ -28,6 +28,7 @@
     "packaging-3d.json",
     "targets.json",
     "team.json",
-    "confirmations.json"
+    "confirmations.json",
+    "backup-status.json"
   ]
 }

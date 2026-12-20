@@ -105,6 +105,18 @@ test('folder sizes: one walk counts the whole folder and the uploads inside it',
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('site health: when the last backup was and how many enquiries are in it, or that there is none', async () => {
+  const admin = await login();
+  const backup = async () => (await (await req('GET', '/api/admin/health', { token: admin })).json()).backup;
+  assert.deepEqual(await backup(), { at: null, enquiries: null, late: true }, 'no backup yet');
+  const at = new Date(Date.now() - 9 * 3600000).toISOString();
+  fs.writeFileSync(path.join(tmp, 'backup-status.json'), JSON.stringify({ at, enquiries: 412, archive: 'olira-backup-x.tar.gz' }));
+  assert.deepEqual(await backup(), { at, enquiries: 412, late: false }, 'the name of the archive stays on the server');
+  process.env.SITE_ENV = 'staging';
+  try { assert.equal(await backup(), null, 'the staging copy has none of its own, and does not warn about it'); } finally { delete process.env.SITE_ENV; }
+  fs.rmSync(path.join(tmp, 'backup-status.json'));
+});
+
 test('site health: the folder sizes are kept for a while, the checks run every time', async () => {
   const admin = await login();
   const first = await (await req('GET', '/api/admin/health', { token: admin })).json();

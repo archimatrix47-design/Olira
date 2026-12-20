@@ -12,6 +12,7 @@
     "test/thumbs.test.js"
   ],
   "uses": [
+    "image-upload",
     "storage"
   ],
   "data": [],

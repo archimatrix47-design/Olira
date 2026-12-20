@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import sharp from 'sharp';
 import { thumbUrl, thumbSet, thumbSrcset } from '../lib/thumb-url.js';
 
@@ -63,6 +64,38 @@ test('anything else is a 404', async () => {
     assert.equal(r.status, 404, p);
     assert.notEqual(r.headers.get('content-type'), 'image/webp', p);
   }
+});
+
+/** A real PNG of one clear colour, one bit a pixel: large to open, quick to make (the other tests run beside this one). */
+function clearPng(width, height) {
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]); return Buffer.concat([u32(data.length), body, u32(crc(body))]); };
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', Buffer.concat([u32(width), u32(height), Buffer.from([1, 3, 0, 0, 0])])),
+    chunk('PLTE', Buffer.from([0x18, 0x60, 0x78])), chunk('tRNS', Buffer.from([0])),
+    chunk('IDAT', zlib.deflateSync(Buffer.alloc((Math.ceil(width / 8) + 1) * height), { level: 1 })), chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+test('a picture over 50 megapixels is never opened to make a small copy', async () => {
+  const dir = path.join(process.env.UPLOADS_DIR, 'packaging');
+  fs.mkdirSync(dir, { recursive: true });
+  const big = clearPng(8000, 6500); // 52 megapixels in a small file
+  fs.writeFileSync(path.join(dir, 'enormous.png'), big);
+  const r = await fetch(`${base}/thumb/120/uploads/packaging/enormous.png`, { redirect: 'manual' });
+  assert.equal(r.status, 302, 'the page is sent to the photo itself');
+  assert.equal(r.headers.get('location'), '/uploads/packaging/enormous.png');
+  assert.ok(!fs.existsSync(path.join(tmp, 'thumbs', '120', 'uploads__packaging__enormous.png.webp')));
+  // the packaging photo checks stand on their own too, without the check in the upload route before them
+  const { isTransparentCutout, backgroundOf, sameShotScore } = await import('../lib/packaging.js');
+  const small = await sharp({ create: { width: 80, height: 60, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  await assert.rejects(backgroundOf(big), /pixel limit/);
+  await assert.rejects(sameShotScore(small, big), /pixel limit/);
+  await assert.rejects(isTransparentCutout(big), /pixel limit/);
+  assert.equal(await isTransparentCutout(clearPng(80, 60)), true, 'the same picture, small, is read');
+  assert.equal((await backgroundOf(small)).tone, 'light', 'an ordinary photo is read as before');
 });
 
 test('in development the pages reach the API server for small photos too, or every card shows a broken image', () => {

@@ -220,3 +220,19 @@ test('a JSON request is cleaned at the door too', async () => {
   assert.equal(rec.name, 'John Buyer');
   assert.equal(rec.message, 'Sesame,\nplease.');
 });
+
+test('in development only a page on this computer or the local network may read the API, by its whole name', async () => {
+  const { isLocalOrigin } = await import('../lib/web-guards.js');
+  for (const o of ['http://localhost:4321', 'https://localhost', 'http://127.0.0.1:3000', 'http://192.168.1.20:4321']) assert.equal(isLocalOrigin(o), true, o);
+  const strangers = ['https://localhost.evil.com', 'https://evil.com/#127.0.0.1', 'https://127.0.0.1.evil.com', 'https://192.168.evil.com', 'https://evil-192.168.1.1.com', 'https://mylocalhost', 'https://localhost@evil.com', 'null', '', undefined];
+  for (const o of strangers) assert.equal(isLocalOrigin(o), false, String(o));
+
+  const allowed = async (origin) => (await fetch(`${base}/api/products`, { headers: { 'User-Agent': UA, Origin: origin } })).headers.get('access-control-allow-origin');
+  const was = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  try {
+    assert.equal(await allowed('http://localhost:4321'), 'http://localhost:4321');
+    for (const o of ['https://localhost.evil.com', 'https://127.0.0.1.evil.com', 'https://192.168.evil.com']) assert.equal(await allowed(o), null, o);
+  } finally { process.env.NODE_ENV = was; }
+  assert.equal(await allowed('http://localhost:4321'), null, 'and nowhere but in development');
+});

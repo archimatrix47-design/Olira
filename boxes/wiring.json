@@ -231,7 +231,8 @@
     "email-status.json"
    ],
    "reads": [
-    "team.json"
+    "team.json",
+    "backup-status.json"
    ],
    "uses": [
     "admin-sign-in",
@@ -240,6 +241,7 @@
     "lead-store",
     "site-health",
     "staff-ui",
+    "staging",
     "storage",
     "web-guards"
    ],
@@ -339,7 +341,8 @@
    "guards": 0,
    "imports": [
     "lead-store",
-    "staff-ui"
+    "staff-ui",
+    "staging"
    ],
    "calls": {},
    "sends": [],
@@ -1115,10 +1118,16 @@
    "tests": [
     "scripts/pipeline-test.mjs",
     "test/deploy-script.test.js",
-    "test/uptime-check.test.js"
+    "test/uptime-check.test.js",
+    "test/backup.test.js"
    ],
-   "data": [],
-   "reads": [],
+   "data": [
+    "backup-status.json"
+   ],
+   "reads": [
+    "database.json",
+    "inquiries.json"
+   ],
    "uses": [
     "static-site"
    ],
@@ -1658,7 +1667,8 @@
     "certificates",
     "enquiry-work",
     "packaging-catalogue",
-    "partners"
+    "partners",
+    "thumbs"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3266,6 +3276,7 @@
    "reads": [],
    "uses": [],
    "usedBy": [
+    "admin-tools",
     "email",
     "lead-store",
     "marketing-tags"
@@ -3438,7 +3449,8 @@
     "packaging-3d.json",
     "targets.json",
     "team.json",
-    "confirmations.json"
+    "confirmations.json",
+    "backup-status.json"
    ],
    "uses": [
     "site-basics"
@@ -3646,6 +3658,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "image-upload",
     "storage"
    ],
    "usedBy": [
@@ -3684,7 +3697,9 @@
     "GET /^\\/thumb\\/(\\d+)\\/(.+)$/"
    ],
    "guards": 0,
-   "imports": [],
+   "imports": [
+    "image-upload"
+   ],
    "calls": {},
    "sends": [],
    "hears": []

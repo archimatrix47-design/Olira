@@ -37,6 +37,7 @@ function renderAttention(setup, site) {
   if (st?.undelivered30) add('high', `${st.undelivered30} ${st.undelivered30 === 1 ? 'enquiry notification' : 'enquiry notifications'} did not go out in 30 days`, 'The enquiries are safe in the workspaces. Check the mail account so the next ones arrive.', '#email', 'Check email');
   if (site?.checks?.failing?.length) add('high', 'The server reports a problem', `${site.checks.failing.map((k) => CHECK_NAME[k] || k).join(', ')}. See Site health below, and ask the hosting company if it stays.`, null, null);
   if (site?.email && site.email.ok === false) add('high', 'The last test email failed', `The mail server answered: ${site.email.error}`, '#email', 'Check email');
+  if (site?.backup?.late) add('high', site.backup.at ? 'No backup for more than 48 hours' : 'No backup has been made yet', `${site.backup.at ? `The last one is from ${backupTime(site.backup.at)}. ` : ''}The enquiries, the photos and the settings should be copied every night. Check the nightly job in cPanel, Cron Jobs.`, null, null);
   if (st?.formFails30) add('high', `Visitors saw a sending error ${st.formFails30} ${st.formFails30 === 1 ? 'time' : 'times'} in 30 days`, 'The form offered them WhatsApp, email or a call instead. Check the email settings.', '#email', 'Check email');
   const people = members(setup.team);
   if (setup.team && !people.some((m) => m.role === 'manager')) add('medium', 'No manager account', 'Nobody oversees the enquiries of both lines or hands them out. Add a person with the Manager role.', '#team', 'Add a manager');
@@ -87,6 +88,9 @@ const CHECK_NAME = {
   analyticsParseable: 'the visitor statistics file is damaged',
   enquiryStore: 'the enquiry database is not answering (new website enquiries wait on the server and move in when it is back)',
 };
+const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }), hourFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** "20 December, 03:15", in the time of the person reading. */
+const backupTime = (iso) => `${dayFmt.format(new Date(iso))}, ${hourFmt.format(new Date(iso))}`;
 const bytes = (n) => (n == null ? 'Unknown' : n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function renderSite(site) {
@@ -104,6 +108,7 @@ function renderSite(site) {
     fact('Data and uploads', `${bytes(site.dataBytes)} and ${bytes(site.uploadsBytes)}`, 'Enquiries, settings, files and photos'),
     fact('Free disk space', site.disk ? bytes(site.disk.free) : 'Unknown', lowDisk ? 'Low: ask the hosting company for more, or remove old files' : site.disk ? `of ${bytes(site.disk.total)}` : 'Not reported on this server'),
     fact('Last test email', site.email ? (site.email.ok ? 'Delivered to the mail server' : 'Failed') : 'Not sent yet', site.email ? `${timeAgo(site.email.at)}, to ${site.email.to}` : h('a', { href: '#email' }, 'Send one from Email delivery')),
+    site.backup ? fact('Last backup', site.backup.at ? `${backupTime(site.backup.at)}${site.backup.enquiries == null ? '' : `, ${int(site.backup.enquiries)}\u00a0${site.backup.enquiries === 1 ? 'enquiry' : 'enquiries'}`}` : 'None yet', site.backup.late ? site.backup.at ? 'More than 48 hours ago: check the nightly job in cPanel, Cron Jobs' : 'Switch on the nightly job in cPanel, Cron Jobs' : null) : '',
     enquiriesFact(site.enquiries, fact),
   );
 }

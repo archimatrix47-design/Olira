@@ -2,6 +2,8 @@
 // (cleanDeep in lib/site-basics.js). White-hat round, 23 Nov 2026.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import sharp from 'sharp';
 import { stripImageMetadata, pdfActiveContent, SHARP_SAFE } from '../lib/file-safety.js';
@@ -47,6 +49,46 @@ test('a small file claiming an enormous picture is refused before it is decoded'
   const bomb = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: '#fff' } }).png({ compressionLevel: 9 }).toBuffer();
   assert.ok(bomb.length < 2_000_000, 'small on disk');
   await assert.rejects(() => sharp(bomb, SHARP_SAFE).resize(10).toBuffer(), /pixel limit/i);
+});
+
+/** The places in a file that open a picture (sharp(...)) without the 50-megapixel ceiling, as line numbers. */
+function opensWithoutCeiling(source) {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  const out = [];
+  for (const m of code.matchAll(/\bsharp\(/g)) {
+    // the arguments, split at the commas of the call itself
+    let depth = 1, i = m.index + m[0].length, from = i;
+    const args = [];
+    for (; i < code.length && depth; i++) {
+      if ('([{'.includes(code[i])) depth++;
+      else if (')]}'.includes(code[i])) depth--;
+      if (!depth || (depth === 1 && code[i] === ',')) { args.push(code.slice(from, i).trim()); from = i + 1; }
+    }
+    const opts = args[1] || '';
+    // written there, or a const of the same file that spreads it in every branch
+    const set = /^\w+$/.test(opts) ? (new RegExp(`const ${opts} = ([^;]+);`).exec(code)?.[1] || opts) : opts;
+    const branches = /^\w+ \? /.test(set) ? set.split(' : ') : [set];
+    if (!branches.every((b) => b.includes('SHARP_SAFE'))) out.push(code.slice(0, m.index).split('\n').length);
+  }
+  return out;
+}
+
+test('every picture the server opens has the same 50-megapixel ceiling', () => {
+  // the reader first: it finds the faults it is for
+  assert.deepEqual(opensWithoutCeiling('await sharp(a, SHARP_SAFE).toBuffer();\nsharp(f(a, SHARP_SAFE)).metadata();\nsharp(b);'), [2, 3]);
+  assert.deepEqual(opensWithoutCeiling('const o = big ? {} : { ...SHARP_SAFE };\nsharp(a, o); sharp(b, { ...SHARP_SAFE, density: 300 }); // sharp(c)'), [2]);
+  assert.deepEqual(opensWithoutCeiling('sharp(a, { limitInputPixels: false })'), [1]);
+
+  const files = ['server.js', ...fs.readdirSync('lib', { recursive: true }).map((f) => path.join('lib', String(f))).filter((f) => f.endsWith('.js'))];
+  let opened = 0;
+  for (const f of files) {
+    const src = fs.readFileSync(f, 'utf8');
+    for (const line of opensWithoutCeiling(src)) assert.fail(`${f}:${line} opens a picture without SHARP_SAFE (lib/file-safety.js)`);
+    const uses = /from 'sharp'|import\('sharp'\)/.test(src);
+    if (uses) { opened++; assert.match(src, /import sharp from 'sharp'/, `${f}: under its own name, so that this test sees it`); }
+    if (f !== path.join('lib', 'file-safety.js')) assert.doesNotMatch(src, /limitInputPixels/, `${f}: the ceiling is set in one place`);
+  }
+  assert.ok(opened >= 5, 'the picture code was read');
 });
 
 test('text is cleaned at the door: control and direction marks out, prototype keys dropped, passwords untouched', () => {

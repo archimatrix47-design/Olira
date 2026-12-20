@@ -19,6 +19,7 @@
     "lead-store",
     "site-health",
     "staff-ui",
+    "staging",
     "storage",
     "web-guards"
   ],
@@ -26,6 +27,7 @@
     "email-status.json"
   ],
   "reads": [
-    "team.json"
+    "team.json",
+    "backup-status.json"
   ]
 }

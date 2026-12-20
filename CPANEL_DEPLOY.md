@@ -260,16 +260,86 @@ the first night's job cannot open its log.
 
 | When | Command | What it does |
 |---|---|---|
-| Daily 03:15 | `/bin/sh /home/oliraagr/olira/scripts/backup-data.sh >> /home/oliraagr/olira-backups/backup.log` | Archives `~/olira-data` and `~/olira-uploads` to `~/olira-backups`, keeps 14 days. Successes go to `backup.log`; a failure is mailed |
+| Daily 03:15 | `/bin/sh /home/oliraagr/olira/scripts/backup-data.sh >> /home/oliraagr/olira-backups/backup.log` | Archives `~/olira-data`, `~/olira-uploads` and an export of the enquiry database to `~/olira-backups`, checks the archive, keeps 14 days. Successes go to `backup.log`; a failure is mailed (see "Backups") |
 | Every 10 minutes | `/bin/sh /home/oliraagr/olira/scripts/uptime-check.sh` | Mails once when `/api/health` stops answering "ok", once when it is back |
 
 The uptime check runs on the same server: it catches the app failing, not the
 whole server going down. A free outside monitor watching
 `https://oliraagroindustry.com/api/health` covers that case.
 
-The backups also sit on the same server. Download one now and then (File
-Manager, `olira-backups`), or keep using cPanel's own backup if the host makes
-one.
+---
+
+## Backups
+
+Every night `scripts/backup-data.sh` makes one archive,
+`~/olira-backups/olira-backup-<date>_<time>.tar.gz`, with three folders in it:
+
+| In the archive | What it is |
+|---|---|
+| `olira-data/` | Products, certificates, contact details, settings, staff accounts, statistics |
+| `olira-uploads/` | Photos, logos and files |
+| `olira-database/enquiries.sql` | The enquiries, quotes and buyer history, exported from MariaDB |
+
+The script opens the archive again, counts the enquiries in it and writes the number
+down; **Admin → Overview → Site health** shows it as "Last backup", and the Overview
+warns after 48 hours without one. The database settings come from
+`~/olira-data/database.json`, which the admin panel saves; there is nothing to fill in.
+If any step fails, no archive is made, no older one is deleted, and cron mails why.
+
+**After setting up the job, run it once by hand** (Terminal) and read what it says. It
+must end with "OK: wrote ..." and the number of enquiries the admin panel shows:
+
+```bash
+/bin/sh ~/olira/scripts/backup-data.sh
+```
+
+**Private.** An archive holds buyers' names, addresses and files, and the site's
+settings with their passwords. The folder and the archives are readable by this
+account only; keep it that way, and never put one in `public_html` or an email.
+
+### One copy a month must leave the server
+
+The archives sit on the same server as the site. If the account is lost, they are
+lost with it. Once a month: File Manager → `olira-backups` → the newest archive →
+**Download**, and keep it in a place only you can open (an encrypted disk, or a
+private folder in your own cloud storage). Delete the copy of three months ago.
+
+### Restoring
+
+Unpack the archive in a private folder first, and take from it what is needed:
+
+```bash
+umask 077
+mkdir -p ~/restore
+tar -xzf ~/olira-backups/olira-backup-<date>_<time>.tar.gz -C ~/restore
+```
+
+**The enquiries.** The import puts the table back as it was on the night of the
+backup: enquiries that arrived later are not in it.
+
+1. phpMyAdmin → `oliraagr_site` → table `olira_enquiries` (if it is still there) →
+   **Export** → Go. Keep that file until everything is checked.
+2. Download `restore/olira-database/enquiries.sql` with File Manager.
+3. phpMyAdmin → `oliraagr_site` → **Import** → that file → Go.
+4. **Admin → Overview → Site health:** "Enquiries kept in" shows the number that
+   "Last backup" showed.
+
+**A setting, a product or a photo.** Copy the single file back, for example
+`cp ~/restore/olira-data/products.json ~/olira-data/products.json`, or a photo from
+`~/restore/olira-uploads/`.
+
+**Everything, or a new account.** Deploy the site first, then move the empty folders
+aside and the saved ones in, make the database and its user in cPanel, import
+`enquiries.sql` as above, restart the app, and save the new database password in
+**Admin → Overview → Site health**:
+
+```bash
+mv ~/olira-data ~/olira-data.old; mv ~/restore/olira-data ~/olira-data
+mv ~/olira-uploads ~/olira-uploads.old; mv ~/restore/olira-uploads ~/olira-uploads
+sh ~/olira/scripts/restart-app.sh ~/olira
+```
+
+Afterwards delete `~/restore` and the `.old` folders: they hold the same personal data.
 
 ---
 

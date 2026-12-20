@@ -16,11 +16,17 @@
   "tests": [
     "scripts/pipeline-test.mjs",
     "test/deploy-script.test.js",
-    "test/uptime-check.test.js"
+    "test/uptime-check.test.js",
+    "test/backup.test.js"
   ],
   "uses": [
     "static-site"
   ],
-  "data": [],
-  "reads": []
+  "data": [
+    "backup-status.json"
+  ],
+  "reads": [
+    "database.json",
+    "inquiries.json"
+  ]
 }
