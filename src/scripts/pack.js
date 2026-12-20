@@ -9,6 +9,7 @@ import { $, $$, h, prefill, track, formHooks } from './common.js';
 import { INKS, CANVAS_W, defaultDesign, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, sizesOf, sizeOf, singular, artworkAdvice } from './mockup/engine.js';
 import { onScreen, quickThenFull, fittedWidth } from './print-queue.js';
 import { getProducts, onProducts } from './packaging-data.js';
+import { packingList } from './packing-list.js';
 import { checkLogo, removeBox } from './mockup/logo-check.js';
 import { thumbUrl, thumbSet } from '../../lib/thumb-url.js';
 import { studioOrder } from '../../lib/catalogue-facts.js';
@@ -58,11 +59,7 @@ pickFromUrl();
     document.dispatchEvent(new CustomEvent('catalogue:show', { detail: { id: product.id } }));
   }
 }
-// a product page's "Request a quote" lands here with ?ask=<product id>: the request names it
-{
-  const asked = products.find((p) => p.id === params.get('ask'));
-  if (asked) prefill(`Interested in ${asked.name}. Size and quantity: `);
-}
+
 const tpl = () => templates.find((t) => t.id === state.template) || templates[0];
 
 /* ---------------- drawing ---------------- */
@@ -438,6 +435,15 @@ let pageDesign = null;
     pageDesign = { ...kept, design: { template: kept.productId, templateName: kept.productName, size: kept.size, view: '3d', board: kept.board, source: 'page', print: kept.print, face: kept.face || '', faces: kept.faces || [], hasLogo: !!kept.hasLogo, hasArtwork: !!kept.hasArtwork } };
     dropDesign(); // from here it lives in this page only: a later visit does not send it again
   }
+}
+// a product page's "Request a quote" lands here with ?ask=<product id>: the product goes on the
+// packing list (in the size of its 3D design, else its first) and the quantity is asked for. The
+// address forgets it again, so a reload after sending does not put it back on the list.
+if (params.get('ask')) {
+  const u = new URL(location.href);
+  u.searchParams.delete('ask');
+  history.replaceState(history.state, '', u);
+  packingList.ask(params.get('ask'), pageDesign?.design.size);
 }
 const pageSummary = (d) => `Your 3D design of ${d.productName}: ${d.sizeLabel || d.size}, ${PRINTS[d.print]}${d.print === 'logo' && d.faceName ? ` (${d.faceName.toLowerCase()})` : ''}. A picture of it is included. Add your logo or artwork file above, so the team can print from it.`;
 function updateSummary() {

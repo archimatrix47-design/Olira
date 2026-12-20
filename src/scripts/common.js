@@ -2,6 +2,7 @@
 // Burayu contours, live admin data (contacts, logo, social links) and the
 // enquiry forms.
 import { reveal } from './reach.js';
+import { withText } from './whatsapp-text.js';
 import { SOCIAL_PAGES } from '../../lib/social.js';
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const $ = (sel, r = document) => r.querySelector(sel);
@@ -112,7 +113,7 @@ Promise.all([getJSON('/api/contact-details'), getJSON('/api/social-links')]).the
     if (d.address) {
       const a = d.address;
       for (const el of $$('[data-contact="address"] span:last-child')) {
-        el.replaceChildren(a.line2 || '', h('br'), [a.line1, a.city].filter(Boolean).join(', '));
+        el.replaceChildren(a.line2 || '', h('br'), [a.line1, a.city].filter(Boolean).join(', '), ...(a.poBox ? [h('br'), a.poBox] : []));
       }
     }
     if (d.office) $$('[data-contact="office-short"]').forEach((n) => { n.textContent = [d.office.name, d.office.city].filter(Boolean).join(', '); });
@@ -279,11 +280,7 @@ for (const form of $$('form[data-endpoint]')) {
     fail.hidden = false;
     try {
       const c = await reveal();
-      if (c.whatsapp) {
-        // WhatsApp documents %20-style encoding for text=; URLSearchParams would write + for spaces
-        const wa = new URL(c.whatsapp.href); wa.search = '';
-        waLink.href = `${wa.href}?text=${encodeURIComponent(text)}`; waLink.hidden = false;
-      }
+      if (c.whatsapp) { waLink.href = withText(c.whatsapp.href, text); waLink.hidden = false; }
       if (c.phones?.[0]) { telLink.href = c.phones[0].href; telLink.hidden = false; }
     } catch (x) { /* email stays available */ }
   };

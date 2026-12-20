@@ -2,6 +2,8 @@
 // It starts from the products built into the page, then asks the API once for
 // anything the admin or the packaging team changed since (a new photo, a new
 // minimum order), so all three always agree without a rebuild.
+import { MAX_QTY } from '../../lib/packaging-rules.js';
+
 let products = [];
 try { products = JSON.parse(document.getElementById('packagingData')?.textContent || '[]'); } catch (e) { products = []; }
 
@@ -40,7 +42,12 @@ export function minimumFor(p, sizeId) {
 }
 
 /** Whole units from what a visitor typed ("12,000", "12 000"), or null. */
+const plain = (v) => Number(String(v ?? '').replace(/[\s,]/g, ''));
 export function units(v) {
-  const n = Number(String(v ?? '').replace(/[\s,]/g, ''));
-  return Number.isInteger(n) && n > 0 && n <= 10_000_000 ? n : null;
+  const n = plain(v);
+  return Number.isInteger(n) && n > 0 && n <= MAX_QTY ? n : null;
 }
+/** What to say when there is no usable quantity: an amount over the limit is not a missing one. */
+export const quantityProblem = (v) => (plain(v) > MAX_QTY ? `Enter a number up to ${fmt(MAX_QTY)}.` : 'Enter a quantity.');
+/** Only what a number is written with: letters and signs are dropped as they are typed. */
+export const numberOnly = (v) => String(v ?? '').replace(/[^\d.,\s]/g, '');

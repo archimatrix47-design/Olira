@@ -5,5 +5,5 @@ import ReachIcons from './ReachIcons.astro';
 <address class="lines">
   <div class="reach-row"><span>Call or message</span><ReachIcons dir="down" /></div>
   <a href={`mailto:${contact.email}`} data-contact="email"><span>Email</span><span>{contact.email}</span></a>
-  <div data-contact="address"><span>Address</span><span>{contact.addressLines[0]}<br>{contact.addressLines[1]}</span></div>
+  <div data-contact="address"><span>Address</span><span>{contact.addressLines[0]}<br>{contact.addressLines[1]}{contact.poBox && <Fragment><br>{contact.poBox}</Fragment>}</span></div>
 </address>

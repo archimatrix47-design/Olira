@@ -999,9 +999,12 @@
     "src/components/site/ContactLines.astro",
     "src/components/site/ReachIcons.astro",
     "src/scripts/fab.js",
-    "src/scripts/reach.js"
+    "src/scripts/reach.js",
+    "src/scripts/whatsapp-text.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/contact-text.test.js"
+   ],
    "data": [
     "contact-details.json"
    ],
@@ -1022,6 +1025,7 @@
     "agri-catalogue",
     "enquiry-work",
     "packaging-catalogue",
+    "packing-list",
     "site-shell",
     "staff-ui"
    ],
@@ -1917,6 +1921,7 @@
     "enquiry-work",
     "packaging-3d",
     "packaging-catalogue",
+    "packing-list",
     "product-pages",
     "site-shell",
     "staff-accounts",
@@ -1937,6 +1942,7 @@
     "enquiry-work",
     "packaging-3d",
     "packaging-catalogue",
+    "packing-list",
     "product-pages",
     "site-shell",
     "staff-accounts",
@@ -2259,10 +2265,13 @@
     "src/scripts/packing-list.js",
     "src/scripts/team/bundle-view.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/packing-list.test.js"
+   ],
    "data": [],
    "reads": [],
    "uses": [
+    "contact",
     "packaging-catalogue",
     "product-pages",
     "site-shell",
@@ -2270,6 +2279,7 @@
    ],
    "usedBy": [
     "enquiry-work",
+    "mockup-studio",
     "packaging-catalogue",
     "site-shell"
    ],
@@ -2279,6 +2289,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "contact",
     "packaging-catalogue",
     "product-pages",
     "site-shell",

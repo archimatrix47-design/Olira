@@ -73,7 +73,7 @@ export async function showQuotes() {
       h('thead', {}, h('tr', {}, ['Quote', 'Buyer', ...(session.oversees ? ['Line'] : []), 'Total', 'Saved', 'Enquiry stage', ''].map((t) => h('th', { scope: 'col', class: t === 'Total' ? 'num' : '' }, t)))),
       h('tbody', {}, rows.map(({ l, q, current }) => h('tr', {},
         h('th', { scope: 'row' }, q.number, current ? null : h('span', { class: 'flag info' }, 'Earlier version')),
-        h('td', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`),
+        h('td', {}, h('span', { class: 't-cut', title: `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}` }, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`)),
         session.oversees ? h('td', {}, LINE_LABEL[lineOf(l)]) : null,
         h('td', { class: 'num' }, money(q)),
         h('td', {}, h('time', { datetime: q.at, title: formatDate(q.at) }, `${timeAgo(q.at)}${q.by ? `, ${q.by.name}` : ''}`)),

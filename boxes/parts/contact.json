@@ -12,9 +12,12 @@
     "src/components/site/ContactLines.astro",
     "src/components/site/ReachIcons.astro",
     "src/scripts/fab.js",
-    "src/scripts/reach.js"
+    "src/scripts/reach.js",
+    "src/scripts/whatsapp-text.js"
   ],
-  "tests": [],
+  "tests": [
+    "test/contact-text.test.js"
+  ],
   "checkedBy": "test/api.test.js checks numbers never appear in public responses.",
   "uses": [
     "admin-panel",

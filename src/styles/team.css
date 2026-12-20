@@ -135,6 +135,8 @@
 .t-follow-more { justify-self: start; margin: 8px 0 4px; }
 
 /* quotes, account */
+/* a long buyer name ends with dots here; the enquiry shows it whole */
+.t-quotes .t-cut { display: block; max-width: min(18rem, 46vw); margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-quotes th .flag { margin-left: var(--s-4); }
 .t-quote-actions { display: flex; gap: var(--s-3); justify-content: flex-end; }
 .t-profile { display: grid; gap: var(--s-5); margin: 18px 0 0; }
@@ -261,6 +263,12 @@
 .t-wait-lead:empty { display: none; }
 .t-wait-sub { margin: var(--s-5) 0 var(--s-2); font-size: .875rem; color: var(--ink-2); }
 .t-team-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--fill-1); color: var(--ink-2); text-decoration: none; font-size: .875rem; transition: background-color var(--dur-micro) var(--ease); }
+@media (pointer: coarse) {
+  .t-team-chip { padding-block: 10px; }
+  .t-person a { display: inline-flex; align-items: center; min-height: 44px; }
+  #pipeSummary { align-items: center; }
+  .t-outcome { padding-block: 11px; }
+}
 .t-team-chip strong { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
 .t-team-chip:hover { background: var(--fill-2); }
 .t-team-chip.is-warn strong { color: var(--danger); }

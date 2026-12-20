@@ -7,9 +7,12 @@
     "src/scripts/packing-list.js",
     "src/scripts/team/bundle-view.js"
   ],
-  "tests": [],
+  "tests": [
+    "test/packing-list.test.js"
+  ],
   "checkedBy": "test/catalogue.test.js checks bundles on the server; browser journeys use the list.",
   "uses": [
+    "contact",
     "packaging-catalogue",
     "product-pages",
     "site-shell",

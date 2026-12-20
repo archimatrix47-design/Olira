@@ -32,7 +32,7 @@ html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
 .admin-body .btn-danger { background: var(--danger); color: var(--on-danger); }
 @media (pointer: coarse) {
   /* "Show" sits inside the password field; its hit area reaches past its edges */
-  .admin-body .a-pass button::after { content: ""; position: absolute; inset: -4px -6px; }
+  .admin-body .a-pass button::after { content: ""; position: absolute; inset: -5px -6px; }
   .admin-body .a-brand { min-height: var(--ctl); }
 }
 
@@ -103,7 +103,8 @@ html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
 @media (max-width: 960px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .a-back { color: var(--accent); } }
 
 /* ---------- a view: its toolbar, then its content ---------- */
-.a-view { max-width: 1320px; margin-inline: auto; display: grid; gap: 18px; align-content: start; }
+/* the column never grows with its content: on a phone a wide table scrolls inside its own card */
+.a-view { max-width: 1320px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 .a-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
 .a-head h1 { font-size: clamp(1.625rem, 1.3rem + .8vw, 2rem); font-weight: 700; line-height: 1.12; letter-spacing: -.022em; }
 .a-head p { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; margin-top: 4px; max-width: 72ch; }
@@ -232,13 +233,14 @@ form[data-dirty] .a-dirty { display: inline-flex; }
 
 .t-inbox { display: grid; grid-template-columns: minmax(290px, 370px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .t-inbox { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); } }
-.t-list { list-style: none; margin: 0; display: grid; align-content: start; position: sticky; top: var(--t-sticky); max-height: calc(100svh - var(--t-sticky) - 16px); overflow: auto; overscroll-behavior: contain; padding: 6px; background: var(--surface); border-radius: var(--t-radius); box-shadow: 0 0 0 1px var(--line); }
+/* one column that does not grow with a long name: the names end with dots, the detail shows them whole */
+.t-list { list-style: none; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; position: sticky; top: var(--t-sticky); max-height: calc(100svh - var(--t-sticky) - 16px); overflow: auto; overscroll-behavior: contain; padding: 6px; background: var(--surface); border-radius: var(--t-radius); box-shadow: 0 0 0 1px var(--line); }
 .t-list > li + li { border-top: 1px solid var(--line); margin-inline: 10px; }
 .t-list > li + li > .t-row { margin-inline: -10px; width: calc(100% + 20px); }
 .t-list > li:has(> [aria-current="true"]), .t-list > li:has(> [aria-current="true"]) + li { border-top-color: transparent; }
 .t-list-empty { padding: 28px 16px; text-align: center; color: var(--ink-2); font-size: .875rem; }
 .t-list-empty strong { display: block; font-weight: 600; font-size: 1.0625rem; color: var(--ink); margin-bottom: 2px; }
-.t-row { position: relative; width: 100%; text-align: left; display: grid; gap: 3px; padding: 11px 12px 11px 26px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard); }
+.t-row { position: relative; width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 11px 12px 11px 26px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard); }
 .t-row:hover { background: var(--fill-1); }
 /* press feedback; .985 rather than .97 because a row is a large surface */
 .t-row:active, .a-prow-open:active, .a-row-link:active { transform: scale(.985); }
@@ -270,7 +272,7 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
 .t-detail { display: grid; gap: 2px; min-height: 360px; align-content: start; }
 .t-detail > .a-empty { align-self: center; padding-block: 90px; }
 .t-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 20px; padding-bottom: 12px; }
-.t-detail-head h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.t-detail-head h2 { overflow-wrap: anywhere; font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
 .t-detail-head h2:focus { outline: 2px solid transparent; } /* focused by script; a ring only in forced colours */
 .t-detail-head p { color: var(--ink-2); font-size: .9375rem; margin-top: 2px; overflow-wrap: anywhere; }
 .md-back { display: none; }

@@ -8,7 +8,8 @@
 // has set a price per 1,000, each line and the list show a running estimate,
 // marked as an estimate: the quote confirms the price.
 import { $, $$, h, track, formHooks } from './common.js';
-import { byId, onProducts, minimumFor, units, fmt } from './packaging-data.js';
+import { byId, onProducts, minimumFor, units, fmt, quantityProblem, numberOnly } from './packaging-data.js';
+import { chatAbout } from './reach.js';
 import { priceFor, etb } from './catalogue-panel.js';
 import { flyTo, bump } from './motion.js';
 
@@ -37,11 +38,12 @@ function problem(l) {
   if (!p) return 'This product is no longer offered.';
   if (p.sizes?.length && !l.sizeId) return 'Choose a size.';
   const q = units(l.qty);
-  if (!q) return 'Enter a quantity.';
+  if (!q) return quantityProblem(l.qty);
   const min = minimumFor(p, l.sizeId);
   if (min && q < min) return `Minimum order ${fmt(min)}. Raise the quantity to at least ${fmt(min)}.`;
   return '';
 }
+const QTY_PROBLEM = /quantity|number|Minimum/i; // the ones put right in the quantity box
 /** The line's estimate at the team's price per 1,000, or null when there is no price or quantity. */
 const lineEstimate = (l) => { const p = byId(l.productId), price = p && priceFor(p, l.sizeId), q = units(l.qty); return price && q ? Math.round((q / 1000) * price * 100) / 100 : null; };
 const lineCost = (l) => {
@@ -60,6 +62,15 @@ const estimateNote = (e) => (e.covers === e.of ? 'An estimate. Prices are confir
 
 const maxColours = (p) => (Number.isInteger(p?.printColours) ? p.printColours : FLEXO_MAX);
 const colourLabel = (c) => (c === '' || c == null ? 'Print to discuss' : Number(c) === 0 ? 'Plain, no print' : `${c} colour${Number(c) === 1 ? '' : 's'}`);
+
+/** Drops letters from a quantity box as they are typed, the cursor where it was. */
+function keepNumber(box) {
+  const v = box.value, clean = numberOnly(v);
+  if (clean === v) return;
+  const at = numberOnly(v.slice(0, box.selectionStart ?? v.length)).length;
+  box.value = clean;
+  box.setSelectionRange(at, at);
+}
 
 /* ---------- the drawer ---------- */
 function field(label, control) { const f = h('label', { class: 'pl-field' }, label); f.append(control); return f; }
@@ -91,8 +102,8 @@ function renderDialog() {
       fields.append(sizeField);
     }
     const min = minimumFor(p, l.sizeId);
-    const qty = h('input', { name: `qty-${i}`, inputmode: 'numeric', autocomplete: 'off', value: l.qty === '' ? '' : String(l.qty), placeholder: min ? fmt(min) : 'For example 5,000', 'aria-describedby': `plMin-${i}` });
-    qty.addEventListener('input', () => { l.qty = qty.value.trim(); save(); refreshLine(li, l, false); renderSummary(); renderEstimate(); });
+    const qty = h('input', { name: `qty-${i}`, inputmode: 'numeric', autocomplete: 'off', value: l.qty === '' ? '' : String(l.qty), placeholder: min ? fmt(min) : '5,000', 'aria-describedby': `plMin-${i}` });
+    qty.addEventListener('input', () => { keepNumber(qty); l.qty = qty.value.trim(); save(); refreshLine(li, l, false); renderSummary(); renderEstimate(); });
     qty.addEventListener('blur', () => { const n = units(qty.value); if (n) { qty.value = fmt(n); l.qty = n; save(); } refreshLine(li, l, true); });
     fields.append(field('Quantity', qty));
     const col = h('select', { name: `colours-${i}` });
@@ -126,8 +137,8 @@ function refreshLine(li, l, showError = true) {
   const hard = err && (showError || (units(l.qty) && min && units(l.qty) < min));
   msgEl.classList.toggle('is-error', !!hard);
   msgEl.textContent = hard ? err : min ? `Minimum order ${fmt(min)}` : 'Minimum order confirmed with your quote';
-  if (hard && /quantity|Minimum/i.test(err)) qty.setAttribute('aria-invalid', 'true'); else qty.removeAttribute('aria-invalid');
-  qty.placeholder = min ? fmt(min) : 'For example 5,000';
+  if (hard && QTY_PROBLEM.test(err)) qty.setAttribute('aria-invalid', 'true'); else qty.removeAttribute('aria-invalid');
+  qty.placeholder = min ? fmt(min) : '5,000';
   const cost = $('[data-cost]', li);
   if (cost) cost.textContent = lineCost(l);
 }
@@ -145,6 +156,7 @@ function renderSummary() {
   $('#plSummaryCount').textContent = `${lines.length} product${lines.length === 1 ? '' : 's'}`;
   // the quote form's message is optional while the list is attached (common.js)
   document.dispatchEvent(new CustomEvent('packinglist:changed', { detail: { lines: lines.length } }));
+  const typing = document.activeElement?.closest?.('#plSummaryBody') && document.activeElement.id; // kept when the live catalogue re-draws the rows
   $('#plSummaryBody').replaceChildren(...lines.map((l, i) => {
     const p = byId(l.productId);
     const s = (p.sizes || []).find((x) => x.id === l.sizeId);
@@ -156,6 +168,7 @@ function renderSummary() {
     tr.append(td, q);
     return tr;
   }), ...estimateRow());
+  if (typing) document.getElementById(typing)?.focus({ preventScroll: true });
 }
 // the quantity is typed right here in the form (no name: the list is sent by formHooks.bundle)
 function summaryQty(l, i, p) {
@@ -169,7 +182,7 @@ function summaryQty(l, i, p) {
     msg.classList.toggle('is-error', !!show);
     if (show) qty.setAttribute('aria-invalid', 'true'); else qty.removeAttribute('aria-invalid');
   };
-  qty.addEventListener('input', () => { l.qty = qty.value.trim(); save(); check(false); $('#plSummaryBody .pl-summary-est')?.remove(); $('#plSummaryBody').append(...estimateRow()); });
+  qty.addEventListener('input', () => { keepNumber(qty); l.qty = qty.value.trim(); save(); check(false); $('#plSummaryBody .pl-summary-est')?.remove(); $('#plSummaryBody').append(...estimateRow()); });
   qty.addEventListener('blur', () => { const n = units(qty.value); if (n) { qty.value = fmt(n); l.qty = n; save(); } check(true); });
   qty.__check = check;
   check(false);
@@ -213,6 +226,42 @@ function add(id, fromEl) {
   flyTo(fromEl, counter, p.name, () => bump(counter));
   renderAll();
   announce(`${p.name} added to the packing list. ${lines.length} product${lines.length === 1 ? '' : 's'} in the list.`);
+}
+/** A product page's "Request a quote": the product is on the list beside whatever is there, in
+    `size` or its first one, and its quantity box in the form waits for a number. */
+function ask(id, size) {
+  const p = byId(id);
+  if (!p) return;
+  let i = lines.findIndex((l) => l.productId === id);
+  if (i < 0) {
+    const sizeId = (p.sizes || []).some((s) => s.id === size) ? size : p.sizes?.[0]?.id || '';
+    i = lines.push({ productId: id, sizeId, qty: minimumFor(p, sizeId) || '', colours: '' }) - 1;
+    save();
+    track({ event: 'bundle_add' });
+    renderAll();
+    announce(`${p.name} added to the packing list. ${lines.length} product${lines.length === 1 ? '' : 's'} in the list.`);
+  }
+  const go = () => {
+    const box = $(`#plSumQty-${i}`);
+    if (!box) return;
+    if (document.activeElement !== box) {
+      box.focus({ preventScroll: true });
+      box.select(); // a minimum already filled in is typed over
+      box.__check(false); // the browser dropped the focus, not the visitor: nothing is wrong yet
+    }
+    const r = box.getBoundingClientRect();
+    if (r.top < 90 || r.bottom > innerHeight) box.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  // While the page still arrives the browser goes to #quote itself, which drops the focus, and the
+  // live catalogue can move things: no gliding meanwhile, and look again a few times, until the
+  // visitor does something.
+  const root = document.documentElement, busy = new AbortController();
+  root.style.scrollBehavior = 'auto';
+  busy.signal.addEventListener('abort', () => { root.style.scrollBehavior = ''; });
+  go();
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => busy.abort(), { signal: busy.signal, passive: true });
+  const settle = () => { for (const ms of [0, 250, 800, 1600]) setTimeout(() => { if (!busy.signal.aborted) go(); if (ms === 1600) busy.abort(); }, ms); };
+  if (document.readyState === 'complete') settle(); else addEventListener('load', settle, { signal: busy.signal });
 }
 // a removed line can be put back for a few seconds, where it was, as it was
 let undoTimer = 0;
@@ -286,11 +335,12 @@ formHooks.listLines = () => lines.map((l) => {
 /** The same as plain text, for a WhatsApp message or an email written by the buyer; '' without a list. */
 export const listText = () => formHooks.listLines().map((l) => `- ${l.what}${l.qty ? `: ${l.qty}` : ''}`).join('\n');
 formHooks.listText = listText;
+chatAbout.list = listText; // WhatsApp opens with the list in the message
 formHooks.bundleProblem = () => {
   track({ event: 'bundle_below_min' });
   const i = lines.findIndex((l) => problem(l));
   // a quantity is fixed where it is, in the form; a size is chosen in the list
-  const qty = /quantity|Minimum/i.test(problem(lines[i])) && $(`#plSumQty-${i}`);
+  const qty = QTY_PROBLEM.test(problem(lines[i])) && $(`#plSumQty-${i}`);
   if (qty) { qty.__check?.(true); qty.focus(); return; }
   open(i);
 };
@@ -314,4 +364,4 @@ document.addEventListener('catalogue:rendered', renderCount);
   }
 }
 
-export const packingList = { add, open, count: () => lines.length };
+export const packingList = { add, ask, open, count: () => lines.length };

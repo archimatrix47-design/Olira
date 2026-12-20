@@ -18,7 +18,7 @@ if (fab) {
   const list = fab.querySelector('.fab-list');
   const pop = fab.querySelector('.fab-pop');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  let leaveTimer = 0;
+  let leaveTimer = 0, openedItselfAt = -Infinity;
 
   const setOpen = (open) => {
     fab.classList.toggle('is-open', open);
@@ -28,10 +28,12 @@ if (fab) {
   const isOpen = () => fab.classList.contains('is-open');
 
   main.addEventListener('click', () => {
-    setOpen(!isOpen());
+    // pointing at it has just opened it: the click of the same movement means "open", not "shut"
+    setOpen(!isOpen() || performance.now() - openedItselfAt < 500);
+    openedItselfAt = -Infinity;
     if (isOpen()) list.querySelector('li:not([hidden]) .fab-btn')?.focus({ preventScroll: true });
   });
-  fab.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && fine.matches) { clearTimeout(leaveTimer); setOpen(true); } });
+  fab.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && fine.matches) { clearTimeout(leaveTimer); if (!isOpen()) openedItselfAt = performance.now(); setOpen(true); } });
   fab.addEventListener('pointerleave', (e) => {
     if (e.pointerType !== 'mouse' || !fine.matches) return;
     clearTimeout(leaveTimer);

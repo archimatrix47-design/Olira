@@ -112,6 +112,7 @@ export const contact = {
     rawContacts.address?.line2 || 'Soreti Building, 2nd Floor, Room 214',
     [rawContacts.address?.line1 || 'Lemi Kura Subcity, Woreda 08', rawContacts.address?.city || 'Addis Ababa'].join(', '),
   ],
+  poBox: rawContacts.address?.poBox || '', // a third line under the address, when the admin has one
   officeShort: [rawContacts.office?.name || 'Soreti Building', rawContacts.office?.city || 'Lemi Kura, Addis Ababa'].join(', '),
   factory: {
     lat: rawContacts.factory?.lat ?? 9.0366,

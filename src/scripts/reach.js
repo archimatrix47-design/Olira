@@ -1,6 +1,11 @@
 // The call and WhatsApp icons (src/components/site/ReachIcons.astro). Numbers
 // are fetched only when a visitor presses an icon, so they never sit in the
 // page for a scraper to collect.
+import { firstLine, withText } from './whatsapp-text.js';
+
+// the packing list as text, set by the page that has one (packing-list.js)
+export const chatAbout = { list: () => '' };
+
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v);
@@ -28,6 +33,22 @@ function copyButton(text) {
   return btn;
 }
 
+// On a phone the pop-up spans the screen, 16px from each side, wherever its button stands
+// (site.css, .reach-pop); elsewhere it hangs from its button and these two values are not used.
+// `first`: when it has just opened, bring all of it into view.
+function place(root, first) {
+  const pop = root.querySelector('.reach-pop');
+  const from = pop.offsetParent?.getBoundingClientRect().left || 0;
+  pop.style.setProperty('--pop-x', `${16 - from}px`);
+  pop.style.setProperty('--pop-w', `${document.documentElement.clientWidth - 32}px`);
+  if (root.matches('[data-fab]')) { // stays with the screen: a long column of channels must not push it off the top
+    pop.style.translate = 'none';
+    const over = 8 - pop.getBoundingClientRect().top;
+    if (over > 0) pop.style.translate = `0 ${Math.ceil(over)}px`;
+  } else if (first) pop.scrollIntoView({ block: 'nearest' });
+}
+addEventListener('resize', () => { if (open) place(open.root); });
+
 let open = null; // { root, button }
 function close(returnFocus) {
   if (!open) return;
@@ -47,6 +68,7 @@ async function show(root, button) {
   pop.hidden = false;
   button.setAttribute('aria-expanded', 'true');
   open = { root, button };
+  place(root);
   try {
     const data = await reveal();
     if (!open || open.button !== button) return;
@@ -62,14 +84,16 @@ async function show(root, button) {
       pop.replaceChildren(
         h('strong', {}, 'WhatsApp'),
         h('div', { class: 'reach-line' }, h('span', { class: 'reach-num' }, data.whatsapp.display), copyButton(data.whatsapp.display)),
-        h('a', { class: 'btn btn-primary reach-go', href: data.whatsapp.href, target: '_blank', rel: 'noopener' }, 'Open WhatsApp'));
+        h('a', { class: 'btn btn-primary reach-go', href: withText(data.whatsapp.href, firstLine({ path: location.pathname, product: document.querySelector('#pdTitle')?.textContent.trim(), list: chatAbout.list() })), target: '_blank', rel: 'noopener' }, 'Open WhatsApp'));
     }
+    place(root, true);
     pop.querySelector('a, button')?.focus({ preventScroll: true });
   } catch (e) {
     if (!open || open.button !== button) return;
     const retry = h('button', { type: 'button', class: 'reach-copy' }, 'Try again');
     retry.addEventListener('click', () => { close(false); show(root, button); });
     pop.replaceChildren(h('p', { class: 'reach-note' }, e.message === '429' ? 'Too many requests. Wait a minute, or email us.' : 'The number could not load. Try again, or email us.'), retry);
+    place(root, true);
   }
 }
 

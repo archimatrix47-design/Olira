@@ -200,6 +200,7 @@
   .choose-grid { grid-template-columns: minmax(0, 1fr); }
   .door { min-height: 0; }
   .produce { grid-auto-rows: clamp(96px, 26vw, 160px); }
+  .produce-tile { min-height: 96px; } /* never taller than its row, or the rows run into each other */
   .door-pack .lineup { padding-top: 12px; }
 }
 /* short laptop screens (720 px and less): the doors' words and tiles tighten so both
@@ -273,7 +274,8 @@
 .pl-line-name small { display: block; margin-top: 2px; font-size: .8125rem; font-weight: 400; color: var(--ink-2); }
 .pl-remove { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill-1); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
 .pl-remove:hover { color: var(--danger); }
-.pl-fields { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+/* two fields side by side where "Print to discuss" fits, else one under the other */
+.pl-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.25rem), 1fr)); gap: 10px; }
 .pl-field { display: grid; gap: 6px; min-width: 0; font-size: .75rem; color: var(--ink-2); }
 .pl-field select, .pl-field input { height: 44px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--tile); color: var(--ink); font: 400 .9375rem var(--font-sans); padding-inline: 12px; font-variant-numeric: tabular-nums; }
 .pl-field input:focus, .pl-field select:focus { outline: 2px solid transparent; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-subtle); }
@@ -284,7 +286,7 @@
 .pl-estimate { flex-wrap: wrap; row-gap: 2px; }
 .pl-estimate small { flex-basis: 100%; font-size: .75rem; color: var(--ink-2); }
 .pl-summary .pl-summary-est td { font-weight: 600; }
-@media (max-width: 520px) { .pl-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pl-fields .pl-field:first-child { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .pl-fields .pl-field:first-child { grid-column: 1 / -1; } }
 .pl-foot { padding: 16px 24px 24px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
 .pl-total { display: flex; justify-content: space-between; font-size: .9375rem; color: var(--ink-2); }
 .pl-total b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -447,7 +449,7 @@ main:has(> .choose) + .sheet-foot { margin-top: 12px; }
 /* phones: the two businesses' links side by side, contact below at full width */
 @media (max-width: 520px) { .foot-cols { gap: 32px 20px; } .foot-col:nth-child(n+3) { grid-column: 1 / -1; } }
 @media (max-width: 340px) { .foot-cols { grid-template-columns: minmax(0, 1fr); } }
-@media (pointer: coarse) { .foot-menu { gap: 0; } .foot-menu a, .foot-social a { display: inline-flex; align-items: center; min-height: 44px; } }
+@media (pointer: coarse) { .foot-menu { gap: 0; } .foot-menu a, .foot-social a { display: inline-flex; align-items: center; min-height: 44px; } .foot-mail { min-height: 44px; margin-block: -10px; } }
 
 /* ---------- partner logos: moving slowly right to left ----------
    Logos in grey until pointed at; the row fades out at both ends. It stops while
@@ -510,7 +512,9 @@ main:has(> .choose) + .sheet-foot { margin-top: 12px; }
 .fab-btn:hover .fab-tip, .fab-btn:focus-visible .fab-tip { opacity: 1; }
 /* the WhatsApp number opens beside the column, not under the page's own content */
 .fab .fab-pop { left: auto; top: auto; right: calc(100% + 12px); bottom: 70px; }
-@media (max-width: 520px) { .fab { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); } .fab-main { width: 54px; height: 54px; } .fab .fab-pop { right: 0; bottom: calc(100% + 12px); } }
+@media (max-width: 520px) { .fab { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); } .fab-main { width: 54px; height: 54px; } }
+/* on a phone it spans the screen, above the column (reach.js measures; its width is with .reach-pop in site.css) */
+@media (max-width: 599.98px) { .fab .fab-pop { left: var(--pop-x, 0); right: auto; bottom: calc(100% + 12px); } }
 @media (prefers-reduced-motion: reduce) { .fab-main, .fab-ico, .fab-list li, .fab-btn, .fab-tip { transition: none !important; } }
 @media print { .fab { display: none; } }
 /* Windows contrast themes: the round buttons keep an outline (their fill is replaced) */

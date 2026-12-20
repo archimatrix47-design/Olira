@@ -62,7 +62,7 @@ const year = new Date().getFullYear();
       </div>
       <div class="foot-col">
         <h2>Visit</h2>
-        <address data-contact="address"><span>{contact.addressLines[0]}<br>{contact.addressLines[1]}</span></address>
+        <address data-contact="address"><span>{contact.addressLines[0]}<br>{contact.addressLines[1]}{contact.poBox && <Fragment><br>{contact.poBox}</Fragment>}</span></address>
         <p class="foot-line">{note}</p>
       </div>
     </div>
