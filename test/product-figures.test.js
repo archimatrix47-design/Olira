@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import { registerAnalytics } from '../lib/analytics.js';
-import { productsAsked, productDemand } from '../lib/lead-rules.js';
+import { productsAsked, productDemand, packDemand } from '../lib/lead-rules.js';
 import { productPages } from '../lib/product-paths.js';
 import { buildAiLog } from '../lib/ai-log.js';
 import { answer } from '../lib/ask-rules.js';
@@ -67,15 +67,27 @@ test('three products in one list: 1 more for each, and none is "rarely asked abo
   assert.equal(row('Medical packets')[0], 'Medical packets', 'no flag');
   assert.match(row('Pizza boxes')[0], /Opened often, rarely asked about/, 'the flag still works for a product nobody asks for');
   assert.match(page.text('#ovAttention'), /Pizza boxes gets attention but no enquiries/);
-  const demand = page.rows('#pkPerformance');
-  assert.deepEqual(demand.find((r) => r[0] === 'Medical packets').slice(1, 4), ['1', '1', '1,000'], 'Products: enquiries, packing lists, units');
-  assert.deepEqual(demand.find((r) => r[0] === 'Aluminium foil bags').slice(1, 4), ['1', '1', '2,000'], 'two sizes in one list are one enquiry');
   assert.match(page.text('#enMarkets'), /Medical packets 1/, 'and the Report');
   assert.doesNotMatch(page.text('#enMarkets'), /Packaging/);
   // Ask the data reads the same counts
   const log = buildAiLog({ days: 30, cur: c.box.aggregateAnalytics(30, 0), prev: c.box.aggregateAnalytics(30, 30), inquiries, packaging: PACK, agri: AGRI });
   assert.deepEqual(log.catalogue.packaging.interest.find((p) => p.name === 'Aluminium foil bags'), { name: 'Aluminium foil bags', opened: 12, enquiries: 1 });
   assert.deepEqual(log.enquiries.products.map((p) => p.name), ['Aluminium foil bags', 'Flat handle bags', 'Medical packets', 'Premium Spices']);
+});
+
+test('the manager\'s packaging products count the same enquiries, with their lists, units and designs', () => {
+  const d = packDemand([
+    { line: 'pack', product: 'Packaging', bundle: [line('pk_med', 'Medical packets'), line('pk_foil', 'Aluminium foil bags', { size: 'S' }), line('pk_foil', 'Aluminium foil bags', { size: 'L' }), line('pk_gone', 'Cement bags')] },
+    { line: 'pack', product: 'Pizza boxes', design: { template: 'pk_pizza', templateName: 'Pizza boxes' } },
+    { product: 'Pizza boxes' }, { product: 'Premium Spices', design: '{"text1":"x"}' }, {}, // old records
+  ], PACK);
+  assert.deepEqual(d.get('pk_med'), { enquiries: 1, lists: 1, units: 1000, designs: 0 });
+  assert.deepEqual(d.get('pk_foil'), { enquiries: 1, lists: 1, units: 2000, designs: 0 }, 'two sizes in one list are one list');
+  assert.deepEqual(d.get('pk_pizza'), { enquiries: 2, lists: 0, units: 0, designs: 1 });
+  assert.deepEqual(d.get('pk_flat'), { enquiries: 0, lists: 0, units: 0, designs: 0 });
+  const screen = fs.readFileSync(new URL('../src/scripts/team/manager/products.js', import.meta.url), 'utf8');
+  assert.match(screen, /const demand = packDemand\(leads, bags\);/);
+  assert.doesNotMatch(screen, /\.bundle|\.design\b/, 'the screen keeps no count of its own');
 });
 
 test('when the enquiries cannot be read the product figures say so, and nothing is flagged', async () => {
@@ -244,7 +256,8 @@ async function screens({ a, own = null, leads = [], days = 30 }) {
   page.set('input[name="reportLine"]:checked', 'all');
   const boss = { id: 'tm_boss', name: 'The manager' };
   Object.assign(session, { user: boss, oversees: true, line: 'manager', members: [] });
-  for (const view of ['dashboard', 'traffic', 'products', 'report']) { page.at(`#${view}?days=${days}`); await (await import(`../src/scripts/team/manager/${view}.js`)).show(); }
+  // (the Products screen also draws the catalogue: its counts are tested above, its look in the browser)
+  for (const view of ['dashboard', 'traffic', 'report']) { page.at(`#${view}?days=${days}`); await (await import(`../src/scripts/team/manager/${view}.js`)).show(); }
   if (own) { page.at(`#insights?days=${days}`); await (await import('../src/scripts/team/insights.js')).show(); }
   assert.equal(page.text('#toasts'), '', 'no screen reported an error');
   return page;

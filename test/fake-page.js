@@ -2,11 +2,6 @@
 // (dashboard, report, pipeline, team performance, insights) in Node and read what they
 // wrote. Elements asked for by selector exist from the first time they are asked for.
 // Used by test/figures.test.js and test/product-figures.test.js; holds no test itself.
-import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
-
-// the build lets a script import a .json file as it is; Node asks for more, so it is told here
-registerHooks({ load: (url, context, next) => (/\/src\/.*\.json$/.test(url) ? { format: 'module', source: `export default ${readFileSync(new URL(url), 'utf8')}`, shortCircuit: true } : next(url, context)) });
 
 class FakeElement {
   constructor(tag = 'div') {
