@@ -34,6 +34,7 @@ import { registerHealth } from './lib/health.js';
 import { registerSiteLog } from './lib/site-log.js';
 import { registerAiAccess } from './lib/ai-access.js';
 import { registerAdminTools } from './lib/admin-tools.js';
+import { registerOldAddresses } from './lib/old-addresses.js';
 import { registerStaticSite } from './lib/static-site.js';
 import { registerStartup } from './lib/startup.js';
 import { registerPackaging3d } from './lib/packaging-3d.js';
@@ -91,6 +92,7 @@ const ai = plug('ai-access', registerAiAccess, { dataDir, readJsonFile, writeJso
 plug('admin-tools', registerAdminTools, { adminAuth, rateLimit, auditLogPath, dataDir, uploadsDir, distPath, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, audit, logError, healthChecks: runHealthChecks, leads, aggregateAnalytics });
 
 /* ---------- last: the pages, the 404 and the error handler ---------- */
+plug('old-addresses', registerOldAddresses, { distPath });
 plug('static-site', registerStaticSite, { uploadsDir, distPath, logError });
 const { startServer } = plug('startup', registerStartup, { PORT, dataDir, uploadsDir, distPath, adoptResetIfPresent, hasUsableAdminCredential, disableLogin, isLoginDisabled, initializeEmailConfig, startReminders: certificates.startReminders, logError });
 

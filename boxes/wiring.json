@@ -38,6 +38,7 @@
   "site-log",
   "ai-access",
   "admin-tools",
+  "old-addresses",
   "static-site",
   "startup"
  ],
@@ -1853,6 +1854,38 @@
     "studio:reset"
    ]
   },
+  "old-addresses": {
+   "name": "Old addresses",
+   "does": "Sends the old website's addresses to the pages that replaced them, and says which are gone for good.",
+   "kind": "foundation",
+   "files": [
+    "lib/old-addresses.js"
+   ],
+   "tests": [
+    "test/old-addresses.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "storage"
+   ],
+   "usedBy": [],
+   "plugOrder": 27,
+   "receives": [
+    {
+     "name": "distPath",
+     "from": "storage",
+     "as": "distPath"
+    }
+   ],
+   "offers": [],
+   "routes": [],
+   "guards": 1,
+   "imports": [],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "packaging-3d": {
    "name": "3D packaging",
    "does": "A packaging product in 3D at its own measurements: it folds, opens and lays flat, wears the visitor's logo or artwork, and shows on the website only when both the packaging team and the manager have switched it on.",
@@ -3129,7 +3162,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "PORT",
@@ -3215,7 +3248,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3286,6 +3319,7 @@
     "enquiry-work",
     "lead-store",
     "marketing-tags",
+    "old-addresses",
     "packaging-3d",
     "packaging-catalogue",
     "partners",

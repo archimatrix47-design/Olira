@@ -34,6 +34,7 @@ flowchart LR
   site_log["Performance log"]
   ai_access["AI access"]
   admin_tools["Activity and health"]
+  old_addresses["Old addresses"]
   static_site["Pages and files"]
   startup["Start-up"]
   admin_sign_in --> storage
@@ -90,6 +91,7 @@ flowchart LR
   marketing_tags --> admin_sign_in
   marketing_tags --> storage
   marketing_tags --> web_guards
+  old_addresses --> storage
   packaging_3d --> staff_accounts
   packaging_3d --> storage
   packaging_catalogue --> packaging_3d
@@ -137,6 +139,7 @@ flowchart LR
 | **admin-sign-in** | The admin password and sessions, and the guard every admin-only route stands behind. | admin-panel, site-basics, staff-ui, storage, web-guards | 4 | 3 |
 | **email** | The mail account the site sends from, and sendEmail, which every box that writes to someone goes through. | admin-panel, admin-sign-in, admin-tools, staff-ui, staging, storage, web-guards | 2 | 3 |
 | **image-upload** | Makes an uploaded picture safe and small: everything, SVG included, is redrawn as WebP. | nothing | 0 | 2 |
+| **old-addresses** | Sends the old website's addresses to the pages that replaced them, and says which are gone for good. | storage | 0 | 1 |
 | **site-basics** | Small shared facts: who is calling, what counts as a bot, the site address, clean form text. | nothing | 0 | 1 |
 | **staff-accounts** | Who may sign in to the workspaces, with which role, and the guards the staff routes stand behind. | admin-sign-in, email, enquiry-work, site-basics, site-shell, staff-ui, storage, web-guards | 6 | 8 |
 | **staging** | The password-protected copy of the site: kept out of search engines and never mails real people. | nothing | 0 | 1 |

@@ -1,0 +1,18 @@
+{
+  "id": "old-addresses",
+  "name": "Old addresses",
+  "does": "Sends the old website's addresses to the pages that replaced them, and says which are gone for good.",
+  "kind": "foundation",
+  "plugged": true,
+  "files": [
+    "lib/old-addresses.js"
+  ],
+  "tests": [
+    "test/old-addresses.test.js"
+  ],
+  "uses": [
+    "storage"
+  ],
+  "data": [],
+  "reads": []
+}
