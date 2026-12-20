@@ -23,7 +23,8 @@
     "src/components/team/views/Followups.astro",
     "src/components/team/views/Buyers.astro",
     "src/components/team/views/Quotes.astro",
-    "src/scripts/team/quote-send.js"
+    "src/scripts/team/quote-send.js",
+    "lib/outcome-rules.js"
   ],
   "tests": [
     "test/workspace.test.js",
@@ -32,9 +33,11 @@
     "test/same-moment.test.js",
     "test/buyer-reading.test.js",
     "test/quote-fill.test.js",
-    "test/quote-sent.test.js"
+    "test/quote-sent.test.js",
+    "test/outcome.test.js"
   ],
   "uses": [
+    "targets",
     "agri-catalogue",
     "branding",
     "certificates",
