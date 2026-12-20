@@ -36,3 +36,42 @@ test('titles fall back to a shorter form when the long one does not fit', () => 
   assert.equal(t, 'Bakery and confectionery boxes | Olira Packaging');
   assert.equal(fitTitle(['Flat handle bags, printed with your logo | Olira Packaging', 'x']), 'Flat handle bags, printed with your logo | Olira Packaging');
 });
+
+/* WO-35: the titles buyers see in search results (headings on the pages do not change) */
+import fs from 'node:fs';
+import { packTitle, agriTitle } from '../src/lib/meta-text.js';
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const listOf = (j) => (Array.isArray(j) ? j : j.products);
+// the titles as they were before WO-35, to keep where the new one is too long
+const oldPack = (name) => fitTitle([`${name}, printed with your logo | Olira Packaging`, `${name} with your logo | Olira Packaging`, `${name} | Olira Packaging`]);
+const oldAgri = (p) => fitTitle([`${p.name}, ${p.category ? `${p.category} from Ethiopia` : 'Ethiopian export'} | Olira Agro`, `${p.name} from Ethiopia | Olira Agro`, `${p.name} | Olira Agro`]);
+
+test('the two section pages carry the approved titles', () => {
+  assert.match(read('src/pages/packaging.astro'), /title="Printed paper bags and boxes, Addis Ababa \| Olira Packaging"/);
+  assert.match(read('src/pages/agriculture.astro'), /title="Ethiopian sesame, pulses, spices and coffee \| Olira Agro"/);
+  assert.match(read('src/pages/packaging/[slug].astro'), /title=\{packTitle\(p\.name\)\}/);
+  assert.match(read('src/pages/agriculture/[slug].astro'), /title=\{agriTitle\(p\)\}/);
+});
+
+test('a packaging product names the city when it fits, and keeps its old title when it does not', () => {
+  assert.equal(packTitle('Pizza boxes'), 'Pizza boxes with your logo, Addis Ababa | Olira Packaging');
+  assert.equal(packTitle('Bakery and confectionery boxes'), oldPack('Bakery and confectionery boxes'));
+  for (const { name } of listOf(JSON.parse(read('data/packaging-products.json')))) {
+    const t = packTitle(name);
+    if (t.length > 60 || !t.includes('Addis Ababa')) assert.equal(t, oldPack(name), name);
+    assert.ok(t.length <= 60 || t === oldPack(name), `${t} (${t.length})`);
+  }
+});
+
+test('an export product never says a word twice', () => {
+  assert.equal(agriTitle({ name: 'Ethiopian Coffee', category: 'Coffee' }), 'Ethiopian Coffee | Olira Agro');
+  assert.equal(agriTitle({ name: 'Premium Spices', category: 'Spices' }), 'Premium Spices from Ethiopia | Olira Agro');
+  assert.equal(agriTitle({ name: 'Mechanically Hulled Seeds', category: 'Sesame' }), 'Mechanically Hulled Seeds, Sesame from Ethiopia | Olira Agro');
+  for (const p of listOf(JSON.parse(read('data/products.json')))) {
+    const t = agriTitle(p);
+    const words = t.replace(' | Olira Agro', '').toLowerCase().match(/[a-z]+/g).map((w) => w.replace(/n$/, '')); // Ethiopian = Ethiopia
+    const twice = words.filter((w, i) => w.length > 3 && words.indexOf(w) !== i);
+    assert.deepEqual(twice, [], t);
+    assert.ok(t.length <= 60 || t === oldAgri(p), `${t} (${t.length})`);
+  }
+});

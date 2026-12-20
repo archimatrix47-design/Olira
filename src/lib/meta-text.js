@@ -16,3 +16,26 @@ export function clipDescription(text, max = 155) {
 
 /** The first title that fits in `max` characters, or the last (shortest) one. */
 export const fitTitle = (candidates, max = 60) => candidates.find((c) => c.length <= max) || candidates[candidates.length - 1];
+
+/** A packaging product's title: with the city buyers search for when it fits in 60
+ *  characters, otherwise the title it had before (WO-35). */
+export const packTitle = (name) => fitTitle([
+  `${name} with your logo, Addis Ababa | Olira Packaging`,
+  `${name}, printed with your logo | Olira Packaging`,
+  `${name} with your logo | Olira Packaging`,
+  `${name} | Olira Packaging`,
+]);
+
+/** An export product's title, never saying a word twice: no category the name already
+ *  holds ("Premium Spices, Spices from..."), no "from Ethiopia" after "Ethiopian" (WO-35). */
+export function agriTitle({ name, category } = {}) {
+  const n = String(name || '').trim();
+  const says = (word) => new RegExp(`\\b${String(word).replace(/[^\w ]/g, '')}`, 'i').test(n);
+  const origin = says('Ethiopia') ? '' : ' from Ethiopia';
+  return fitTitle([
+    ...(category && !says(category) ? [`${n}, ${category}${origin} | Olira Agro`] : []),
+    ...(!category && origin ? [`${n}, Ethiopian export | Olira Agro`] : []),
+    ...(origin ? [`${n}${origin} | Olira Agro`] : []),
+    `${n} | Olira Agro`,
+  ]);
+}
