@@ -12,7 +12,8 @@
     "src/scripts/quote-bar.js"
   ],
   "tests": [
-    "test/enquiry.test.js"
+    "test/enquiry.test.js",
+    "test/message-optional.test.js"
   ],
   "uses": [
     "analytics",

@@ -184,6 +184,7 @@ function checkField(el) {
     const other = el.form?.elements[el.dataset.optionalWith]?.value || '';
     if (!v && !other) return el.dataset.msgRequired || 'This field is required.';
     if (!v && other === 'Other') return 'Tell us which product you need.';
+    if (!v && other === 'Several products') return 'Tell us which products you need.'; // the server asks for this too (lib/enquiries.js)
     if (!v) return '';
   }
   if (el.name === 'volumeMt' && v && readVolume(v) === null) return 'Enter the volume as a number of metric tons, for example 500.';
