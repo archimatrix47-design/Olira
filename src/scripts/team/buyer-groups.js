@@ -1,6 +1,6 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
-import { detailsOf, lineOfLead, phoneOf, productsAsked } from '../../../lib/lead-rules.js';
+import { detailsOf, lineOfLead, phoneOf, productsAsked, latestQuote, sentQuote } from '../../../lib/lead-rules.js';
 import { withText } from '../whatsapp-text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
@@ -83,7 +83,7 @@ export function historyOf(lead, list, me) {
   const others = (own?.leads || []).filter((l) => l.id !== lead.id).sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt));
   if (!others.length && !nameOnly) return null;
   const won = others.filter((l) => l.status === 'won');
-  const quote = others.map((l) => l.quote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
+  const quote = others.map(theirQuote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
   const talking = others.find((l) => OPEN.includes(l.status) && l.assignee && l.assignee.id !== me && l.assignee.id !== lead.assignee?.id);
   return { key: group.key, nameOnly, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
     // everyone who worked with this buyer, the best one to hand the new enquiry to first
@@ -112,6 +112,8 @@ const GENERIC_NAME = /^(Agricultural products|Packaging|Not specified|Other|Seve
 
 const mostCommon = (arr) => { const c = new Map(); for (const v of arr) if (v) c.set(v, (c.get(v) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
 const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity || []).map((a) => Date.parse(a.at) || 0), ...(l.history || []).map((x) => Date.parse(x.at) || 0));
+// the quote a buyer knows: the newest one that was sent, or the one they bought at; not one that is only saved
+const theirQuote = (l) => (l.status === 'won' ? latestQuote(l) : sentQuote(l));
 const sumBy = (list) => { const s = {}; for (const q of list) if (q && Number(q.total)) s[q.currency] = (s[q.currency] || 0) + Number(q.total); return s; };
 export const money = (sums) => Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
 
@@ -146,7 +148,7 @@ export function summarise({ key, keys = [key], leads: ls }) {
     open: ls.filter((l) => OPEN.includes(l.status)).length,
     won: ls.filter((l) => l.status === 'won').length,
     lost: ls.filter((l) => l.status === 'lost').length,
-    quoted: sumBy(ls.map((l) => l.quote)),
+    quoted: sumBy(ls.map(theirQuote)),
     wonValue: sumBy(ls.filter((l) => l.status === 'won').map((l) => l.quote)),
     products: [...new Set(ls.map((l) => l.product).filter((p) => p && !GENERIC_NAME.test(p)))],
     ports: [...new Set(ls.map((l) => detailsOf(l).port).filter(Boolean))],

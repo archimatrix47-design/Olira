@@ -9,12 +9,12 @@ import * as store from '../../admin/store.js';
 import { barList, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard } from '../../admin/widgets.js';
 import { int, pct, NO_DATA } from '../../../../lib/format.js';
-import { inPeriod, closedIn, quotedIn, firstQuote, personFigure } from '../../../../lib/lead-rules.js';
+import { inPeriod, closedIn, quotedIn, firstSent, sentQuote, personFigure } from '../../../../lib/lead-rules.js';
 import { session, leads, followupsOf, OPEN, LINE_LABEL } from '../session.js';
 import { money } from './pipeline.js';
 
 const view = () => $('[data-view="people"]');
-const CONTACT = new Set(['call', 'whatsapp', 'email', 'meeting']);
+const CONTACT = new Set(['call', 'whatsapp', 'email', 'meeting', 'quote-sent']);
 let all = [];
 
 export async function show() {
@@ -34,7 +34,7 @@ function statsFor(m, days) {
   const held = all.filter((l) => l.assignee?.id === m.id);
   const arrived = inPeriod(held, days);
   const acts = all.flatMap((l) => (l.activity || []).filter((a) => a.by?.id === m.id && Date.parse(a.at) >= since));
-  const quoted = quotedIn(all, days).filter((l) => firstQuote(l).by?.id === m.id); // each enquiry once, whatever its versions
+  const quoted = quotedIn(all, days).filter((l) => firstSent(l).by?.id === m.id); // each enquiry once, whatever its versions
   const won = closedIn(held, 'won', days), lost = closedIn(held, 'lost', days);
   return {
     m,
@@ -45,7 +45,7 @@ function statsFor(m, days) {
     replies: acts.filter((a) => a.type === 'reply').length,
     contacts: acts.filter((a) => CONTACT.has(a.type)).length,
     quotes: quoted.length,
-    quoteValue: money(quoted),
+    quoteValue: money(quoted, sentQuote),
     won, lost,
     winRate: winRate(won, lost),
     lastActive: acts.map((a) => a.at).sort().at(-1) || null,
@@ -107,7 +107,7 @@ function render() {
         h('td', { class: 'num' }, int(r.won.length)),
         h('td', { class: 'num' }, r.winRate == null ? NO_DATA : pct(r.winRate, 0)),
         h('td', {}))))),
-    h('p', { class: 'v-note' }, 'Contacted within 24 h: of the enquiries each person got at least a day ago, the share whose buyer had a reply, call or message within 24 hours of them getting it. Quoted counts an enquiry once, whatever the number of versions.'),
+    h('p', { class: 'v-note' }, 'Contacted within 24 h: of the enquiries each person got at least a day ago, the share whose buyer had a reply, call or message within 24 hours of them getting it. Quoted counts an enquiry once, when its first quote was sent, whatever the number of versions.'),
     h('p', { class: 'v-note' }, 'Replies are emails sent from the workspace; calls include WhatsApp, meetings and emails from their own mailbox that they logged.'));
   }
 

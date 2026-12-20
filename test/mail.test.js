@@ -9,6 +9,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
+import { pdfText } from './pdf-words.js';
 
 // keys set to '' count as present, so the real mail account in .env never leaks in
 for (const key of ['NODE_ENV', 'PORT', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM_NAME', 'RECIPIENT_EMAIL', 'CORS_ORIGINS', 'SITE_URL']) process.env[key] = '';
@@ -168,6 +169,46 @@ test('a team reply carries the attached file, a reply-to and the sender\'s name'
   assert.match(part, /filename="?artwork\.png"?/);
   const body = part.split('\r\n\r\n').slice(1).join('').replace(/\s+/g, '');
   assert.deepEqual(Buffer.from(body, 'base64'), logo, 'the file arrives byte for byte');
+});
+
+test('"Save and send" through a mail server: the buyer gets the quote as a PDF with the total of the screen', async () => {
+  const token = await admin(), pack = await member(token, { name: 'Sara Pack', email: 'sara.pack@example.com', role: 'pack' }), agri = await member(token, { name: 'Abel Agri', email: 'abel.agri@example.com', role: 'agri' });
+  assert.equal((await req('POST', '/api/inquiry', { body: { name: 'Quote Buyer', email: 'quote.buyer@example.com', message: '3,000 pizza boxes, please.', product: 'Pizza boxes', line: 'pack' } })).status, 200);
+  const now = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inquiries.json'), 'utf8')).find((i) => i.email === 'quote.buyer@example.com');
+  const id = now().id, quote = { currency: 'ETB', items: [{ item: 'Pizza boxes', qty: 3000, unit: 'pieces', price: 12.34567 }], extra: 500 };
+  const saved = (await json(await req('POST', `/api/team/inquiries/${id}/quote`, { token: pack.token, body: { quote } }))).inquiry.quote;
+  const pdfOf = (who) => req('GET', `/api/team/inquiries/${id}/quotes/${saved.number}/pdf`, { token: who.token });
+  assert.deepEqual([(await pdfOf(pack)).status, (await pdfOf(agri)).status, (await pdfOf({})).status], [200, 404, 401], 'the PDF is for the line\'s team only');
+  const n = mailbox.mails.length, reply = () => req('POST', `/api/team/inquiries/${id}/reply`, { token: pack.token, body: { subject: 'Quote for pizza boxes', body: 'Dear buyer, our quote is below.', quote: saved.number, copyMe: false } });
+  assert.equal((await reply()).status, 200);
+  const [m] = since(n), part = m.data.split(/\r\n--/).find((p) => /Content-Type: application\/pdf/i.test(p));
+  assert.deepEqual(m.to, ['quote.buyer@example.com']);
+  assert.match(part, new RegExp(`Content-Disposition: attachment; filename="?${saved.number}\\.pdf`));
+  const text = pdfText(Buffer.from(part.split('\r\n\r\n').slice(1).join('').replace(/\s+/g, ''), 'base64'));
+  assert.match(text, /Total ETB 37,537\.01/);
+  assert.ok(text.includes('Prepared by Sara Pack, sara.pack@example.com.'));
+  assert.deepEqual([now().status, now().quote.sent.how], ['quoted', 'email']);
+});
+
+test('a mail server that takes the message and falls silent: nobody is told that nothing was sent', async (t) => {
+  const { registerEmail, mayHaveLeft } = await import('../lib/email.js');
+  const silent = net.createServer((sock) => {
+    let data = false;
+    sock.write('220 localhost\r\n'); sock.on('error', () => {});
+    sock.on('data', (c) => { const t = c.toString(); if (data) return; if (/^EHLO/i.test(t)) sock.write('250-localhost\r\n250 AUTH PLAIN\r\n'); else if (/^AUTH/i.test(t)) sock.write('235 OK\r\n'); else if (/^DATA/i.test(t)) { data = true; sock.write('354 go on\r\n'); } else sock.write('250 OK\r\n'); });
+  });
+  await new Promise((r) => silent.listen(0, '127.0.0.1', r));
+  t.after(() => silent.close());
+  const file = path.join(tmp, 'silent.json'), port = silent.address().port;
+  const config = (p) => fs.writeFileSync(file, JSON.stringify({ smtpHost: '127.0.0.1', smtpPort: p, smtpUser: 'u', smtpPassword: 'p', recipientEmail: 'x@example.com', fromName: 'T' }));
+  const pass = (_q, _s, next) => next();
+  const { sendEmail } = registerEmail({ use() {}, get() {}, post() {} }, { settingsPath: () => file, rateLimit: pass, adminAuth: pass, audit() {}, mailLimits: { connectionTimeout: 2000, greetingTimeout: 2000, socketTimeout: 400 } });
+  config(port);
+  const lost = await sendEmail('b@example.com', 'S', '<p>x</p>').then(() => null, (e) => e);
+  assert.equal(mayHaveLeft(lost), true, `${lost?.code} ${lost?.timeoutType}`);
+  config(1); // nothing listens there
+  const refused = await sendEmail('b@example.com', 'S', '<p>x</p>').then(() => null, (e) => e);
+  assert.equal(mayHaveLeft(refused), false, `${refused?.code} ${refused?.syscall}`);
 });
 
 test('managers hear when the admin adds a manager or sets a staff password, and so does that person', async () => {

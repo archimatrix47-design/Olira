@@ -3,10 +3,11 @@
 // files on the enquiry. If the website cannot send, the same email opens in the
 // member's own mail app and can be logged on the timeline.
 import { h, api, toast, confirmDialog } from '../admin/api.js';
-import { detailsOf, GENERIC } from '../../../lib/lead-rules.js';
+import { detailsOf, GENERIC, unsentQuote } from '../../../lib/lead-rules.js';
 import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
 import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
 import { askedFor } from './buyer-groups.js';
+import { downloadPdf, settle, canEmail } from './quote-send.js';
 import { session, lineOf } from './session.js';
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
@@ -126,6 +127,13 @@ export function composer(l, { onSent, draft } = {}) {
   if (draft) { subject.value = draft.subject || ''; body.value = draft.body || ''; if (draft.fromTemplate) body.dataset.fromTemplate = draft.fromTemplate; }
   else { subject.value = `Re: your enquiry${l.product && !/^(Agricultural products|Packaging)$/i.test(l.product) ? ` about ${l.product}` : ''}`; }
 
+  const PLACE = /\[Save a quote below[^\]]*\]/, withQuote = (text) => text.replace('[quote]', () => (l.quote ? quoteText(l.quote) : '[Save a quote below, then choose "Insert the quote"]'));
+  // the saved quote as a PDF, made by the server when the email is sent
+  const pdf = l.quote ? h('input', { type: 'checkbox', name: 'quotePdf', checked: draft?.quotePdf || null }) : null;
+  const pdfBox = pdf ? h('fieldset', { class: 'a-fieldset t-attach' }, h('legend', { class: 'a-label' }, 'Quote'),
+    h('div', { class: 't-attach-pdf' }, h('label', { class: 'a-check' }, pdf, `Attach quote ${l.quote.number} as a PDF`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => downloadPdf(l, l.quote) }, 'Look at the PDF'))) : null;
+  const quoteGoes = () => !!l.quote && (pdf.checked || (body.value.includes(l.quote.number) && body.value.includes(money(l.quote.currency, l.quote.total))));
+
   const apply = async () => {
     const t = tpls[select.value];
     if (!t) return;
@@ -134,7 +142,8 @@ export function composer(l, { onSent, draft } = {}) {
       if (!ok) { select.value = ''; return; }
     }
     subject.value = t.subject;
-    body.value = t.body.replace('[quote]', l.quote ? quoteText(l.quote) : '[Save a quote below, then choose "Insert the quote"]');
+    body.value = withQuote(t.body);
+    if (pdf && t === tpls.quote) pdf.checked = true;
     body.dataset.fromTemplate = 'yes';
     body.focus();
   };
@@ -159,7 +168,8 @@ export function composer(l, { onSent, draft } = {}) {
   const insertQuote = l.quote ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => {
     const text = quoteText(l.quote);
     const at = body.selectionStart ?? body.value.length;
-    body.value = body.value.includes('[Save a quote below') ? body.value.replace(/\[Save a quote below[^\]]*\]/, text) : `${body.value.slice(0, at)}${text}${body.value.slice(at)}`;
+    body.value = PLACE.test(body.value) ? body.value.replace(PLACE, () => text) : `${body.value.slice(0, at)}${text}${body.value.slice(at)}`;
+    pdf.checked = true;
     body.focus();
   } }, `Insert quote ${l.quote.number}`) : null;
 
@@ -169,17 +179,21 @@ export function composer(l, { onSent, draft } = {}) {
   const logSent = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', hidden: true }, 'I sent it from my email app, log it');
 
   const form = h('form', { class: 't-compose', 'data-compose': '', novalidate: true },
-    h('p', { class: 'a-note' }, `To ${l.email || 'no email address'}. ${session.user?.email ? `Replies from the buyer go to ${session.user.email}.` : 'Replies go to the company inbox.'}`),
-    h('div', { class: 't-compose-row' }, select, insertQuote), subject, body, attach, certBox, copyMe,
-    h('div', { class: 'a-actions' }, send, mailApp, logSent), status);
+    // not every client came by email: nothing here that could only fail
+    h('p', { class: 'a-note' }, canEmail(l) ? `To ${l.email}. ${session.user?.email ? `Replies from the buyer go to ${session.user.email}.` : 'Replies go to the company inbox.'}` : 'This enquiry has no email address, so the website cannot write to this buyer. If they gave you one, write from your own email app.'),
+    h('div', { class: 't-compose-row' }, select, insertQuote), subject, body, ...(canEmail(l) ? [pdfBox, attach, certBox, copyMe] : []),
+    h('div', { class: 'a-actions' }, canEmail(l) ? send : null, mailApp, logSent), status);
 
   const refreshMailto = () => { mailApp.href = `mailto:${encodeURIComponent(l.email || '')}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(body.value)}`; };
   [subject, body].forEach((el) => el.addEventListener('input', refreshMailto));
   refreshMailto();
   mailApp.addEventListener('click', () => { refreshMailto(); logSent.hidden = false; });
   logSent.addEventListener('click', async () => {
+    const text = `${subject.value}\n\n${body.value}`.slice(0, 2000);
+    // the quote was in it: one press says that the quote was sent, too
+    if (quoteGoes() && unsentQuote(l)) { const rec = await settle(l, l.quote, 'mailbox', text); if (rec) onSent?.(rec); return; }
     try {
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: 'email', text: `${subject.value}\n\n${body.value}`.slice(0, 2000) } });
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: 'email', text } });
       toast('Logged on the timeline.');
       onSent?.(r.inquiry);
     } catch (e) { toast(e.message, 'error'); }
@@ -187,7 +201,7 @@ export function composer(l, { onSent, draft } = {}) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!l.email) return toast('This enquiry has no email address. Call or message the buyer and log it below.', 'error');
+    if (!canEmail(l)) return toast('This enquiry has no email address. Call or message the buyer and log it below.', 'error');
     if (!subject.value.trim()) { toast('Add a subject.', 'error'); return subject.focus(); }
     if (body.value.trim().length < 10) { toast('Write the email first.', 'error'); return body.focus(); }
     if (/\[Save a quote below/.test(body.value)) { toast('Save the quote below and insert it, or remove the placeholder.', 'error'); return body.focus(); }
@@ -196,16 +210,32 @@ export function composer(l, { onSent, draft } = {}) {
     try {
       const attachments = [...form.querySelectorAll('input[name=attach]:checked')].map((i) => i.value);
       const certificates = [...form.querySelectorAll('input[name=cert]:checked')].map((i) => i.value);
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false } });
+      const withPdf = !!pdf?.checked, goes = quoteGoes();
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, quote: withPdf ? l.quote.number : undefined, copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false } });
       status.textContent = '';
-      toast(`Email sent to ${l.email}${certificates.length ? `, with ${certificates.length} certificate${certificates.length === 1 ? '' : 's'}` : ''}.`);
-      subject.value = ''; body.value = '';
+      const parts = [goes ? `quote ${l.quote.number}` : '', certificates.length ? `${certificates.length} certificate${certificates.length === 1 ? '' : 's'}` : ''].filter(Boolean);
+      toast(r.warning || `Email sent to ${l.email}${parts.length ? `, with ${parts.join(' and ')}` : ''}.`, r.warning ? 'error' : 'ok');
+      subject.value = ''; body.value = ''; if (pdf) pdf.checked = false;
       onSent?.(r.inquiry);
     } catch (x) {
-      status.textContent = x.status === 503 || x.status === 502 ? `${x.message} Use "Open in my email app" instead, then log it.` : x.message;
+      status.textContent = x.status === 503 || x.status === 502 ? `${x.message} Use "Open in my email app" instead${pdf?.checked ? ', attach the PDF yourself' : ''}, then log it.` : x.message;
       toast(x.message, 'error');
       logSent.hidden = false;
     } finally { send.disabled = false; send.textContent = 'Send email'; }
   });
+  /** Put the saved quote into the email: its text in place and the PDF ticked. What was typed stays. */
+  form.__quote = () => {
+    const text = quoteText(l.quote), earlier = (l.quotes || []).filter((q) => q?.items).map(quoteText).find((t) => t !== text && body.value.includes(t));
+    if (earlier) body.value = body.value.replace(earlier, () => text); // the version before, put in and not sent yet
+    else if (PLACE.test(body.value)) body.value = body.value.replace(PLACE, () => text);
+    else if (!body.value.includes(text)) {
+      if (!body.value.trim() || body.dataset.fromTemplate === 'yes') { subject.value = tpls.quote.subject; body.value = withQuote(tpls.quote.body); body.dataset.fromTemplate = 'yes'; }
+      else body.value = `${body.value.trimEnd()}\n\n${text}`;
+    }
+    pdf.checked = true;
+    refreshMailto();
+    status.textContent = `Quote ${l.quote.number} is saved and in this email. Read it through, then press Send email.`;
+    body.focus({ preventScroll: true });
+  };
   return form;
 }

@@ -11,7 +11,7 @@ import { answer } from '../lib/ask-rules.js';
 import { summarise, byValue } from '../src/scripts/team/buyer-groups.js';
 import { fakePage } from './fake-page.js';
 
-const { firstContactAt, contactHours, takenHours, contactFigure, contactNote, contactSpeed, personFigure, closedIn, quotedIn, firstQuote, stageWaitsByLine } = rules;
+const { firstContactAt, contactHours, takenHours, contactFigure, contactNote, contactSpeed, personFigure, closedIn, quotedIn, firstSent, stageWaitsByLine } = rules;
 const NOW = Date.now(), HOUR = 3600000, DAY = 24 * HOUR;
 const ago = (days, hours = 0) => new Date(NOW - days * DAY + hours * HOUR).toISOString();
 const HANA = { id: 'tm_hana', name: 'Hana T' }, DAWIT = { id: 'tm_dawit', name: 'Dawit B' }, BOSS = { id: 'tm_boss', name: 'The manager' };
@@ -83,11 +83,11 @@ test('an old-style record counts: no line, no timeline, stage moves without a na
   assert.equal(takenHours(old), 5);
   assert.equal(closedIn([old], 'won', 30, 0, NOW).length, 1);
   assert.equal(closedIn([old], 'won', 7, 0, NOW).length, 0);
-  assert.equal(firstQuote(old), null);
+  assert.equal(firstSent(old), null);
   assert.deepEqual(summarise({ key: 'k', leads: [old] }).lines, ['pack'], 'its line is read from the product, as everywhere');
   // the barest record there is: nothing may break, and nothing may be made up
   const bare = { id: 'inq_bare', createdAt: ago(40), product: 'Sesame', status: 'contacted' };
-  for (const fn of [contactHours, takenHours, firstQuote]) assert.equal(fn(bare), null, fn.name);
+  for (const fn of [contactHours, takenHours, firstSent]) assert.equal(fn(bare), null, fn.name);
   const e = logOf([old, bare], 90).enquiries;
   assert.deepEqual(e.byLine, { agriculture: 1, packaging: 1 });
   assert.deepEqual([e.won, e.contactedWithin24Hours.count, e.contactedWithin24Hours.of], [1, 1, 2]);
@@ -95,24 +95,24 @@ test('an old-style record counts: no line, no timeline, stage moves without a na
 
 test('an older packaging enquiry without a stored line is not counted under agriculture', () => {
   const now = new Date(2026, 9, 16, 12).getTime(), at = new Date(2026, 9, 5, 10).toISOString();
-  const list = [{ id: 'a', createdAt: at, product: 'Packaging', status: 'won', quotes: [{ at, currency: 'ETB', total: 900 }], quote: { at, currency: 'ETB', total: 900 }, history: [{ status: 'won', at }] }];
+  const list = [{ id: 'a', createdAt: at, product: 'Packaging', status: 'won', quotes: [{ at, currency: 'ETB', total: 900 }], quote: { at, currency: 'ETB', total: 900 }, activity: [{ type: 'reply', at }], history: [{ status: 'won', at }] }];
   const pack = progress(list, {}, 'pack', now), agri = progress(list, {}, 'agri', now);
   assert.deepEqual([pack.enquiries.done, pack.quotes.done, pack.wonValue.done], [1, 1, 900]);
   assert.deepEqual([agri.enquiries.done, agri.quotes.done, agri.wonValue.won], [0, 0, 0]);
 });
 
-test('a quote saved three times is one enquiry quoted, at its latest value', () => {
-  const version = (h, total) => ({ at: ago(2, h), currency: 'USD', total, by: HANA });
+test('a quote sent three times is one enquiry quoted, at its latest value', () => {
+  const version = (h, total) => ({ at: ago(2, h), currency: 'USD', total, by: HANA, sent: { at: ago(2, h), by: HANA, how: 'email' } });
   const versions = [version(0, 100), version(1, 200), version(2, 300)];
-  const l = lead({ createdAt: ago(4), status: 'quoted', quotes: versions, quote: versions[2], activity: versions.map((q) => ({ type: 'quote', at: q.at, by: HANA })) });
+  const l = lead({ createdAt: ago(4), status: 'quoted', quotes: versions, quote: versions[2], activity: versions.map((q) => ({ type: 'quote', saved: true, at: q.at, by: HANA })) });
   assert.equal(quotedIn([l], 30, 0, NOW).length, 1);
   assert.deepEqual(logOf([l]).enquiries.quotes, { sent: 1, valueByCurrency: { USD: 300 } });
   const month = new Date(NOW); month.setDate(15); month.setHours(12, 0, 0, 0);
   const q = (h) => ({ type: 'quote', at: new Date(month.getTime() + h * HOUR).toISOString(), by: HANA });
-  assert.equal(progress([{ ...l, quotes: undefined, quote: undefined, activity: [q(0), q(1), q(2)] }], { quotes: 4 }, 'agri', month.getTime() + DAY).quotes.done, 1);
+  assert.equal(progress([{ ...l, quotes: undefined, quote: undefined, activity: [q(0), q(1), q(2), { ...q(2), type: 'reply' }] }], { quotes: 4 }, 'agri', month.getTime() + DAY).quotes.done, 1);
   assert.match(ask('How many quotes did we send?', [l]), /^1 enquiry quoted in the last 30 days, worth USD 300\./);
   // corrected again next month: it stays in the month of its first quote
-  const later = { ...l, quotes: [{ ...version(0, 100), at: ago(40) }, version(0, 120)] };
+  const later = { ...l, quotes: [{ ...version(0, 100), at: ago(40), sent: { at: ago(40), by: HANA, how: 'email' } }, version(0, 120)] };
   assert.equal(quotedIn([later], 30, 0, NOW).length, 0);
   assert.equal(quotedIn([later], 30, 30, NOW).length, 1);
 });

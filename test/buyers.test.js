@@ -18,7 +18,7 @@ test('company names are compared without their legal form or punctuation (self-c
 test('one buyer per company: by name, then business domain, then email', () => {
   const leads = [
     { id: 'a', name: 'Omar', email: 'omar@sample-gulf-trading.ae', company: 'Gulf Trading LLC', createdAt: at('09-01'), status: 'won', line: 'agri', product: 'Humera Sesame Seeds', quote: { currency: 'USD', total: 92500 }, phone: '+971 50 000 0000' },
-    { id: 'b', name: 'Sara', email: 'sara@sample-gulf-trading.ae', company: 'Gulf Trading L.L.C.', createdAt: at('09-20'), status: 'quoted', line: 'agri', product: 'Pulses & Legumes', quote: { currency: 'USD', total: 40000 } },
+    { id: 'b', name: 'Sara', email: 'sara@sample-gulf-trading.ae', company: 'Gulf Trading L.L.C.', createdAt: at('09-20'), status: 'quoted', line: 'agri', product: 'Pulses & Legumes', quote: { currency: 'USD', total: 40000, at: at('09-21'), sent: { at: at('09-21'), how: 'email' } } },
     { id: 'c', name: 'Omar', email: 'omar@sample-gulf-trading.ae', company: '', createdAt: at('10-01'), status: 'new', line: 'pack', product: 'Packaging' },
     { id: 'd', name: 'Hana', email: 'sample.buyer.hana@gmail.com', company: '', createdAt: at('09-05'), status: 'lost', line: 'agri' },
     { id: 'e', name: 'Abel', email: 'sample.buyer.abel@gmail.com', company: '', createdAt: at('09-06'), status: 'new', line: 'agri' },
@@ -33,6 +33,8 @@ test('one buyer per company: by name, then business domain, then email', () => {
   assert.equal(gulf.open, 2);
   assert.equal(gulf.won, 1);
   assert.deepEqual(gulf.quoted, { USD: 132500 });
+  const saved = summarise(groupBuyers(leads.map((l) => (l.id === 'b' ? { ...l, quote: { ...l.quote, sent: null } } : l))).find((g) => g.leads.some((l) => l.id === 'a')));
+  assert.deepEqual(saved.quoted, { USD: 92500 }, 'a quote that is only saved was not quoted to them');
   assert.deepEqual(gulf.wonValue, { USD: 92500 });
   assert.deepEqual(gulf.products.sort(), ['Humera Sesame Seeds', 'Pulses & Legumes'], 'generic products are left out');
   assert.equal(gulf.market, 'United Arab Emirates');

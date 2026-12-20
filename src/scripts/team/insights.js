@@ -7,7 +7,7 @@ import * as store from '../admin/store.js';
 import { kpiCard, contactCard } from '../admin/widgets.js';
 import { trendChart, tableFor, sparkline, barList, deltaChip, empty } from '../admin/charts.js';
 import { int, decimal, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
-import { inPeriod, closedIn, quotedIn, firstQuote, personFigure } from '../../../lib/lead-rules.js';
+import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency } from '../../../lib/lead-rules.js';
 import { leads, session } from './session.js';
 import { renderTargets } from './targets.js';
 
@@ -52,9 +52,7 @@ function renderKpis(a, cur, prev) {
   );
 }
 const valueOf = (list) => {
-  const s = {};
-  for (const l of list) if (l.quote?.total) s[l.quote.currency] = (s[l.quote.currency] || 0) + Number(l.quote.total);
-  return Object.entries(s).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
+  return Object.entries(valueByCurrency(list)).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
 };
 
 function renderTrend(a) {
@@ -69,7 +67,7 @@ function renderTrend(a) {
 function renderMine(all, days) {
   const me = session.user?.id;
   const mine = all.filter((l) => l.assignee?.id === me);
-  const quoted = quotedIn(all, days).filter((l) => firstQuote(l).by?.id === me); // each enquiry once, whatever its versions
+  const quoted = quotedIn(all, days).filter((l) => firstSent(l).by?.id === me); // each enquiry once, whatever its versions
   const won = closedIn(mine, 'won', days), lost = closedIn(mine, 'lost', days);
   const contact = personFigure(inPeriod(mine, days), me);
   const fact = (dt, dd, sub) => h('div', {}, h('dt', {}, dt), h('dd', {}, dd, sub ? h('small', {}, sub) : null));

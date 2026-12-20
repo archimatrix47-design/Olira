@@ -22,7 +22,8 @@
     "src/components/team/views/Pipeline.astro",
     "src/components/team/views/Followups.astro",
     "src/components/team/views/Buyers.astro",
-    "src/components/team/views/Quotes.astro"
+    "src/components/team/views/Quotes.astro",
+    "src/scripts/team/quote-send.js"
   ],
   "tests": [
     "test/workspace.test.js",
@@ -30,7 +31,8 @@
     "test/figures.test.js",
     "test/same-moment.test.js",
     "test/buyer-reading.test.js",
-    "test/quote-fill.test.js"
+    "test/quote-fill.test.js",
+    "test/quote-sent.test.js"
   ],
   "uses": [
     "agri-catalogue",
@@ -44,6 +46,7 @@
     "packaging-catalogue",
     "packing-list",
     "product-pages",
+    "quote-pdf",
     "site-basics",
     "staff-accounts",
     "staff-ui",

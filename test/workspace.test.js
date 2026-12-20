@@ -182,7 +182,8 @@ test('each team sees only its own line, and accepting is first come first served
   const bad = await req('POST', `/api/team/inquiries/${sesame.id}/quote`, { token: agri1.token, body: { quote: { items: [{ item: 'Sesame', qty: 0, price: 10 }] } } });
   assert.equal(bad.status, 400);
   const q = await json(await req('POST', `/api/team/inquiries/${sesame.id}/quote`, { token: agri1.token, body: { quote: { currency: 'USD', items: [{ item: 'Humera sesame', qty: 50, unit: 'MT', price: 1850 }], terms: { incoterm: 'FOB Djibouti' } } } }));
-  assert.equal(q.inquiry.status, 'quoted');
+  assert.equal(q.inquiry.status, 'contacted', 'saved is not sent');
+  assert.equal(q.inquiry.quote.sent, null);
   assert.equal(q.inquiry.quote.total, 92500);
   assert.match(q.inquiry.quote.number, /^Q-\d{8}-/);
 

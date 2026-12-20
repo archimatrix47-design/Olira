@@ -7,7 +7,7 @@ import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
 import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
 import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
-import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong } from '../../../../lib/lead-rules.js';
+import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong, unsentOf } from '../../../../lib/lead-rules.js';
 import { referenceOf } from '../../../../lib/enquiry.js';
 import { session, followupsOf, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
@@ -109,13 +109,15 @@ function renderTeam(leads) {
     open: leads.filter((l) => l.assignee?.id === m.id && OPEN.includes(l.status)).length,
     overdue: due.filter((d) => d.lead.assignee?.id === m.id).length,
   })).sort((x, y) => y.overdue - x.overdue || y.open - x.open || x.m.name.localeCompare(y.m.name));
+  const saved = unsentOf(leads).length;
   const loose = (line) => leads.filter((l) => !l.assignee && OPEN.includes(l.status) && lineOfLead(l) === line).length;
   const chip = (label, n, href, warn) => h('a', { class: `t-team-chip${warn ? ' is-warn' : ''}`, href }, h('strong', {}, int(n)), h('span', {}, label));
   box.replaceChildren(
     h('div', { class: 't-team-strip' },
       chip('agriculture not handed out', loose('agri'), '#inbox?filter=unassigned&line=agri', loose('agri') > 0),
       chip('packaging not handed out', loose('pack'), '#inbox?filter=unassigned&line=pack', loose('pack') > 0),
-      chip(due.length === 1 ? 'follow-up due' : 'follow-ups due', due.length, '#followups', due.length > 0)),
+      chip(due.length === 1 ? 'follow-up due' : 'follow-ups due', due.length, '#followups', due.length > 0),
+      saved ? chip(saved === 1 ? 'quote saved, not sent' : 'quotes saved, not sent', saved, '#quotes?show=saved', true) : null),
     rows.length
       ? h('ul', { class: 't-team-list', 'aria-label': 'Open enquiries per person' }, rows.map(({ m, open, overdue }) => h('li', {},
         h('a', { class: 't-team-link', href: `#inbox?filter=open&owner=${encodeURIComponent(m.id)}` },

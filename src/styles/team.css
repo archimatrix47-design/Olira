@@ -100,8 +100,13 @@
 .t-compose-row select.input { width: auto; min-width: 240px; }
 .t-compose textarea.input { min-height: 220px; font-size: .9375rem; }
 .t-attach { display: grid; gap: var(--s-1); }
+.t-attach-pdf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
 
 /* quote */
+/* the saved quote: whether the buyer has it, and what can be done with it */
+.t-quote-bar { display: grid; gap: 10px; margin-bottom: var(--s-5); padding: 12px; border-radius: var(--t-radius); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); font-size: .875rem; line-height: 1.5; }
+.t-quote-bar p { margin: 0; }
+.t-quote-bar .a-tag { margin-right: 4px; }
 .t-quote { display: grid; gap: var(--s-5); }
 .t-quote[open] > summary { margin-bottom: var(--s-5); }
 .t-quote-form { display: grid; gap: 14px; }
@@ -131,6 +136,7 @@
 /* ---------- follow-ups: one group per reason, the longest waits first ---------- */
 .t-follow { display: grid; gap: 16px; }
 .t-follow-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9375rem; color: var(--ink-2); }
+#quoteSum { align-items: center; }
 .t-follow-sum strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .t-follow-group { padding-block: 10px 6px; }
 .t-follow-group > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 6px 0 10px; }
@@ -139,17 +145,21 @@
 .t-follow-group header p { font-size: .8125rem; color: var(--ink-2); flex-basis: 100%; }
 .t-follow-group .a-row-link strong { font-size: .9375rem; }
 .t-follow-when { font-size: .8125rem; font-weight: 600; color: var(--danger); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.t-follow-when.is-soon { color: var(--ink-2); }
 .t-follow-more { justify-self: start; margin: 8px 0 4px; }
 
 /* quotes, account */
 /* a long buyer name ends with dots here; the enquiry shows it whole */
-.t-quotes .t-cut { display: block; max-width: min(15rem, 46vw); margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-quotes .t-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 8rem; max-width: min(11rem, 46vw); margin-left: auto; overflow: hidden; overflow-wrap: anywhere; }
 .t-quotes th .flag { margin-left: var(--s-4); }
 .t-quotes .num, .t-quotes .t-valid, .t-quotes .t-quote-no { white-space: nowrap; }
+.t-quotes .t-sent { display: flex; width: fit-content; margin: 4px 0 0 auto; }
+.t-quotes .a-tag { white-space: nowrap; }
+.t-quotes .t-sent:not(.a-tag) { font-size: .8125rem; color: var(--ink-2); }
 .t-quotes time { display: block; min-width: 6.5rem; }
 .t-quotes .t-expiry { display: flex; width: fit-content; margin: 4px 0 0 auto; }
 .t-quotes .t-quote-no .flag { display: block; margin-left: 0; }
-.t-quote-actions { display: flex; gap: var(--s-3); justify-content: flex-end; }
+.t-quote-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: flex-end; min-width: 9.75rem; max-width: 11rem; margin-left: auto; }
 .t-profile { display: grid; gap: var(--s-5); margin: 18px 0 0; }
 .t-profile dt { font-size: .8125rem; color: var(--ink-2); font-weight: 600; }
 .t-profile dd { margin: var(--s-1) 0 0; font-size: 1rem; }

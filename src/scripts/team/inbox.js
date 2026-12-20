@@ -6,7 +6,7 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong } from '../../../lib/lead-rules.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote } from '../../../lib/lead-rules.js';
 import { hours, int, pct } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
@@ -15,7 +15,8 @@ import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as wa
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
 import { scrollBehavior, captureFocus, restoreFocus } from '../admin/motion.js';
-import { quoteBuilder } from './quote.js';
+import { quoteBuilder, printQuote } from './quote.js';
+import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 
 let all = [];
@@ -158,7 +159,7 @@ function writeUrl() {
 function renderKpis() {
   const mineOpen = all.filter((l) => isMine(l) && OPEN.includes(l.status));
   const toAccept = all.filter(waiting);
-  const quotes = all.filter((l) => l.status === 'quoted' && (boss() || isMine(l)));
+  const quotes = all.filter((l) => l.status === 'quoted' && (!l.quote || sentQuote(l)) && (boss() || isMine(l))); // out with the buyer, not only saved
   const recent = inPeriod(all, 30);
   const contact = boss() ? contactFigure(recent) : personFigure(recent, session.user?.id);
   const won = closedIn(boss() ? all : all.filter(isMine), 'won', 30).length;
@@ -240,6 +241,7 @@ function renderList() {
       `Lead score ${sc.score}, ${BAND_LABEL[sc.band].toLowerCase()}`,
       termChips(l).join(', ') || null,
       flagChips(l, sc.details).join(', ') || null,
+      notSent(l) ? 'Quote saved, not sent' : null,
       boss() ? LINE_LABEL[lineOf(l)] : null,
       l.assignee ? (isMine(l) ? 'Accepted by you' : `Held by ${l.assignee.name}`) : boss() && OPEN.includes(l.status) ? 'Not handed out' : null,
       l.files?.length ? `${l.files.length} file${l.files.length === 1 ? '' : 's'}` : null,
@@ -258,6 +260,7 @@ function renderList() {
         h('span', { class: `a-score ${sc.band}`, title: `${BAND_LABEL[sc.band]}. ${scoreReasons(sc).join(', ')}` }, scoreLabel(sc), h('span', { class: 'sr-only' }, ` out of 100, ${BAND_LABEL[sc.band]}`)),
         ...termChips(l).slice(0, 2).map((c) => h('span', { class: 't-chip' }, c)),
         ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
+        notSent(l) ? h('span', { class: 't-chip t-flag' }, 'Quote saved, not sent') : null,
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
         l.design ? h('span', { class: 't-files' }, 'Studio design') : null,
@@ -356,6 +359,7 @@ function renderDetail() {
       h('div', { class: 'a-lead-meta' },
         boss() ? h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]) : null,
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
+        notSent(l) ? h('span', { class: 'a-tag warn' }, 'Quote saved, not sent') : null,
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
     ...(addressSeemsWrong(l) ? [h('p', { class: 't-mail-note' }, l.phone ? 'The buyer\'s address seems wrong, call them.' : 'The buyer\'s address seems wrong, and they left no phone number.')] : []),
@@ -373,7 +377,7 @@ function renderDetail() {
   if (isPack(l) || l.files?.length) parts.push(section('Files', filesPanel(l)));
   parts.push(
     section('Reply by email', composer(l, { onSent: replace, draft: keep.reply })),
-    section('Quote', quoteBuilder(l, { onSaved: replace, draft: keep.quote })),
+    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote) }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote })),
     section('Log a call, message or note', logForm(l, keep.log)),
     section('Timeline', timeline(l)),
   );
@@ -383,11 +387,21 @@ function renderDetail() {
   box.replaceChildren(...parts);
 }
 
+/** "Save and send": the reply opens with the quote in it, ready to be read through and sent. */
+function openReply(rec) {
+  replace(rec);
+  const form = $('#leadDetail [data-compose]');
+  if (selectedId !== rec.id || !form) return;
+  form.__quote();
+  form.closest('section').scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+}
+const notSent = (l) => OPEN.includes(l.status) && !!unsentQuote(l);
+
 function captureDrafts(box, id) {
   if (box.dataset.lead !== id) { box.dataset.lead = id; return {}; }
   const val = (sel) => box.querySelector(sel)?.value;
   return {
-    reply: box.querySelector('[data-compose]') ? { subject: val('[data-compose] [name=subject]'), body: val('[data-compose] [name=body]'), fromTemplate: box.querySelector('[data-compose] [name=body]').dataset.fromTemplate } : null,
+    reply: box.querySelector('[data-compose]') ? { subject: val('[data-compose] [name=subject]'), body: val('[data-compose] [name=body]'), fromTemplate: box.querySelector('[data-compose] [name=body]').dataset.fromTemplate, quotePdf: box.querySelector('[data-compose] [name=quotePdf]')?.checked } : null,
     quote: box.querySelector('[data-quote]')?.__draft?.() || null,
     log: { type: val('[data-log] [name=type]'), text: val('[data-log] [name=text]') },
   };
@@ -492,7 +506,7 @@ async function remove(l) {
 function csv() {
   const rows = filtered();
   if (!rows.length) return toast('There are no enquiries in this view to download.', 'error');
-  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['confirmed', 'Confirmation emailed'], ['ref', 'Reference'], ['bundle', 'Packing list']];
+  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['quoteSent', 'Quote sent'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['confirmed', 'Confirmation emailed'], ['ref', 'Reference'], ['bundle', 'Packing list']];
   // quote every cell, and neutralise a leading = + - @ so spreadsheets never run it as a formula
   const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const value = (r, k) => {
@@ -509,6 +523,7 @@ function csv() {
     if (k === 'ref') return referenceOf(r);
     if (k === 'bundle') return bundleText(r);
     if (k === 'quote') return r.quote ? `${r.quote.number} ${r.quote.currency} ${r.quote.total}` : '';
+    if (k === 'quoteSent') return r.quote ? (sentOf(r, r.quote) ? new Date(sentOf(r, r.quote).at).toISOString() : NOT_SENT) : '';
     if (k === 'contacted' || k === 'taken') { const x = k === 'taken' ? takenHours(r) : contactHours(r); return x == null ? '' : x.toFixed(1); }
     return r[k];
   };
@@ -641,6 +656,7 @@ function timeline(l) {
     else if (a.type === 'assigned') items.push({ at: a.at, title: `Handed to ${a.text}${by}` });
     else if (a.type === 'released') items.push({ at: a.at, title: `Released${by}` });
     else if (a.type === 'quote') items.push({ at: a.at, title: `Quote ${a.number || ''} saved${by}`, text: a.text, kind: 'quote' });
+    else if (a.type === 'quote-sent') items.push({ at: a.at, title: `Quote ${a.number || ''} sent ${SENT_WORDS[a.how] || 'another way'}${by}`, text: a.text, kind: 'contact' });
     else if (a.type === 'file') items.push({ at: a.at, title: `File added${by}`, text: a.text });
     else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });

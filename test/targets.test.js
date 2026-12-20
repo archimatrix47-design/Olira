@@ -59,9 +59,9 @@ test('progress counts this month: enquiries, enquiries quoted, value won in the 
   const now = new Date(2026, 9, 16, 12).getTime(); // 16 October, about half way
   const oct = (d) => new Date(2026, 9, d, 10).toISOString(), sep = new Date(2026, 8, 28, 10).toISOString();
   const leads = [
-    { line: 'agri', createdAt: oct(2), status: 'won', quote: { currency: 'USD', total: 92500 }, history: [{ status: 'won', at: oct(10) }], activity: [{ type: 'quote', at: oct(5) }] },
-    { line: 'agri', createdAt: oct(8), status: 'quoted', activity: [{ type: 'quote', at: oct(9) }, { type: 'quote', at: oct(12) }] },
-    { line: 'agri', createdAt: sep, status: 'won', quote: { currency: 'EUR', total: 10000 }, history: [{ status: 'won', at: oct(3) }], activity: [{ type: 'quote', at: sep }] },
+    { line: 'agri', createdAt: oct(2), status: 'won', quote: { currency: 'USD', total: 92500 }, history: [{ status: 'won', at: oct(10) }], activity: [{ type: 'quote', at: oct(5) }, { type: 'reply', at: oct(5) }] },
+    { line: 'agri', createdAt: oct(8), status: 'quoted', activity: [{ type: 'quote', at: oct(9) }, { type: 'reply', at: oct(9) }, { type: 'quote', at: oct(12) }, { type: 'reply', at: oct(12) }] },
+    { line: 'agri', createdAt: sep, status: 'won', quote: { currency: 'EUR', total: 10000 }, history: [{ status: 'won', at: oct(3) }], activity: [{ type: 'quote', at: sep }, { type: 'reply', at: sep }] },
     { line: 'agri', createdAt: oct(20), status: 'new' }, // after "now"
     { line: 'pack', createdAt: oct(3), status: 'new' },
   ];

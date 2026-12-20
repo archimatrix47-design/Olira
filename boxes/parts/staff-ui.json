@@ -14,7 +14,8 @@
     "src/styles/admin.css",
     "src/styles/admin-insights.css",
     "src/styles/team.css",
-    "src/styles/staff-theme.css"
+    "src/styles/staff-theme.css",
+    "src/scripts/admin/ask-dialog.js"
   ],
   "tests": [
     "test/fake-page.js"

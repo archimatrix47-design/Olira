@@ -5,6 +5,7 @@
 // both. Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
+import { unsentQuote } from '../../../lib/lead-rules.js';
 import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 
@@ -132,6 +133,6 @@ function renderDetail() {
           h('td', {}, l.product || 'Not specified'),
           h('td', {}, h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status))),
           h('td', {}, l.assignee?.name || 'Nobody yet'),
-          h('td', {}, l.quote ? `${l.quote.number}, ${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}` : ''))))))),
+          h('td', {}, l.quote ? `${l.quote.number}, ${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}${unsentQuote(l) ? ', saved, not sent' : ''}` : ''))))))),
   );
 }

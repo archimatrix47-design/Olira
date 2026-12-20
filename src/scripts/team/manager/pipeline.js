@@ -4,7 +4,7 @@
 // be changed on the card, with the same confirm step as the enquiry screen. The
 // board scrolls sideways on narrow screens, with a fade on the side that has more.
 import { $, $$, h, api, toast, formatDate, timeAgo } from '../../admin/api.js';
-import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn } from '../../../../lib/lead-rules.js';
+import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn, valueByCurrency, latestQuote, sentQuote, unsentQuote } from '../../../../lib/lead-rules.js';
 import { int } from '../../../../lib/format.js';
 import { confirmSelect } from '../../admin/stage-control.js';
 import { leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
@@ -52,11 +52,9 @@ function writeUrl() {
   history.replaceState(null, '', `#pipeline${p.toString() ? `?${p}` : ''}`);
 }
 
-/** Quote totals by currency, as "USD 92,500 and ETB 1,200,000". */
-export function money(list) {
-  const sums = {};
-  for (const l of list) if (l.quote?.total) sums[l.quote.currency] = (sums[l.quote.currency] || 0) + Number(l.quote.total);
-  const parts = Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`);
+/** Quote totals by currency, as "USD 92,500 and ETB 1,200,000". quoteOf: each enquiry's newest quote, or sentQuote. */
+export function money(list, quoteOf = latestQuote) {
+  const parts = Object.entries(valueByCurrency(list, quoteOf)).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`);
   return parts.length ? parts.join(' and ') : '';
 }
 const age = (l) => {
@@ -76,7 +74,7 @@ function render() {
       .sort((a, b) => (overdue.has(b.id) - overdue.has(a.id)) || Date.parse(a.createdAt) - Date.parse(b.createdAt)),
   }));
   const open = cols.filter((c) => !c.closed).reduce((n, c) => n + c.items.length, 0);
-  const openValue = money(cols.find((c) => c.id === 'quoted').items);
+  const openValue = money(cols.find((c) => c.id === 'quoted').items, sentQuote); // what the buyers have, not what is only saved
   // Won and Lost are outcomes, not work: a line above the board (last 30 days), so the
   // four working columns fit on a laptop screen
   const outcome = (id) => {
@@ -94,7 +92,7 @@ function render() {
   const typical = (id) => { const w = waits[id]; if (!w?.count) return ''; const d = Math.round(w.medianDays); return d < 1 ? 'Typically under a day here' : `Typically ${int(d)} day${d === 1 ? '' : 's'} here`; };
 
   $('#pipeBoard').replaceChildren(...cols.filter((c) => !c.closed).map((c) => {
-    const value = ['quoted', 'won'].includes(c.id) ? money(c.items) : '';
+    const value = c.id === 'quoted' ? money(c.items, sentQuote) : '';
     // the most urgent first; then what moved into this stage in the last day, so movement is seen
     const top = c.items.slice(0, SHOWN);
     const fresh = recentMoves(c.items.slice(SHOWN), now); // the newest moves first, so today's quote is never cut
@@ -147,7 +145,7 @@ function card(l, late) {
   const sc = scoreOf(l);
   const who = l.name || 'Unknown';
   const spoken = [who, l.company, LINE_LABEL[lineOf(l)], l.assignee ? `held by ${l.assignee.name}` : 'not handed out',
-    l.quote ? `quoted ${l.quote.currency} ${Number(l.quote.total).toLocaleString('en-US')}` : null, late ? 'follow-up overdue' : null,
+    l.quote ? `${unsentQuote(l) ? 'quote saved, not sent' : 'quoted'} ${l.quote.currency} ${Number(l.quote.total).toLocaleString('en-US')}` : null, late ? 'follow-up overdue' : null,
     `arrived ${timeAgo(l.createdAt)}`].filter(Boolean).join(', ');
   const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: (v) => move(l, v) });
   return h('li', { class: 't-card-wrap', 'data-lead': l.id }, h('a', { class: `t-card${late ? ' is-late' : ''}`, href: `#inbox?lead=${encodeURIComponent(l.id)}`, 'aria-label': spoken },
@@ -156,6 +154,7 @@ function card(l, late) {
     h('span', { class: 't-card-meta' },
       h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]),
       h('span', { class: `a-score ${sc.band}`, title: `${BAND_LABEL[sc.band]}. ${scoreReasons(sc).join(', ')}` }, scoreLabel(sc)),
+      unsentQuote(l) ? h('span', { class: 'a-tag warn' }, 'Saved, not sent') : null,
       l.quote ? h('span', { class: 't-card-money' }, `${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}`) : null),
     h('span', { class: 't-card-owner' }, l.assignee ? l.assignee.name : 'Not handed out', late ? h('em', {}, 'Overdue') : null)),
   h('div', { class: 't-card-stage' }, stage.select, stage.button));

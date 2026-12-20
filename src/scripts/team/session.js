@@ -1,7 +1,7 @@
 // Who is signed in to the workspace, and the enquiries loaded for them: a
 // team member's line, or both lines for a manager.
 import { api } from '../admin/api.js';
-import { STAGES, firstContactAt } from '../../../lib/lead-rules.js';
+import { STAGES, firstContactAt, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
 export const session = { user: null, members: [], line: 'agri', oversees: false };
@@ -40,7 +40,7 @@ export const stageName = (id) => STAGES.find((s) => s.id === id)?.label || id;
 /** Active people who can hold an enquiry of this line. */
 export const teamOf = (line) => session.members.filter((m) => m.role === line);
 
-const WORK_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote', 'accepted']);
+const WORK_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote', 'quote-sent', 'accepted']);
 /** When the enquiry was last actually worked on: a reply, call, quote or stage change. */
 export function lastTouch(l) {
   const times = [Date.parse(l.createdAt)];
@@ -52,6 +52,8 @@ export function lastTouch(l) {
 export const hasContact = (l) => firstContactAt(l) !== null;
 const H = 3600000;
 
+/** Saved quotes that were not sent, on the enquiries this person follows up: also the ones saved just now. */
+export const savedQuotes = (list) => unsentOf(list).filter((l) => session.oversees || !l.assignee || isMine(l));
 /** Follow-up rules: what is waiting on the team, most urgent first. */
 export function followupsOf(list, now = Date.now()) {
   const out = [];
@@ -59,7 +61,10 @@ export function followupsOf(list, now = Date.now()) {
     if (!OPEN.includes(l.status)) continue;
     if (!session.oversees && l.assignee && !isMine(l)) continue;
     const age = now - Date.parse(l.createdAt), quiet = now - lastTouch(l);
-    if (l.status === 'new' && age > 4 * H) out.push({ lead: l, kind: 'accept', label: 'Waiting to be accepted', due: Date.parse(l.createdAt) + 4 * H });
+    const saved = unsentQuote(l);
+    // whatever the stage: the buyer is waiting for a quote that is ready
+    if (saved) { const at = Date.parse(saved.at) + 24 * H; if (!(now < at)) out.push({ lead: l, kind: 'saved', label: 'Quote saved, not sent', due: Number.isFinite(at) ? at : now }); }
+    else if (l.status === 'new' && age > 4 * H) out.push({ lead: l, kind: 'accept', label: 'Waiting to be accepted', due: Date.parse(l.createdAt) + 4 * H });
     else if (l.status === 'read' && !hasContact(l) && quiet > 24 * H) out.push({ lead: l, kind: 'contact', label: 'Accepted, buyer not contacted yet', due: lastTouch(l) + 24 * H });
     else if (l.status === 'quoted' && quiet > 5 * 24 * H) out.push({ lead: l, kind: 'quote', label: 'Quote sent, time to follow up', due: lastTouch(l) + 5 * 24 * H });
     else if (l.status === 'contacted' && quiet > 7 * 24 * H) out.push({ lead: l, kind: 'quiet', label: 'Gone quiet for a week', due: lastTouch(l) + 7 * 24 * H });

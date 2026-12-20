@@ -1394,7 +1394,8 @@
     "src/components/team/views/Pipeline.astro",
     "src/components/team/views/Followups.astro",
     "src/components/team/views/Buyers.astro",
-    "src/components/team/views/Quotes.astro"
+    "src/components/team/views/Quotes.astro",
+    "src/scripts/team/quote-send.js"
    ],
    "tests": [
     "test/workspace.test.js",
@@ -1402,7 +1403,8 @@
     "test/figures.test.js",
     "test/same-moment.test.js",
     "test/buyer-reading.test.js",
-    "test/quote-fill.test.js"
+    "test/quote-fill.test.js",
+    "test/quote-sent.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1418,6 +1420,7 @@
     "packaging-catalogue",
     "packing-list",
     "product-pages",
+    "quote-pdf",
     "site-basics",
     "staff-accounts",
     "staff-ui",
@@ -1499,6 +1502,11 @@
      "name": "agriProducts",
      "from": "agri-catalogue",
      "as": "agriProducts"
+    },
+    {
+     "name": "quotePdf",
+     "from": "quote-pdf",
+     "as": "quotePdf"
     }
    ],
    "offers": [
@@ -1513,6 +1521,7 @@
     "DELETE /api/team/inquiries/:id",
     "POST /api/team/inquiries/:id/activity",
     "POST /api/team/inquiries/:id/quote",
+    "POST /api/team/inquiries/:id/quote/sent",
     "POST /api/team/inquiries/:id/reply",
     "POST /api/team/inquiries/:id/files",
     "GET /api/team/inquiries/:id/files/:fileId",
@@ -1521,10 +1530,12 @@
    "guards": 0,
    "imports": [
     "contact",
+    "email",
     "enquiries",
     "image-upload",
     "packing-list",
     "product-pages",
+    "quote-pdf",
     "site-basics",
     "staff-accounts",
     "staff-ui"
@@ -2550,7 +2561,9 @@
     "storage",
     "web-guards"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "enquiry-work"
+   ],
    "plugOrder": 19,
    "receives": [
     {
@@ -3299,7 +3312,8 @@
     "src/styles/admin.css",
     "src/styles/admin-insights.css",
     "src/styles/team.css",
-    "src/styles/staff-theme.css"
+    "src/styles/staff-theme.css",
+    "src/scripts/admin/ask-dialog.js"
    ],
    "tests": [
     "test/fake-page.js"

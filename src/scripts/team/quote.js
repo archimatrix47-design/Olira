@@ -1,9 +1,11 @@
 // Quote builder: line items and terms for the enquiry's line, saved on the
-// enquiry (moves it to Quoted) and printed as a one-page quote, which the
-// browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
+// enquiry, then sent with the reply or kept for later (quote-send.js), and printed as a one-page
+// quote, which the browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
 // with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast } from '../admin/api.js';
 import { session, lineOf } from './session.js';
+import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
+import { canEmail } from './quote-send.js';
 import { quoteLines, quoteSheet, companyLines, catalogueNote, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,7 +38,7 @@ function defaults(l) {
   };
 }
 
-export function quoteBuilder(l, { onSaved, draft } = {}) {
+export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
   const pack = lineOf(l) === 'pack';
   const q = draft || defaults(l);
   const wrap = h('details', { class: 't-quote', 'data-quote': '', open: draft || !l.quote ? null : null });
@@ -117,7 +119,7 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
     const val = (n) => wrap.querySelector(`[name=${n}]`)?.value.trim() || '';
     return {
       currency: currency.value, items, extra: Number(String(extraAmount.value).replace(/,/g, '')) || 0, extraLabel: extraLabel.value.trim(),
-      validUntil: val('validUntil'), notes: val('notes'),
+      validUntil: val('validUntil'), notes: val('notes'), toName: val('toName'), toCompany: val('toCompany'),
       terms: pack ? { port: val('port'), leadTime: val('leadTime'), payment: val('payment') } : { incoterm: val('incoterm'), port: val('port'), payment: val('payment'), shipment: val('shipment'), packing: val('packing') },
     };
   }
@@ -147,9 +149,14 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
       field('Shipment', 'shipment', q.terms?.shipment, { maxlength: '120', placeholder: 'Within 30 days of confirmed order' }),
       field('Packing', 'packing', q.terms?.packing, { maxlength: '160', placeholder: '50 kg PP bags' }));
 
-  const save = h('button', { class: 'btn btn-primary', type: 'submit' }, l.quote ? 'Save as a new version' : 'Save quote');
-  const print = h('button', { class: 'btn btn-secondary', type: 'button', disabled: !l.quote || null }, 'Print or save as PDF');
-  print.addEventListener('click', () => printQuote(l, l.quote));
+  // without an email address there is nothing to send from here: the PDF goes by WhatsApp or by hand
+  const mail = canEmail(l);
+  const send = mail ? h('button', { class: 'btn btn-primary', type: 'submit' }, 'Save and send') : null;
+  const later = h('button', { class: `btn ${mail ? 'btn-secondary' : 'btn-primary'}`, type: mail ? 'button' : 'submit' }, mail ? 'Save for later' : 'Save the quote');
+  if (mail) later.addEventListener('click', () => store(false));
+  // a name in letters the PDF does not have is typed in Latin letters, for the paper only
+  const spelled = [['Name of the buyer in Latin letters', 'toName', l.name, '100'], ['Company in Latin letters', 'toCompany', l.company, '120']]
+    .filter(([, , value]) => value && !writable(value)).map(([label, name, , maxlength]) => field(label, name, q[name], { maxlength }));
 
   const form = h('form', { class: 't-quote-form', novalidate: true },
     h('div', { class: 't-quote-top' }, h('div', { class: 'a-field' }, h('label', {}, 'Currency', currency)), field('Valid until', 'validUntil', q.validUntil, { type: 'date', min: today() })),
@@ -157,24 +164,31 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
     h('div', { class: 'row', style: '--gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => (rows.children.length < MAX_QUOTE_LINES ? addRow({ unit: pack ? 'pieces' : 'MT' }) : toast(`A quote can hold up to ${MAX_QUOTE_LINES} lines.`, 'error')) }, 'Add a line')),
     h('div', { class: 't-extra' }, extraLabel, extraAmount),
     terms,
+    spelled.length ? h('div', { class: 'a-three' }, ...spelled) : null,
+    spelled.length ? h('p', { class: 'a-note' }, 'The PDF has no letters for what the buyer typed, so the quote uses these instead.') : null,
     field('Notes for the buyer', 'notes', q.notes, { tag: 'textarea', maxlength: '1500', rows: '3' }),
-    h('div', { class: 't-quote-foot' }, total, h('div', { class: 'a-actions' }, save, print)),
+    h('div', { class: 't-quote-foot' }, total, h('div', { class: 'a-actions' }, send, later)),
+    mail ? null : h('p', { class: 'a-note' }, 'This enquiry has no email address. Save the quote, then download or share the PDF and press "I sent it another way".'),
     l.quote ? h('p', { class: 'a-note' }, 'Saving a change makes a new version with its own number. The earlier version stays in the timeline.') : null);
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  form.addEventListener('submit', (e) => { e.preventDefault(); store(mail); });
+  // saving is not sending: the enquiry becomes Quoted when the quote goes to the buyer
+  async function store(andSend) {
     const quote = read();
     if (!quote.items.length) return toast('Add at least one line with a product.', 'error');
     const bad = quote.items.find((it) => !it.qty || !(it.price >= 0));
     if (bad) return toast(`Give "${bad.item}" a quantity and a unit price.`, 'error');
-    save.disabled = true;
+    const problems = andSend ? unwritable(l, { ...quote, by: session.user }, session.user?.email) : [];
+    if (problems.length) return toast(cannotWrite(problems), 'error');
+    for (const b of [send, later]) if (b) b.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
-      toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. The enquiry is now Quoted.`);
+      if (andSend) return onSend?.(r.inquiry);
+      toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. It is not sent yet.`);
       onSaved?.(r.inquiry);
     } catch (x) { toast(x.message, 'error'); }
-    finally { save.disabled = false; }
-  });
+    finally { for (const b of [send, later]) if (b) b.disabled = false; }
+  }
 
   // what is in the form word for word, to put back when the enquiry is drawn again
   wrap.__draft = () => (wrap.open ? { ...read(), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);
