@@ -16,7 +16,9 @@
     "src/styles/team.css",
     "src/styles/staff-theme.css"
   ],
-  "tests": [],
+  "tests": [
+    "test/fake-page.js"
+  ],
   "checkedBy": "test/staff-numbers.test.js reads its formats; browser checks use every screen.",
   "uses": [
     "admin-sign-in",

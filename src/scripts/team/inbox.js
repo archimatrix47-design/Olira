@@ -6,8 +6,8 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, oldestWaiting, firstResponseHours, median, ageHours, termChips } from '../../../lib/lead-rules.js';
-import { hours, int } from '../../../lib/format.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips } from '../../../lib/lead-rules.js';
+import { hours, int, pct } from '../../../lib/format.js';
 import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
@@ -154,10 +154,9 @@ function renderKpis() {
   const mineOpen = all.filter((l) => isMine(l) && OPEN.includes(l.status));
   const toAccept = all.filter(waiting);
   const quotes = all.filter((l) => l.status === 'quoted' && (boss() || isMine(l)));
-  const month = Date.now() - 30 * 86400000;
-  const recent = all.filter((l) => Date.parse(l.createdAt) > month && (boss() || isMine(l)));
-  const resp = median(recent.map(firstResponseHours));
-  const won = all.filter((l) => l.status === 'won' && (boss() || isMine(l)) && Date.parse(l.history?.at(-1)?.at || l.createdAt) > month).length;
+  const recent = inPeriod(all, 30);
+  const contact = boss() ? contactFigure(recent) : personFigure(recent, session.user?.id);
+  const won = closedIn(boss() ? all : all.filter(isMine), 'won', 30).length;
   const oldest = toAccept.length ? Math.max(...toAccept.map(ageHours)) : null;
   const due = followupsOf(all).length;
   // [value, label, note, overdue]; overdue is said in words, not only in colour
@@ -176,7 +175,7 @@ function renderKpis() {
     stat(int(boss() ? all.filter((l) => OPEN.includes(l.status)).length : mineOpen.length), boss() ? 'open' : 'mine, open', null, false),
     stat(int(quotes.length), 'quotes out', null, false),
     stat(int(due), due === 1 ? 'follow-up due' : 'follow-ups due', null, due > 0, '#followups'),
-    h('li', { class: 't-stat t-stat-quiet' }, h('span', {}, boss() ? 'Team first response' : 'My first response'), resp == null ? h('em', {}, 'not enough data yet') : h('strong', {}, hours(resp)), won ? h('em', {}, `${won} won in 30 days`) : null),
+    h('li', { class: 't-stat t-stat-quiet' }, h('span', {}, boss() ? 'Buyers contacted within 24 hours' : 'My buyers contacted within 24 hours'), contact.share == null ? h('em', {}, 'not enough data yet') : h('strong', {}, pct(contact.share * 100, 0)), contact.share == null ? null : h('em', {}, `${int(contact.inTime)} of ${int(contact.of)}`), won ? h('em', {}, `${won} won in 30 days`) : null),
   );
 }
 
@@ -469,7 +468,7 @@ async function remove(l) {
 function csv() {
   const rows = filtered();
   if (!rows.length) return toast('There are no enquiries in this view to download.', 'error');
-  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['firstResponse', 'First response (hours)'], ['quote', 'Latest quote'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['bundle', 'Packing list']];
+  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['bundle', 'Packing list']];
   // quote every cell, and neutralise a leading = + - @ so spreadsheets never run it as a formula
   const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const value = (r, k) => {
@@ -485,7 +484,7 @@ function csv() {
     if (k === 'window') return sc.details.window || '';
     if (k === 'bundle') return bundleText(r);
     if (k === 'quote') return r.quote ? `${r.quote.number} ${r.quote.currency} ${r.quote.total}` : '';
-    if (k === 'firstResponse') { const x = firstResponseHours(r); return x == null ? '' : x.toFixed(1); }
+    if (k === 'contacted' || k === 'taken') { const x = k === 'taken' ? takenHours(r) : contactHours(r); return x == null ? '' : x.toFixed(1); }
     return r[k];
   };
   const text = [cols.map((c) => cell(c[1])).join(','), ...rows.map((r) => cols.map(([k]) => cell(value(r, k))).join(','))].join('\r\n');

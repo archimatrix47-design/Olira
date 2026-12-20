@@ -82,7 +82,7 @@ test('an AI reader key reads the log only, only while switched on, and is stored
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cache-control'), 'no-store');
   const log = await r.json();
-  assert.equal(log.schema, 'olira-site-log/1'); assert.equal(log.period.days, 7);
+  assert.equal(log.schema, 'olira-site-log/2'); assert.equal(log.period.days, 7);
   assert.equal((await req('GET', '/api/ai/schema', { token: made.key })).status, 200);
   assert.ok(Array.isArray((await (await req('GET', '/api/ai/history', { token: made.key })).json()).days));
   assert.equal((await req('GET', `/api/ai/log?key=${made.key}`)).status, 401, 'a key in the address is never read');

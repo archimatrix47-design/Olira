@@ -5,10 +5,10 @@
 import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
-import { kpiCard, freshness } from '../../admin/widgets.js';
+import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
 import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
-import { inPeriod, lineOfLead, firstResponseHours, median, ageHours, scoreOf, stageWaits, ageBands } from '../../../../lib/lead-rules.js';
-import { session, followupsOf, OPEN, LINE_LABEL } from '../session.js';
+import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands } from '../../../../lib/lead-rules.js';
+import { session, followupsOf, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
 import { api } from '../../admin/api.js';
@@ -63,10 +63,6 @@ function renderKpis(a, leads, days) {
   const t = a.totals, p = a.previous;
   const rate = (n, v) => (v ? (n / v) * 100 : null);
   const curRate = rate(cur.length, t.uniques), prevRate = rate(prev.length, p.uniques);
-  const resp = median(cur.map(firstResponseHours)), prevResp = median(prev.map(firstResponseHours));
-  const answered = cur.filter((l) => firstResponseHours(l) != null);
-  const within24 = answered.length ? (answered.filter((l) => firstResponseHours(l) < 24).length / answered.length) * 100 : null;
-  const waiting = leads.filter((l) => !l.assignee && OPEN.includes(l.status)).length;
   const split = { agri: cur.filter((l) => lineOfLead(l) === 'agri').length, pack: cur.filter((l) => lineOfLead(l) === 'pack').length };
 
   $('#ovKpis').replaceChildren(
@@ -75,27 +71,29 @@ function renderKpis(a, leads, days) {
     // over 100 means visits went uncounted (tracking blocked, or counted later than the enquiries): said, not shown
     kpiCard({ label: 'Enquiries per 100 visitors', value: per100(curRate), delta: believable(curRate) && believable(prevRate) ? delta(curRate, prevRate, { points: true }) : null, context: curRate > 100 ? 'More enquiries than counted visitors: some visits were not tracked, so the rate cannot be read' : 'How well visits turn into enquiries' }),
     kpiCard({ label: 'Engaged visits', value: t.engagedRate == null ? NO_DATA : pct(t.engagedRate, 0), delta: t.engagedRate == null || p.engagedRate == null ? null : delta(t.engagedRate, p.engagedRate, { points: true }), spark: a.series.map((d) => (d.leaves ? (d.engaged / d.leaves) * 100 : 0)), sparkLabel: 'Engaged share per day', context: t.avgSeconds == null ? 'Stayed 15 seconds or read half the page' : `Average ${duration(t.avgSeconds)} on a page` }),
-    kpiCard({ label: 'First response (median)', value: resp == null ? NO_DATA : hours(resp), delta: resp == null || prevResp == null ? null : delta(resp, prevResp, { higherIsBetter: false, unit: hours }), context: within24 == null ? `${waiting} not handed out` : `${pct(within24, 0)} answered within a day. ${waiting} not handed out` }),
+    // over every enquiry a day old or more; accepting one is not contacting the buyer (lib/lead-rules.js)
+    contactCard(cur, prev),
   );
 }
 
 // who holds what: open enquiries per person, overdue follow-ups, and the ones nobody has
-// Where the open enquiries wait: each stage's count, typical and longest days in it,
-// and their ages; the lead sentence names the stage holding most of the waiting.
+// Where the open enquiries wait: each stage's count, typical and longest days in it, one bar
+// per line (an export deal takes months, an order of bags days), and their ages; the lead
+// sentence names the line and stage holding most of the waiting.
 const DO_NEXT = { new: 'Hand them out.', read: 'Contact the buyers.', contacted: 'Send the quotes, or close the ones that went nowhere.', quoted: 'Chase the quotes.' };
 const daysText = (d) => (d == null ? 'no time' : d < 1 ? 'under a day' : `${int(Math.round(d))} day${Math.round(d) === 1 ? '' : 's'}`);
 function renderWait(leads) {
   const box = $('#ovWait'), lead = $('#ovWaitLead');
-  const rows = stageWaits(leads);
+  const rows = stageWaitsByLine(leads);
   if (!rows.some((r) => r.count)) { lead.textContent = ''; box.replaceChildren(empty('No open enquiries: nothing is waiting.')); return; }
   const due = followupsOf(leads);
-  const late = (id) => due.filter((d) => d.lead.status === id).length;
+  const late = (r) => due.filter((d) => d.lead.status === r.id && lineOfLead(d.lead) === r.line).length;
   const worst = rows.filter((r) => r.count).sort((x, y) => y.count * (y.medianDays || 0) - x.count * (x.medianDays || 0))[0];
-  lead.textContent = `Most of the waiting is at ${worst.label}: ${int(worst.count)} enquir${worst.count === 1 ? 'y' : 'ies'}, typically ${daysText(worst.medianDays)} there. ${DO_NEXT[worst.id] || ''}`;
+  lead.textContent = `Most of the waiting is at ${worst.label} in ${LINE_NAME[worst.line]}: ${int(worst.count)} enquir${worst.count === 1 ? 'y' : 'ies'}, typically ${daysText(worst.medianDays)} there. ${DO_NEXT[worst.id] || ''}`;
   box.replaceChildren(
     barList(rows.map((r) => ({
-      label: r.label, value: r.count,
-      note: r.count ? `Typically ${daysText(r.medianDays)} in this stage, the oldest ${daysText(r.oldestDays)}${late(r.id) ? `. ${int(late(r.id))} overdue` : ''}` : 'None waiting here',
+      label: `${r.label}, ${LINE_NAME[r.line]}`, value: r.count,
+      note: r.count ? `Typically ${daysText(r.medianDays)} in this stage, the oldest ${daysText(r.oldestDays)}${late(r) ? `. ${int(late(r))} overdue` : ''}` : 'None waiting here',
     }))),
     h('p', { class: 't-wait-sub' }, 'Open enquiries by age, since they arrived'),
     stackBar(ageBands(leads).map((b) => ({ label: b.label, value: b.count })), { label: 'Open enquiries by age' }));
@@ -154,7 +152,8 @@ function renderFacts(a, leads, days) {
   for (const l of inPeriod(leads, days)) { const m = scoreOf(l).details.market; if (m) markets[m.name] = (markets[m.name] || 0) + 1; }
   const mk = topOf(markets), lang = a.languages?.[0];
   out.push(fact('Leading market', mk ? mk[0] : lang ? languageName(lang.name) : NO_DATA, mk ? `${mk[1]} ${mk[1] === 1 ? 'enquiry' : 'enquiries'} by phone code or email domain` : lang ? 'Most common browser language' : 'No enquiries or language data yet'));
-  const prod = a.products?.[0];
+  // a product nobody opened is not a most viewed one, however often the form named it
+  const prod = (a.products || []).filter((p) => p.clicks > 0).sort((x, y) => y.clicks - x.clicks)[0];
   out.push(fact('Most viewed product', prod ? prod.name : NO_DATA, prod ? `Opened ${int(prod.clicks)} times, ${int(prod.inquiries)} ${prod.inquiries === 1 ? 'enquiry' : 'enquiries'}` : 'No product details opened yet'));
   const page = a.pages?.filter((p) => p.leaves >= 3).sort((x, y) => (y.engagedRate ?? 0) - (x.engagedRate ?? 0))[0];
   out.push(fact('Most engaging page', page ? pageName(page.path) : NO_DATA, page ? `${pct(page.engagedRate, 0)} engaged, ${duration(page.avgSeconds)} average` : 'Needs a few more visits'));
@@ -195,14 +194,17 @@ function renderAttention(a, leads, prods, days, bags, certs) {
   const fresh = leads.filter((l) => l.status === 'new' && ageHours(l) <= 4);
   if (fresh.length) add('medium', `${fresh.length} new ${fresh.length === 1 ? 'enquiry' : 'enquiries'} in the last 4 hours`, 'The teams are notified by email. Check someone takes each one.', '#inbox?filter=unassigned', 'See them');
   const due = followupsOf(leads).filter((d) => d.kind !== 'accept');
-  if (due.length) {
+  const held = due.filter((d) => d.lead.assignee), unheld = due.length - held.length;
+  const overdue = (n) => `${int(n)} ${n === 1 ? 'follow-up is' : 'follow-ups are'} overdue`;
+  if (held.length) {
     // who holds the most overdue ones, so the manager knows whom to ask
     const by = {};
-    for (const d of due) if (d.lead.assignee) by[d.lead.assignee.name] = (by[d.lead.assignee.name] || 0) + 1;
+    for (const d of held) by[d.lead.assignee.name] = (by[d.lead.assignee.name] || 0) + 1;
     const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n, c]) => `${n} (${c})`);
-    // untaken enquiries are the alert above; these are the ones someone holds
-    add('medium', `${due.length} ${due.length === 1 ? 'follow-up is' : 'follow-ups are'} overdue on enquiries someone has taken`, `Buyers waiting on a first contact, a quote to chase or a conversation gone quiet.${top.length ? ` Most are with ${top.join(', ')}.` : ''}`, '#followups', 'See follow-ups');
+    add('medium', `${overdue(held.length)} on enquiries someone has taken`, `Buyers waiting on a first contact, a quote to chase or a conversation gone quiet. Most are with ${top.join(', ')}.`, '#followups', 'See follow-ups');
   }
+  // the same follow-ups on enquiries that nobody holds: there is no one to ask, they need handing out
+  if (unheld) add('medium', `${overdue(unheld)} on enquiries not handed out`, 'Buyers waiting on a first contact, a quote to chase or a conversation gone quiet, with nobody holding the enquiry. Hand each one to someone.', '#inbox?filter=unassigned', 'Hand out');
   const undelivered = inPeriod(leads, days).filter((l) => l.emailed === false);
   if (undelivered.length) add('high', `${undelivered.length} ${undelivered.length === 1 ? 'enquiry' : 'enquiries'} did not reach anyone by email`, 'They are safe here. Ask the site administrator to check Email delivery so the next ones arrive.', '#inbox?filter=all', 'See them');
   const fails = a.events?.form_fail || 0;

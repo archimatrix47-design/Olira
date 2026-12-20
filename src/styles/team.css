@@ -317,6 +317,7 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { .t-card, .t-team-chip, .t-team-link { transition: none; } .t-card:active { transform: none; } }
 
 /* team performance: the quote value sits under the count */
+.t-people thead th:not(:first-child) { padding-left: 12px; } /* ten columns: the heads never touch */
 .t-people td small { display: block; font-size: .75rem; color: var(--ink-2); white-space: nowrap; }
 .t-person { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 

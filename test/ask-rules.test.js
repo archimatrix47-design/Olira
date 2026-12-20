@@ -23,8 +23,8 @@ const LOG = {
   enquiries: {
     received: 8, previous: 4, byLine: { agriculture: 2, packaging: 6 }, previousByLine: { agriculture: 1, packaging: 3 },
     stageOfThisPeriodsEnquiries: { New: 5, Quoted: 3 }, openNowAllTime: { Quoted: 3 },
-    firstResponseHoursMedian: 2.5, previousFirstResponseHoursMedian: 5, firstResponse: { 'Under 1 hour': 2, 'Not answered yet': 3 },
-    won: 1, lost: 2, winRate: 1 / 3, quotes: { sent: 3, valueByCurrency: { USD: 12000 } },
+    contactedWithin24Hours: { count: 2, of: 5, share: 0.4, notContactedYet: 3 }, previousContactedWithin24Hours: { count: 2, of: 4, share: 0.5 }, takenAfterHoursMedian: 2.5, firstContact: { 'Under 1 hour': 2, 'Not contacted yet': 3 },
+    won: 1, lost: 2, winRate: 1 / 3, wonValueByCurrency: { USD: 9000 }, quotes: { sent: 3, valueByCurrency: { USD: 12000 } },
     leadScore: { average: 55, bands: { strong: 2, fair: 4, thin: 2 }, mostOftenMissing: [{ name: 'quantity', share: 0.5 }] },
     markets: [{ name: 'KE', count: 4, share: 0.5 }, { name: 'unknown', count: 4, share: 0.5 }],
     products: [{ name: 'Pizza boxes', count: 5 }],
@@ -85,8 +85,8 @@ test('the period and the business line are read from the words', () => {
 test('answers carry the right numbers and say where to check them', () => {
   assert.match(text(ask('How many visitors did we have?')), /120 visitors \(up 20% on the previous period\)/);
   assert.match(text(ask('How many packaging enquiries?')), /^6 packaging enquiries in the last 30 days/);
-  assert.match(text(ask('How quickly are enquiries answered?')), /within 2\.5 h.*down/);
-  assert.match(text(ask('How much did we win?')), /1 enquiry won and 2 lost, a win rate of 33%/);
+  assert.match(text(ask('How quickly are enquiries answered?')), /^2 of 5 buyers who wrote in the last 30 days \(40%\) were contacted within 24 hours; down 10 pts on the previous period\. 3 enquiries from the period have no reply, call or message logged yet.*taken within 2\.5 h of arriving/);
+  assert.match(text(ask('How much did we win?')), /1 enquiry won and 2 lost, a win rate of 33%, counted on the day they were closed\. Value won: USD 9,000\. 3 enquiries quoted, worth USD 12,000\./);
   assert.match(text(ask('Which products do visitors look at but rarely ask about?')), /Medical packets \(opened 24 times, 0 enquiries\)/);
   assert.match(text(ask('Is the website fast enough on phones?')), /On phones.*3\.2 s for three in four views \(needs improvement/);
   assert.match(text(ask('Who has the most overdue enquiries?')), /Dawit Bekele has the most overdue: 2 of 2 open enquiries/);

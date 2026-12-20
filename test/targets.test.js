@@ -55,7 +55,7 @@ test('the manager sets the targets; each team reads its own line; nobody else', 
   assert.deepEqual(Object.keys(m.targets).sort(), ['agri', 'pack']);
 });
 
-test('progress counts this month: enquiries, quotes sent, value won in the currency', () => {
+test('progress counts this month: enquiries, enquiries quoted, value won in the currency', () => {
   const now = new Date(2026, 9, 16, 12).getTime(); // 16 October, about half way
   const oct = (d) => new Date(2026, 9, d, 10).toISOString(), sep = new Date(2026, 8, 28, 10).toISOString();
   const leads = [
@@ -67,13 +67,13 @@ test('progress counts this month: enquiries, quotes sent, value won in the curre
   ];
   const p = progress(leads, { enquiries: 6, quotes: 4, wonValue: 100000, currency: 'USD' }, 'agri', now);
   assert.equal(p.enquiries.done, 2, 'two agriculture enquiries arrived this month by now');
-  assert.equal(p.quotes.done, 3, 'three quotes sent this month (September\'s does not count)');
+  assert.equal(p.quotes.done, 2, 'two enquiries quoted this month: the second one\'s corrected version is not another quote, and September\'s does not count');
   assert.equal(p.wonValue.done, 92500);
   assert.equal(p.wonValue.won, 2);
   assert.equal(p.wonValue.otherCurrency, 1, 'a win in euros is counted apart, not added at the wrong rate');
   const half = monthOf(now).elapsed;
   assert.ok(half > 0.45 && half < 0.55);
   assert.equal(p.enquiries.onPace, false, '2 of 6 by mid month is behind');
-  assert.equal(p.quotes.onPace, true, '3 of 4 by mid month is on pace');
+  assert.equal(p.quotes.onPace, true, '2 of 4 by mid month is on pace');
   assert.equal(progress(leads, {}, 'agri', now).enquiries.target, null, 'no target set');
 });

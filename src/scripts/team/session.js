@@ -1,7 +1,7 @@
 // Who is signed in to the workspace, and the enquiries loaded for them: a
 // team member's line, or both lines for a manager.
 import { api } from '../admin/api.js';
-import { STAGES } from '../../../lib/lead-rules.js';
+import { STAGES, firstContactAt } from '../../../lib/lead-rules.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
 export const session = { user: null, members: [], line: 'agri', oversees: false };
@@ -40,15 +40,16 @@ export const stageName = (id) => STAGES.find((s) => s.id === id)?.label || id;
 /** Active people who can hold an enquiry of this line. */
 export const teamOf = (line) => session.members.filter((m) => m.role === line);
 
-const CONTACT_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote']);
+const WORK_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote', 'accepted']);
 /** When the enquiry was last actually worked on: a reply, call, quote or stage change. */
 export function lastTouch(l) {
   const times = [Date.parse(l.createdAt)];
-  for (const a of l.activity || []) if (CONTACT_TYPES.has(a.type) || a.type === 'accepted') times.push(Date.parse(a.at));
+  for (const a of l.activity || []) if (WORK_TYPES.has(a.type)) times.push(Date.parse(a.at));
   for (const x of l.history || []) times.push(Date.parse(x.at));
   return Math.max(...times.filter(Number.isFinite));
 }
-export const hasContact = (l) => (l.activity || []).some((a) => CONTACT_TYPES.has(a.type));
+/** The buyer has heard from us (lib/lead-rules.js): accepting or saving a quote is not contact. */
+export const hasContact = (l) => firstContactAt(l) !== null;
 const H = 3600000;
 
 /** Follow-up rules: what is waiting on the team, most urgent first. */

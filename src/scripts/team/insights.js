@@ -4,10 +4,10 @@
 // keeps each team to its own line) and the team's enquiries.
 import { $, h, api, toast } from '../admin/api.js';
 import * as store from '../admin/store.js';
-import { kpiCard } from '../admin/widgets.js';
+import { kpiCard, contactCard } from '../admin/widgets.js';
 import { trendChart, tableFor, sparkline, barList, deltaChip, empty } from '../admin/charts.js';
-import { int, decimal, delta, hours, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
-import { inPeriod, firstResponseHours, median } from '../../../lib/lead-rules.js';
+import { int, decimal, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
+import { inPeriod, closedIn, quotedIn, firstQuote, personFigure } from '../../../lib/lead-rules.js';
 import { leads, session } from './session.js';
 import { renderTargets } from './targets.js';
 
@@ -39,23 +39,15 @@ async function load() {
   finally { view().removeAttribute('aria-busy'); }
 }
 
-// when an enquiry was won or lost: the last time it entered that stage
-const closedAt = (l) => Date.parse((l.history || []).filter((x) => x.status === l.status).at(-1)?.at || l.createdAt);
-const closedIn = (list, status, days, offset = 0) => {
-  const end = Date.now() - offset * 86400000, start = end - days * 86400000;
-  return list.filter((l) => l.status === status && closedAt(l) > start && closedAt(l) <= end);
-};
-
 function renderKpis(a, cur, prev) {
   const days = store.getDays();
   const rate = a.views ? (cur.length / a.views) * 100 : null, prevRate = a.prevViews ? (prev.length / a.prevViews) * 100 : null;
-  const resp = median(cur.map(firstResponseHours)), prevResp = median(prev.map(firstResponseHours));
   const won = closedIn(leadsCache, 'won', days), prevWon = closedIn(leadsCache, 'won', days, days);
   $('#insKpis').replaceChildren(
     kpiCard({ label: 'Views of your pages', value: int(a.views), delta: delta(a.views, a.prevViews), spark: a.series.map((d) => d.views), context: `${int(a.pages.length)} pages viewed` }),
     kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), context: 'Received in this period' }),
     kpiCard({ label: 'Enquiries per 100 views', value: per100(rate, 'Views'), delta: believable(rate) && believable(prevRate) ? delta(rate, prevRate, { points: true }) : null, context: rate > 100 ? 'More enquiries than counted views: some visits were not tracked, so the rate cannot be read' : 'How well your pages turn into enquiries' }),
-    kpiCard({ label: 'First response (median)', value: resp == null ? NO_DATA : hours(resp), delta: resp == null || prevResp == null ? null : delta(resp, prevResp, { higherIsBetter: false, unit: hours }), context: 'From arrival to the first step' }),
+    contactCard(cur, prev),
     kpiCard({ label: 'Won', value: int(won.length), delta: delta(won.length, prevWon.length), context: valueOf(won) || 'No quote value recorded' }),
   );
 }
@@ -77,14 +69,14 @@ function renderTrend(a) {
 function renderMine(all, days) {
   const me = session.user?.id;
   const mine = all.filter((l) => l.assignee?.id === me);
-  const quotes = all.flatMap((l) => (l.activity || []).filter((x) => x.type === 'quote' && x.by?.id === me && Date.parse(x.at) > Date.now() - days * 86400000));
+  const quoted = quotedIn(all, days).filter((l) => firstQuote(l).by?.id === me); // each enquiry once, whatever its versions
   const won = closedIn(mine, 'won', days), lost = closedIn(mine, 'lost', days);
-  const resp = median(inPeriod(mine, days).map(firstResponseHours));
+  const contact = personFigure(inPeriod(mine, days), me);
   const fact = (dt, dd, sub) => h('div', {}, h('dt', {}, dt), h('dd', {}, dd, sub ? h('small', {}, sub) : null));
   $('#insMine').replaceChildren(
     fact('Enquiries you hold', int(mine.filter((l) => ['new', 'read', 'contacted', 'quoted'].includes(l.status)).length), 'Open now'),
-    fact('Your first response', resp == null ? NO_DATA : hours(resp), 'Median, enquiries you accepted in this period'),
-    fact('Quotes you sent', int(quotes.length), 'In this period'),
+    fact('Your buyers contacted within 24 hours', contact.share == null ? NO_DATA : pct(contact.share * 100, 0), contact.of ? `${int(contact.inTime)} of ${int(contact.of)}, from when you got each one` : 'No enquiry of yours in this period is a day old yet'),
+    fact('Quotes you sent', int(quoted.length), 'Enquiries you quoted in this period'),
     fact('Won and lost', `${int(won.length)} won, ${int(lost.length)} lost`, won.length + lost.length ? `${pct((won.length / (won.length + lost.length)) * 100, 0)} won${valueOf(won) ? `, ${valueOf(won)}` : ''}` : 'Nothing closed in this period'),
   );
 }

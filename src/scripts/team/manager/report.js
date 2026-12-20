@@ -4,9 +4,9 @@
 import { $, $$, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { columns, barList, tableFor, empty } from '../../admin/charts.js';
-import { kpiCard, bucketsFor } from '../../admin/widgets.js';
+import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
 import { int, pct, hours, delta, NO_DATA } from '../../../../lib/format.js';
-import { STAGES, lineOfLead, scoreOf, firstResponseHours, median, RESPONSE_BUCKETS, inPeriod, ageHours } from '../../../../lib/lead-rules.js';
+import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
 
 let everything = [];
@@ -43,17 +43,17 @@ function render() {
   const all = ln === 'all' ? everything : everything.filter((l) => lineOfLead(l) === ln);
   const both = ln === 'all';
   const cur = inPeriod(all, days), prev = inPeriod(all, days, days);
-  const won = cur.filter((l) => l.status === 'won').length, lost = cur.filter((l) => l.status === 'lost').length;
+  // by the day they were closed, whenever they arrived: a deal takes weeks
+  const won = closedIn(all, 'won', days).length, lost = closedIn(all, 'lost', days).length;
   const winRate = won + lost ? (won / (won + lost)) * 100 : null;
   const avg = (list) => (list.length ? list.reduce((n, l) => n + scoreOf(l).score, 0) / list.length : null);
   const avgScore = avg(cur), prevAvg = avg(prev);
-  const resp = median(cur.map(firstResponseHours)), prevResp = median(prev.map(firstResponseHours));
   const open = all.filter((l) => OPEN.includes(l.status)).length;
 
   $('#enKpis').replaceChildren(
     kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), context: both ? `Agriculture ${cur.filter((l) => lineOfLead(l) === 'agri').length}, packaging ${cur.filter((l) => lineOfLead(l) === 'pack').length}` : 'Against the period before' }),
     kpiCard({ label: 'Open pipeline', value: int(open), context: `${all.filter((l) => l.status === 'new').length} new, ${all.filter((l) => l.status === 'quoted').length} quoted, across all time` }),
-    kpiCard({ label: 'First response (median)', value: resp == null ? NO_DATA : hours(resp), delta: resp == null || prevResp == null ? null : delta(resp, prevResp, { higherIsBetter: false, unit: hours }), context: 'Arrival to first move out of New' }),
+    contactCard(cur, prev),
     kpiCard({ label: 'Win rate', value: winRate == null ? NO_DATA : pct(winRate, 0), context: won + lost ? `${won} won, ${lost} lost this period` : 'Mark enquiries Won or Lost to measure it' }),
     kpiCard({ label: 'Average lead score', value: avgScore == null ? NO_DATA : String(Math.round(avgScore)), delta: avgScore == null || prevAvg == null ? null : delta(avgScore, prevAvg), context: 'Out of 100, from the details buyers give' }),
   );
@@ -70,26 +70,23 @@ function render() {
     : empty('No enquiries in this period.'));
 
   // pipeline
-  const max = Math.max(1, ...STAGES.map((s) => cur.filter((l) => l.status === s.id).length));
+  const inStage = { ...Object.fromEntries(STAGES.map((s) => [s.id, cur.filter((l) => l.status === s.id).length])), won, lost };
+  const max = Math.max(1, ...Object.values(inStage));
   $('#enPipeline').replaceChildren(
     h('div', { class: 'v-bigstat' }, h('strong', {}, winRate == null ? NO_DATA : pct(winRate, 0)), h('span', {}, 'of closed enquiries were won')),
-    cur.length ? h('ol', { class: 'v-pipe', 'aria-label': 'Enquiries by stage' }, STAGES.map((s) => {
-      const n = cur.filter((l) => l.status === s.id).length;
+    cur.length || won || lost ? h('ol', { class: 'v-pipe', 'aria-label': 'Enquiries by stage' }, STAGES.map((s) => {
+      const n = inStage[s.id];
       const b = h('b'); b.style.width = `${(n / max) * 100}%`;
       return h('li', { class: s.id === 'won' ? 'is-won' : s.open ? '' : 'is-closed' }, h('span', {}, s.label), h('i', { 'aria-hidden': 'true' }, b), h('span', {}, int(n)));
     })) : empty('No enquiries in this period.'));
 
   // response speed
-  const answered = cur.map(firstResponseHours).filter((x) => x != null);
-  const waiting = cur.filter((l) => l.status === 'new');
-  const speedItems = [
-    ...RESPONSE_BUCKETS.map((b) => ({ label: b.label, value: answered.filter(b.test).length })),
-    { label: 'Still waiting in New', value: waiting.length, note: waiting.length ? `Oldest has waited ${hours(Math.max(...waiting.map(ageHours)))}` : null },
-  ];
+  const waiting = cur.filter((l) => OPEN.includes(l.status) && firstContactAt(l) === null);
+  const speedItems = contactSpeed(cur).map((r) => (r.label === 'Not contacted yet' && r.value && waiting.length ? { ...r, note: `The oldest still open has waited ${hours(Math.max(...waiting.map(ageHours)))}` } : r));
   $('#enSpeed').replaceChildren(
     cur.length ? barList(speedItems, { max: Math.max(1, ...speedItems.map((i) => i.value)) }) : empty('No enquiries in this period.'),
     h('p', { class: 'v-note' }, 'Studies of inbound sales leads find that a reply within the first hour makes a lead several times more likely to turn into business than a reply the next day.'),
-    cur.length ? tableFor('Response speed', ['Time to first response', 'Enquiries'], speedItems.map((i) => [i.label, int(i.value)])) : h('span'));
+    cur.length ? tableFor('Response speed', ['Time to the first contact', 'Enquiries'], speedItems.map((i) => [i.label, int(i.value)])) : h('span'));
 
   // lead quality
   const bands = { strong: 0, fair: 0, thin: 0 };

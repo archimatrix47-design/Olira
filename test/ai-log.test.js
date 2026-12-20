@@ -54,7 +54,7 @@ test('no personal data reaches the log, however much the records hold', () => {
 
 test('the figures are what the staff screens count', () => {
   const log = make();
-  assert.equal(log.schema, 'olira-site-log/1');
+  assert.equal(log.schema, 'olira-site-log/2');
   assert.deepEqual(log.period, { days: 30, from: '2026-10-09', to: '2026-11-07' });
   assert.deepEqual(log.traffic.totals, { views: 40, visitors: 12, enquiries: 3, enquiriesPer100Visitors: 25, viewsPerVisitor: 3.33, engagedShare: 0.6, averageSecondsOnPage: 42 });
   assert.deepEqual(log.traffic.pages.map((p) => [p.path, p.views]), [['/', 20], ['/packaging/', 10], ['(other pages)', 6], ['/packaging/pizza-boxes/', 4]], 'made-up addresses are summed, never named');
@@ -68,8 +68,10 @@ test('the figures are what the staff screens count', () => {
   assert.equal(e.received, 3); assert.equal(e.previous, 1, 'the enquiry from 45 days ago is in the period before');
   assert.deepEqual(e.byLine, { agriculture: 2, packaging: 1 });
   assert.equal(e.won, 1); assert.equal(e.winRate, 1);
+  assert.deepEqual(e.wonValueByCurrency, {}, 'no quote was saved on it');
   assert.deepEqual(e.quotes, { sent: 1, valueByCurrency: { USD: 12000 } });
-  assert.equal(e.firstResponseHoursMedian, 13, 'median of 2 h and 24 h, the same rule as the Report');
+  assert.equal(e.takenAfterHoursMedian, 2, 'one was accepted, after 2 hours; marking one Won straight from New is not accepting it');
+  assert.deepEqual(e.contactedWithin24Hours, { count: 0, of: 3, share: 0, notContactedYet: 3 }, 'nobody logged a reply or a call: the same rule as the Report');
   assert.deepEqual(e.products.map((p) => p.name).sort(), ['(not a catalogue product)', 'Cleaned Natural Sesame', 'Pizza boxes'], 'free text is never named');
   assert.ok(e.markets.every((m) => m.name === 'other' || m.name === 'unknown' || m.count >= MIN_GROUP), 'a market of one or two buyers is merged');
   assert.equal(e.withStudioDesign, 1); assert.equal(e.withPackingList, 1); assert.equal(e.withFiles, 1);
@@ -116,7 +118,7 @@ test('real visitors\' speed: kept as counts, read as Google reads it', () => {
 
 test('a day\'s history line holds the main figures only', () => {
   const line = snapshotOf(make());
-  assert.deepEqual(Object.keys(line).sort(), ['actions', 'byLine', 'catalogueCompleteness', 'date', 'engagedShare', 'enquiries', 'firstResponseHoursMedian', 'openPipeline', 'speedP75', 'views', 'visitors']);
+  assert.deepEqual(Object.keys(line).sort(), ['actions', 'byLine', 'catalogueCompleteness', 'date', 'engagedShare', 'enquiries', 'openPipeline', 'speedP75', 'takenAfterHoursMedian', 'views', 'visitors']);
   assert.equal(line.date, '2026-11-07');
   assert.equal(line.openPipeline, 3, 'quoted, plus two new (the one from the period before still counts today)');
   for (const s of PERSONAL) assert.ok(!JSON.stringify(line).includes(s));

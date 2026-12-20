@@ -13,6 +13,7 @@
     "test/targets.test.js"
   ],
   "uses": [
+    "enquiry-work",
     "staff-accounts",
     "staff-ui",
     "storage"

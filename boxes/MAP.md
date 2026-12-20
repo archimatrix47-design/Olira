@@ -183,7 +183,7 @@ flowchart LR
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | packaging-catalogue, product-pages, site-shell, staff-ui | 0 | 2 |
-| **targets** | The month's targets per line, and progress against them. | staff-accounts, staff-ui, storage | 2 | 3 |
+| **targets** | The month's targets per line, and progress against them. | enquiry-work, staff-accounts, staff-ui, storage | 2 | 3 |
 
 ## How the site is doing
 

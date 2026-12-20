@@ -1,9 +1,8 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
-import { detailsOf } from '../../../lib/lead-rules.js';
+import { detailsOf, lineOfLead } from '../../../lib/lead-rules.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
-const lineOf = (l) => (l?.line === 'pack' ? 'pack' : 'agri');
 
 const LEGAL = /\b(l\.?l\.?c|ltd|limited|plc|inc|incorporated|corp|corporation|co|company|gmbh|b\.?v|n\.?v|s\.?a|sarl|s\.?r\.?l|s\.?p\.?a|fze|fzco|fz-llc|pte|pvt|private|ag|oy|ab|jsc|ojsc|llp|est|establishment)\b\.?/g;
 /** A company name reduced to what identifies it: "Gulf Trading L.L.C." -> "gulf trading". */
@@ -38,6 +37,19 @@ const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity |
 const sumBy = (list) => { const s = {}; for (const q of list) if (q && Number(q.total)) s[q.currency] = (s[q.currency] || 0) + Number(q.total); return s; };
 export const money = (sums) => Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
 
+// what a line is quoted in: a birr figure is never ranked against a dollar one
+const CURRENCIES = { agri: ['USD', 'EUR'], pack: ['ETB'] };
+const quotedIn = (b, list) => list.reduce((n, c) => n + (b.quoted[c] || 0), 0);
+/**
+ * "Highest value": by the total quoted in the line's own currencies (dollars and euros for
+ * agriculture, birr for packaging); buyers quoted only in another currency come after, then the
+ * ones without a quote. With both lines in view, dollars and euros come first, then birr.
+ */
+export function byValue(line) {
+  const own = CURRENCIES[line === 'pack' ? 'pack' : 'agri'], other = CURRENCIES[line === 'pack' ? 'agri' : 'pack'];
+  return (a, b) => quotedIn(b, own) - quotedIn(a, own) || quotedIn(b, other) - quotedIn(a, other) || b.last - a.last;
+}
+
 /** What the list and the detail show about one buyer. */
 export function summarise({ key, leads: ls }) {
   const people = [];
@@ -51,7 +63,7 @@ export function summarise({ key, leads: ls }) {
     key, leads: ls, people, company,
     name: company || people[0]?.name || people[0]?.email || 'Unknown buyer',
     market,
-    lines: [...new Set(ls.map(lineOf))],
+    lines: [...new Set(ls.map(lineOfLead))],
     first: ls.at(-1)?.createdAt, last: Math.max(...ls.map(lastTouch)),
     open: ls.filter((l) => OPEN.includes(l.status)).length,
     won: ls.filter((l) => l.status === 'won').length,

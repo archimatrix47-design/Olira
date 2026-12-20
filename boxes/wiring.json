@@ -1266,7 +1266,8 @@
    ],
    "tests": [
     "test/workspace.test.js",
-    "test/buyers.test.js"
+    "test/buyers.test.js",
+    "test/figures.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1296,6 +1297,7 @@
     "mockup-studio",
     "staff-accounts",
     "staff-ui",
+    "targets",
     "team-workspace"
    ],
    "plugOrder": 19,
@@ -3020,7 +3022,9 @@
     "src/styles/team.css",
     "src/styles/staff-theme.css"
    ],
-   "tests": [],
+   "tests": [
+    "test/fake-page.js"
+   ],
    "data": [],
    "reads": [],
    "uses": [
@@ -3068,7 +3072,9 @@
    "offers": [],
    "routes": [],
    "guards": 0,
-   "imports": [],
+   "imports": [
+    "enquiry-work"
+   ],
    "calls": {
     "admin-sign-in": [
      "/api/admin/login"
@@ -3376,6 +3382,7 @@
    ],
    "reads": [],
    "uses": [
+    "enquiry-work",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -3421,6 +3428,7 @@
    ],
    "guards": 0,
    "imports": [
+    "enquiry-work",
     "staff-accounts",
     "staff-ui"
    ],

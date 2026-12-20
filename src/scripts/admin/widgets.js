@@ -1,7 +1,8 @@
 // Small shared pieces for the insight views.
 import { h } from './api.js';
 import { sparkline, deltaChip } from './charts.js';
-import { NO_DATA, longDate } from '../../../lib/format.js';
+import { NO_DATA, longDate, pct, delta } from '../../../lib/format.js';
+import { contactFigure, contactNote } from '../../../lib/lead-rules.js';
 
 /** KPI card: label, value, delta and sparkline, context (dataviz.md §5). */
 export function kpiCard({ label, value, delta, spark, context, sparkLabel }) {
@@ -11,6 +12,18 @@ export function kpiCard({ label, value, delta, spark, context, sparkLabel }) {
     h('div', { class: `k-value${noData ? ' is-nodata' : ''}` }, value),
     h('div', { class: 'k-row' }, delta ? deltaChip(delta) : h('span'), spark ? sparkline(spark, { label: sparkLabel || `${label} per day` }) : null),
     context ? h('small', {}, context) : null);
+}
+
+/**
+ * "Buyers contacted within 24 hours", the same card on every screen: the share of the enquiries
+ * a day old or more, how many are not contacted yet, and how fast they were accepted.
+ */
+export function contactCard(cur, prev) {
+  const f = contactFigure(cur), before = contactFigure(prev);
+  return kpiCard({
+    label: 'Buyers contacted within 24 hours', value: f.share == null ? NO_DATA : pct(f.share * 100, 0),
+    delta: f.share == null || before.share == null ? null : delta(f.share * 100, before.share * 100, { points: true }), context: contactNote(f),
+  });
 }
 
 /** "Showing … Updated … Sources recorded since …" line under a view heading. */

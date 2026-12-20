@@ -4,7 +4,7 @@
 // be changed on the card, with the same confirm step as the enquiry screen. The
 // board scrolls sideways on narrow screens, with a fade on the side that has more.
 import { $, $$, h, api, toast, formatDate, timeAgo } from '../../admin/api.js';
-import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves } from '../../../../lib/lead-rules.js';
+import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn } from '../../../../lib/lead-rules.js';
 import { int } from '../../../../lib/format.js';
 import { confirmSelect } from '../../admin/stage-control.js';
 import { leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
@@ -18,7 +18,6 @@ const COLUMNS = [
   { id: 'lost', label: 'Lost', note: 'Last 30 days', closed: true },
 ];
 const SHOWN = 12; // the most urgent per column; the rest are a click away in Enquiries
-const MONTH = 30 * 86400000;
 let bound = false;
 let all = [];
 
@@ -60,7 +59,6 @@ export function money(list) {
   const parts = Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`);
   return parts.length ? parts.join(' and ') : '';
 }
-const closedAt = (l) => Date.parse((l.history || []).filter((x) => x.status === l.status).at(-1)?.at || l.createdAt);
 const age = (l) => {
   const d = (Date.now() - Date.parse(l.createdAt)) / 86400000;
   return d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${Math.round(d)} d`;
@@ -73,7 +71,7 @@ function render() {
   const now = Date.now();
   const cols = COLUMNS.map((c) => ({
     ...c,
-    items: list.filter((l) => l.status === c.id && (!c.closed || now - closedAt(l) < MONTH))
+    items: (c.closed ? closedIn(list, c.id, 30, 0, now) : list.filter((l) => l.status === c.id))
       // overdue first, then the oldest: what has waited longest is most at risk
       .sort((a, b) => (overdue.has(b.id) - overdue.has(a.id)) || Date.parse(a.createdAt) - Date.parse(b.createdAt)),
   }));

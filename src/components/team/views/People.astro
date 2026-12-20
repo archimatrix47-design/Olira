@@ -7,7 +7,7 @@ const { PERIODS } = Astro.props;
   <div class="a-head">
     <div>
       <h1 id="h-people">Team performance</h1>
-      <p>How each person is doing with the enquiries they hold: how fast they answer, what they quote and what they win. Enquiries count in the period they arrived.</p>
+      <p>How each person is doing with the enquiries they hold: how fast they contact the buyers, what they quote and what they win. Enquiries count in the period they arrived, wins and losses on the day they were closed.</p>
     </div>
     <label class="a-period"><span>Period</span>
       <select class="input" data-period>{PERIODS.map(([v, t]) => <option value={v} selected={v === 30}>{t}</option>)}</select>
