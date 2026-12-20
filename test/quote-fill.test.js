@@ -229,7 +229,9 @@ test('a quote says when it expires, by the day in Addis Ababa', async () => {
   assert.equal(expiryNote('2027-01-03', now), '', 'two weeks are no news');
   for (const v of [null, undefined, '', 'soon']) { assert.equal(expiryNote(v, now), ''); assert.equal(longDate(v), ''); }
   // on the Quotes screen: the date on every quote, the note only where it still matters
-  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  // days as they count in Addis Ababa, like the note (after 21:00 UTC it is already tomorrow there)
+  const { dayKey } = await import('../lib/format.js');
+  const day = (n) => dayKey(Date.now() + n * 86400000);
   const quote = (number, validUntil, at) => ({ number, validUntil, at: at || new Date().toISOString(), currency: 'ETB', total: 10, items: [], by: { name: 'Hana' } });
   const lead = (id, status, ...quotes) => ({ ...cafe, id, name: id, status, quotes, quote: quotes.at(-1) });
   const page = fakePage({ '/api/team/inquiries': { inquiries: [
