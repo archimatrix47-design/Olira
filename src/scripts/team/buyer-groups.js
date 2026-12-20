@@ -73,11 +73,14 @@ export function phoneLinks(l) {
   return p ? { ...p, tel: `tel:${p.call}`, chat: p.whatsapp ? withText(`https://wa.me/${p.whatsapp}`, helloText(l)) : '' } : null;
 }
 
+/** The products a buyer asked about, in words: "Pizza boxes and Burger boxes", or '' when none is named. */
+export function askedFor(l) {
+  const asked = productsAsked(l).filter((n) => !GENERIC_NAME.test(n)), names = asked.slice(0, 3);
+  return asked.length > 3 ? `${names.join(', ')} and more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] || '';
+}
 /** The first words of a WhatsApp chat with a buyer, so they know at once who writes and why. */
 export function helloText(l) {
-  const first = String(l?.name || '').trim().split(/\s+/)[0], pack = lineOfLead(l) === 'pack';
-  const asked = productsAsked(l).filter((n) => !GENERIC_NAME.test(n)), names = asked.slice(0, 3);
-  const about = asked.length > 3 ? `${names.join(', ')} and more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  const first = String(l?.name || '').trim().split(/\s+/)[0], pack = lineOfLead(l) === 'pack', about = askedFor(l);
   return `Hello${first ? ` ${first}` : ''}, this is ${pack ? 'Olira Packaging' : 'Olira Agro Industry'} about your request${about ? ` for ${about}` : ''}.`;
 }
 const GENERIC_NAME = /^(Agricultural products|Packaging|Not specified|Other|Several products)$/i;

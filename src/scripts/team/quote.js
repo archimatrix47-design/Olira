@@ -1,22 +1,21 @@
 // Quote builder: line items and terms for the enquiry's line, saved on the
 // enquiry (moves it to Quoted) and printed as a one-page quote, which the
-// browser can save as a PDF. No phone numbers are printed on the quote.
+// browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
+// with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast } from '../admin/api.js';
 import { session, lineOf } from './session.js';
+import { quoteLines, quoteSheet, catalogueNote, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-const money = (cur, n) => `${cur} ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// product names for the line's datalist; the public lists, so a manager can quote both lines
+// the line's products, for the names offered and the team's prices; the public lists, so a manager can quote both lines
 const catalogues = {};
-async function productNames(line) {
+async function products(line) {
   if (catalogues[line]) return catalogues[line];
   try {
-    catalogues[line] = line === 'pack'
-      ? (await api('/api/packaging-products')).map((p) => p.name)
-      : (await api('/api/products')).map((p) => p.name);
-  } catch (e) { catalogues[line] = []; }
+    catalogues[line] = await api(line === 'pack' ? '/api/packaging-products' : '/api/products');
+  } catch (e) { return []; } // asked again with the next enquiry
   return catalogues[line];
 }
 
@@ -26,11 +25,10 @@ function defaults(l) {
   if (prev) return JSON.parse(JSON.stringify(prev));
   // the enquiry's own fields first (agriculture form); older enquiries wrote them into the message
   const port = l.port || (String(l.message || '').match(/Destination port:\s*(.+)/i) || [])[1]?.trim() || '';
-  const qty = l.volumeMt ? String(l.volumeMt) : (String(l.message || '').match(/Quantity:\s*([\d.,]+)/i) || [])[1]?.replace(/,/g, '') || '';
   const incoterm = ['FOB Djibouti', 'CFR', 'CIF'].includes(l.incoterm) ? l.incoterm : 'FOB Djibouti';
   return {
     currency: pack ? 'ETB' : 'USD',
-    items: [{ item: l.product && !/^(Agricultural products|Packaging)$/i.test(l.product) ? l.product : '', detail: '', qty, unit: pack ? 'bags' : 'MT', price: '' }],
+    items: quoteLines(l, catalogues[lineOf(l)]),
     extra: '', extraLabel: pack ? 'Printing plates' : '',
     validUntil: inDays(pack ? 14 : 7),
     terms: pack ? { port, leadTime: '', payment: '' } : { incoterm, port, payment: '', shipment: l.window || '', packing: '' },
@@ -45,21 +43,28 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
   const summary = h('summary', {}, l.quote ? `Quote ${l.quote.number}, ${money(l.quote.currency, l.quote.total)}, saved ${new Date(l.quote.at).toLocaleDateString()}` : 'Build a quote');
   const listId = `names-${l.id}`;
   const datalist = h('datalist', { id: listId });
-  productNames(lineOf(l)).then((names) => datalist.replaceChildren(...names.map((n) => h('option', { value: n }))));
+  products(lineOf(l)).then((list) => {
+    datalist.replaceChildren(...list.map((p) => h('option', { value: p.name })));
+    // the catalogue came after the form: its prices and measurements go into what nobody has changed yet
+    if (!l.quote && !draft) quoteLines(l, list).forEach((it, i) => opened[i]?.__fill(it));
+  });
 
   const rows = h('div', { class: 't-lines' });
+  let opened = []; // the lines the form opened with, also when some were removed since
   const total = h('strong', { class: 't-quote-total' });
   const currency = h('select', { class: 'input', 'aria-label': 'Currency' }, ['USD', 'EUR', 'ETB'].map((c) => h('option', { value: c, selected: q.currency === c || null }, c)));
 
   let lineNo = 0;
   const addRow = (it = {}) => {
     const n = ++lineNo;
+    let from = it; // what the website filled in; a field still the same may be filled again
+    const note = h('span', { class: 't-price-note' });
     const cell = (name, label, attrs = {}) => {
       const id = `q-${name}-${l.id}-${n}`;
       const i = h('input', { class: 'input', id, name, ...attrs });
       i.value = it[name] ?? '';
       i.addEventListener('input', recalc);
-      return h('div', { class: `t-cell t-cell-${name}` }, h('label', { for: id }, label), i);
+      return h('div', { class: `t-cell t-cell-${name}` }, h('label', { for: id }, label), i, name === 'price' ? note : null);
     };
     const remove = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': 'Remove this line' }, 'Remove');
     const line = h('div', { class: 't-line', role: 'group', 'aria-label': 'Quote line' },
@@ -71,6 +76,21 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
       h('div', { class: 't-cell t-cell-total' }, h('span', {}, 'Line total'), h('output', { class: 't-line-total' })),
       h('div', { class: 't-cell t-cell-remove' }, remove));
     remove.addEventListener('click', () => { if (rows.children.length > 1) { line.remove(); recalc(); } });
+    const input = (name) => line.querySelector(`[name=${name}]`), same = (name) => input(name).value === String(from[name] ?? '');
+    // a catalogue price is in birr: in another currency it is only shown, never filled in
+    const price = () => (currency.value === 'ETB' ? piecePrice(from.per1000) : '');
+    line.__fill = (next) => {
+      for (const name of ['item', 'detail', 'qty', 'unit']) if (same(name)) input(name).value = next[name] ?? '';
+      const untouched = input('price').value === '' || same('price');
+      from = next; note.textContent = catalogueNote(from.per1000);
+      if (untouched) input('price').value = price();
+      recalc();
+    };
+    line.__currency = () => { if (from.per1000 && ['', String(piecePrice(from.per1000))].includes(input('price').value)) input('price').value = price(); };
+    // a product typed by hand: bags are counted in bags, the rest in pieces
+    if (pack) input('item').addEventListener('change', () => { if (['bags', 'pieces'].includes(input('unit').value)) input('unit').value = unitFor({ name: input('item').value }); });
+    note.textContent = catalogueNote(from.per1000);
+    line.__per1000 = () => from.per1000;
     rows.append(line);
     recalc();
   };
@@ -86,11 +106,13 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
   const extraLabel = h('input', { class: 'input', name: 'extraLabel', maxlength: '80', 'aria-label': 'Other charge', placeholder: pack ? 'Printing plates' : 'Other charges' });
   extraLabel.value = q.extraLabel || '';
 
+  // nothing typed is not 0
+  const number = (v) => (String(v).trim() === '' ? NaN : Number(String(v).replace(/[,\s]/g, '')));
   function read() {
     const items = [...rows.children].map((tr) => ({
       item: tr.querySelector('[name=item]').value.trim(), detail: tr.querySelector('[name=detail]').value.trim(),
-      qty: Number(String(tr.querySelector('[name=qty]').value).replace(/,/g, '')), unit: tr.querySelector('[name=unit]').value.trim(),
-      price: Number(String(tr.querySelector('[name=price]').value).replace(/,/g, '')),
+      qty: number(tr.querySelector('[name=qty]').value), unit: tr.querySelector('[name=unit]').value.trim(),
+      price: number(tr.querySelector('[name=price]').value),
     })).filter((it) => it.item);
     const val = (n) => wrap.querySelector(`[name=${n}]`)?.value.trim() || '';
     return {
@@ -110,8 +132,9 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
     sum += Number(String(extraAmount?.value || '').replace(/,/g, '')) || 0;
     total.textContent = `Total ${money(currency.value, sum)}`;
   }
-  currency.addEventListener('change', recalc);
+  currency.addEventListener('change', () => { for (const tr of rows.children) tr.__currency(); recalc(); });
   (q.items?.length ? q.items : [{}]).forEach(addRow);
+  opened = [...rows.children];
 
   const table = rows;
 
@@ -131,12 +154,12 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
   const form = h('form', { class: 't-quote-form', novalidate: true },
     h('div', { class: 't-quote-top' }, h('div', { class: 'a-field' }, h('label', {}, 'Currency', currency)), field('Valid until', 'validUntil', q.validUntil, { type: 'date', min: today() })),
     table,
-    h('div', { class: 'row', style: '--gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => addRow({ unit: pack ? 'bags' : 'MT' }) }, 'Add a line')),
+    h('div', { class: 'row', style: '--gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => (rows.children.length < MAX_QUOTE_LINES ? addRow({ unit: pack ? 'pieces' : 'MT' }) : toast(`A quote can hold up to ${MAX_QUOTE_LINES} lines.`, 'error')) }, 'Add a line')),
     h('div', { class: 't-extra' }, extraLabel, extraAmount),
     terms,
     field('Notes for the buyer', 'notes', q.notes, { tag: 'textarea', maxlength: '1500', rows: '3' }),
     h('div', { class: 't-quote-foot' }, total, h('div', { class: 'a-actions' }, save, print)),
-    l.quote ? h('p', { class: 'a-note' }, 'Saving again keeps the earlier version in the timeline and replaces the current quote.') : null);
+    l.quote ? h('p', { class: 'a-note' }, 'Saving a change makes a new version with its own number. The earlier version stays in the timeline.') : null);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -147,13 +170,14 @@ export function quoteBuilder(l, { onSaved, draft } = {}) {
     save.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
-      toast(`Quote ${r.inquiry.quote.number} saved. The enquiry is now Quoted.`);
+      toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. The enquiry is now Quoted.`);
       onSaved?.(r.inquiry);
     } catch (x) { toast(x.message, 'error'); }
     finally { save.disabled = false; }
   });
 
-  wrap.__draft = () => (wrap.open ? read() : null);
+  // what is in the form word for word, to put back when the enquiry is drawn again
+  wrap.__draft = () => (wrap.open ? { ...read(), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);
   if (draft) wrap.open = true;
   wrap.append(summary, datalist, form);
   return wrap;
@@ -172,38 +196,27 @@ async function companyDetails() {
 
 export async function printQuote(l, q) {
   if (!q) return toast('Save the quote first.', 'error');
-  const c = await companyDetails();
-  const pack = (q.line || lineOf(l)) === 'pack';
+  const s = quoteSheet(l, q, await companyDetails(), q.by?.id === session.user?.id ? session.user?.email : '');
   const sheet = $('#printSheet');
-  const date = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const t = q.terms || {};
-  const termRows = [
-    ['Incoterm', t.incoterm ? `${t.incoterm}${t.port && !/Djibouti|Addis/.test(t.incoterm) ? ` ${t.port}` : ''}` : null],
-    [pack ? 'Delivery to' : 'Destination', pack ? t.port : (t.incoterm ? null : t.port)],
-    ['Packing', t.packing], ['Shipment', t.shipment], ['Lead time', t.leadTime], ['Payment', t.payment],
-    ['Valid until', q.validUntil ? date(`${q.validUntil}T00:00:00`) : null],
-  ].filter(([, v]) => v);
-  sheet.replaceChildren(
+  // replaceChildren writes "null" for a part that is not there, so only the parts that are there go in
+  sheet.replaceChildren(...[
     h('header', { class: 'p-head' },
-      h('img', { src: c.logo, alt: '', width: '120' }),
-      h('div', {}, h('strong', {}, pack ? 'Olira Packaging' : 'Olira Agro Industry'), ...c.address.map((a) => h('span', {}, a)), c.email ? h('span', {}, c.email) : null)),
-    h('div', { class: 'p-title' }, h('h1', {}, 'Quotation'), h('dl', {},
-      h('div', {}, h('dt', {}, 'Number'), h('dd', {}, q.number)),
-      h('div', {}, h('dt', {}, 'Date'), h('dd', {}, date(q.at || Date.now()))))),
-    h('div', { class: 'p-to' }, h('span', {}, 'Prepared for'), h('strong', {}, l.name || ''), l.company ? h('span', {}, l.company) : null, l.email ? h('span', {}, l.email) : null),
+      h('img', { src: s.logo, alt: '', width: '120' }),
+      h('div', {}, h('strong', {}, s.business), ...s.from.map((x) => h('span', {}, x)))),
+    h('div', { class: 'p-title' }, h('h1', {}, 'Quotation'), h('dl', {}, s.facts.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))))),
+    s.to.length ? h('div', { class: 'p-to' }, h('span', {}, 'Prepared for'), h('strong', {}, s.to[0]), ...s.to.slice(1).map((x) => h('span', {}, x))) : null,
     h('table', { class: 'p-items' },
       h('thead', {}, h('tr', {}, ['Product', 'Quantity', 'Unit price', 'Amount'].map((x, i) => h('th', { class: i ? 'num' : '' }, x)))),
       h('tbody', {},
-        q.items.map((it) => h('tr', {},
-          h('td', {}, h('strong', {}, it.item), it.detail ? h('span', {}, it.detail) : null),
-          h('td', { class: 'num' }, `${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''}`),
-          h('td', { class: 'num' }, money(q.currency, it.price)),
-          h('td', { class: 'num' }, money(q.currency, it.qty * it.price)))),
-        q.extra ? h('tr', {}, h('td', {}, q.extraLabel || 'Other charges'), h('td'), h('td'), h('td', { class: 'num' }, money(q.currency, q.extra))) : null),
-      h('tfoot', {}, h('tr', {}, h('td', { colspan: '3' }, 'Total'), h('td', { class: 'num' }, money(q.currency, q.total))))),
-    termRows.length ? h('dl', { class: 'p-terms' }, termRows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))) : null,
-    q.notes ? h('p', { class: 'p-notes' }, q.notes) : null,
-    h('footer', { class: 'p-foot' }, `Prepared by ${q.by?.name || session.user?.name || 'Olira'}${session.user?.email && q.by?.id === session.user.id ? `, ${session.user.email}` : ''}.`));
+        s.rows.map((r) => h('tr', {},
+          h('td', {}, h('strong', {}, r.item), r.detail ? h('span', {}, r.detail) : null),
+          ...[r.qty, r.price, r.amount].map((x) => h('td', { class: 'num' }, x)))),
+        s.extra ? h('tr', {}, h('td', {}, s.extra.label), h('td'), h('td'), h('td', { class: 'num' }, s.extra.amount)) : null),
+      h('tfoot', {}, h('tr', {}, h('td', { colspan: '3' }, 'Total'), h('td', { class: 'num' }, s.total)))),
+    s.terms.length ? h('dl', { class: 'p-terms' }, s.terms.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))) : null,
+    s.notes ? h('p', { class: 'p-notes' }, s.notes) : null,
+    h('footer', { class: 'p-foot' }, s.foot),
+  ].filter(Boolean));
   const img = sheet.querySelector('img');
   await new Promise((r) => { if (img.complete) r(); else { img.onload = r; img.onerror = r; } });
   const title = document.title;

@@ -2,9 +2,9 @@
 // visitor sent together), as a table. Shared by the team inbox and the admin's
 // enquiries, so both show it the same way.
 import { h } from '../admin/api.js';
+import { coloursText as print } from '../../../lib/quote-rules.js';
 
 const num = (n) => Number(n).toLocaleString('en-US');
-const print = (c) => (c === 0 ? 'Plain' : Number.isInteger(c) ? `${c} colour${c === 1 ? '' : 's'}` : 'To discuss');
 
 export const bundleCount = (l) => (Array.isArray(l?.bundle) ? l.bundle.length : 0);
 

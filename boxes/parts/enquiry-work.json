@@ -9,6 +9,7 @@
     "lib/lead-rules.js",
     "lib/buyer-words.js",
     "lib/buyer-time.js",
+    "lib/quote-rules.js",
     "src/scripts/team/inbox.js",
     "src/scripts/team/lists.js",
     "src/scripts/team/compose.js",
@@ -28,7 +29,8 @@
     "test/buyers.test.js",
     "test/figures.test.js",
     "test/same-moment.test.js",
-    "test/buyer-reading.test.js"
+    "test/buyer-reading.test.js",
+    "test/quote-fill.test.js"
   ],
   "uses": [
     "agri-catalogue",
@@ -41,6 +43,7 @@
     "lead-store",
     "packaging-catalogue",
     "packing-list",
+    "product-pages",
     "site-basics",
     "staff-accounts",
     "staff-ui",

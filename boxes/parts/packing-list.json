@@ -13,6 +13,7 @@
   "checkedBy": "test/catalogue.test.js checks bundles on the server; browser journeys use the list.",
   "uses": [
     "contact",
+    "enquiry-work",
     "packaging-catalogue",
     "product-pages",
     "site-shell",

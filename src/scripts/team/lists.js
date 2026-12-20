@@ -1,8 +1,9 @@
 // Follow-ups (what is waiting on the team) and Quotes (every saved quote).
 import { $, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { hours } from '../../../lib/format.js';
-import { session, leads, followupsOf, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
+import { session, leads, OPEN, followupsOf, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
 import { printQuote } from './quote.js';
+import { expiryNote, money as cash, longDate } from '../../../lib/quote-rules.js';
 
 // the same 400ms rule as the inbox: a skeleton only when the wait is noticeable
 function whileLoading(box, rows) {
@@ -67,16 +68,19 @@ export async function showQuotes() {
     for (const l of all) for (const q of l.quotes || (l.quote ? [l.quote] : [])) rows.push({ l, q, current: l.quote?.number === q.number && l.quote?.at === q.at });
     rows.sort((a, b) => Date.parse(b.q.at) - Date.parse(a.q.at));
     if (!rows.length) { box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'No quotes yet'), 'Build a quote on an enquiry in the Inbox. It appears here once saved.')); return; }
-    const money = (q) => `${q.currency} ${Number(q.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const money = (q) => cash(q.currency, q.total);
+    // how long it still holds is only news on the current quote of an open enquiry
+    const note = (l, q, current) => (current && OPEN.includes(l.status) ? expiryNote(q.validUntil) : '');
     box.replaceChildren(h('table', { class: 'a-table t-quotes' },
       h('caption', { class: 'sr-only' }, 'Quotes'),
-      h('thead', {}, h('tr', {}, ['Quote', 'Buyer', ...(session.oversees ? ['Line'] : []), 'Total', 'Saved', 'Enquiry stage', ''].map((t) => h('th', { scope: 'col', class: t === 'Total' ? 'num' : '' }, t)))),
+      h('thead', {}, h('tr', {}, ['Quote', 'Buyer', ...(session.oversees ? ['Line'] : []), 'Total', 'Saved', 'Valid until', 'Enquiry stage', ''].map((t) => h('th', { scope: 'col', class: t === 'Total' ? 'num' : '' }, t)))),
       h('tbody', {}, rows.map(({ l, q, current }) => h('tr', {},
-        h('th', { scope: 'row' }, q.number, current ? null : h('span', { class: 'flag info' }, 'Earlier version')),
+        h('th', { scope: 'row', class: 't-quote-no' }, q.number, current ? null : h('span', { class: 'flag info' }, 'Earlier version')),
         h('td', {}, h('span', { class: 't-cut', title: `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}` }, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`)),
         session.oversees ? h('td', {}, LINE_LABEL[lineOf(l)]) : null,
         h('td', { class: 'num' }, money(q)),
         h('td', {}, h('time', { datetime: q.at, title: formatDate(q.at) }, `${timeAgo(q.at)}${q.by ? `, ${q.by.name}` : ''}`)),
+        h('td', { class: 't-valid' }, longDate(q.validUntil) || 'No date', (() => { const n = note(l, q, current); return n ? h('span', { class: `a-tag${n === 'Expired' ? ' warn' : ''} t-expiry` }, n) : null; })()),
         h('td', {}, stageName(l.status)),
         h('td', { class: 't-quote-actions' }, leadLink(l), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': `Print quote ${q.number}`, onclick: () => printQuote(l, q) }, 'Print'))))),
     ));

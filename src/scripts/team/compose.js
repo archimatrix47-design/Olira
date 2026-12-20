@@ -3,39 +3,52 @@
 // files on the enquiry. If the website cannot send, the same email opens in the
 // member's own mail app and can be logged on the timeline.
 import { h, api, toast, confirmDialog } from '../admin/api.js';
-import { scoreOf } from '../../../lib/lead-rules.js';
+import { detailsOf, GENERIC } from '../../../lib/lead-rules.js';
+import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
+import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
+import { askedFor } from './buyer-groups.js';
 import { session, lineOf } from './session.js';
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const signOff = (l) => `Kind regards,\n${session.user.name}\n${lineOf(l) === 'pack' ? 'Olira Packaging' : 'Olira Agro Industry'}`;
-const productOf = (l) => (l.product && !/^(Agricultural products|Packaging|Kraft paper bags)$/i.test(l.product) ? l.product : lineOf(l) === 'pack' ? 'kraft paper bags' : 'our products');
+const productOf = (l) => askedFor(l) || (lineOf(l) === 'pack' ? 'kraft paper bags' : 'our products');
 
-// what the buyer did not tell us, phrased as questions
-function missingQuestions(l) {
-  const sc = scoreOf(l), gaps = new Set(sc.checks.filter((c) => !c.ok).map((c) => c.gap));
+/** What the buyer did not tell us yet, phrased as questions; what the packing list, the design, the form or the message already says is not asked again. */
+export function missingQuestions(l) {
+  const d = detailsOf(l), msg = l.message, generic = GENERIC.test(String(l.product || '').trim());
   if (lineOf(l) === 'pack') {
-    const d = l.design;
+    const list = Array.isArray(l.bundle) ? l.bundle : [];
+    const unsized = list.filter((b) => !b.size && !b.dims).map((b) => b.name);
+    const measured = list.length || l.design || measuresIn(msg);
+    const things = [...(list.length ? list : [{ name: l.design?.templateName || l.product }])].every((b) => unitFor(b) === 'bags') ? 'bags' : 'pieces';
     return [
-      !d ? 'the bag type and size, or the dimensions you need' : null,
-      gaps.has('quantity') ? 'the quantity of bags' : null,
-      'how many colours your print uses',
-      !sc.details.place ? 'where the bags should be delivered' : null,
-      'when you need them',
+      unsized.length ? `the size of the ${unsized.join(', ')}, or the dimensions you need` : !measured ? (generic ? 'the product and size, or the dimensions you need' : 'the size, or the dimensions you need') : null,
+      !list.some((b) => b.qty) && !d.volume ? `the quantity of ${things}` : null,
+      (list.length ? list.some((b) => !Number.isInteger(b.colours)) : !l.design) && !coloursIn(msg) ? 'how many colours your print uses' : null,
+      !d.place ? 'where the order should be delivered' : null,
+      !d.when ? 'when you need it' : null,
     ].filter(Boolean);
   }
-  return [
-    gaps.has('volume') ? 'the quantity you need, in metric tons' : null,
-    gaps.has('destination or market') ? 'the destination port' : null,
-    'the packing you prefer, for example 25 kg or 50 kg bags',
-    'your preferred shipment period',
-    gaps.has('specific product') ? 'the exact product and grade' : null,
+  const asked = [
+    !d.volume ? 'the quantity you need, in metric tons' : null,
+    // a price to a port (CFR, CIF) needs the port; otherwise the country will do for now
+    !d.port && (/^(CIF|CFR)/i.test(d.incoterm || '') || (!d.market && !/Djibouti/i.test(d.incoterm || ''))) ? 'the destination port' : null,
+    !d.when ? 'your preferred shipment period' : null,
+    generic ? 'the exact product and grade' : null,
   ].filter(Boolean);
+  // the form has no question about the packing: it is asked along with another question, never on its own
+  return asked.length && !packingIn(msg) ? [...asked, 'the packing you prefer, for example 25 kg or 50 kg bags'] : asked;
 }
 const bullets = (list) => list.map((q) => `- ${q}`).join('\n');
 
 export function templatesFor(l) {
   const name = first(l.name), product = productOf(l), hi = name ? `Dear ${name},` : 'Hello,';
+  const missing = missingQuestions(l);
   const hasArtwork = (l.files || []).some((f) => f.source === 'client');
+  // nothing to print a logo from is needed for plain packaging, or for a design with words only
+  const noLogo = (l.bundle?.length && l.bundle.every((b) => b.colours === 0)) || (l.design && !l.design.hasLogo && !l.design.hasArtwork && !!(l.design.text1 || l.design.text2));
+  const artwork = hasArtwork ? 'We have received your artwork and will send a mockup for your approval.' : noLogo ? '' : 'Please also send your logo as a PDF, AI, EPS or SVG file so we can prepare a mockup.';
+  const complete = 'Thank you for your request. We have everything we need, and your quote follows.';
   const common = {
     followup: {
       label: 'Follow up on a quote',
@@ -46,9 +59,9 @@ export function templatesFor(l) {
   if (lineOf(l) === 'pack') {
     return {
       details: {
-        label: 'Thank you, and a few details',
+        label: missing.length ? 'Thank you, and a few details' : 'Thank you, your quote follows',
         subject: `Your request for ${product}`,
-        body: `${hi}\n\nThank you for your request. So we can quote accurately, could you confirm:\n${bullets(missingQuestions(l))}\n\n${hasArtwork ? 'We have received your artwork and will send a mockup for your approval.' : 'Please also send your logo as a PDF, AI, EPS or SVG file so we can prepare a mockup.'}\n\n${signOff(l)}`,
+        body: [hi, missing.length ? `Thank you for your request. So we can quote accurately, could you confirm:\n${bullets(missing)}` : hasArtwork || noLogo ? complete : 'Thank you for your request. We have everything we need for the quote, and it follows.', artwork, signOff(l)].filter(Boolean).join('\n\n'),
       },
       mockup: {
         label: 'Mockup for approval',
@@ -65,9 +78,9 @@ export function templatesFor(l) {
   }
   return {
     details: {
-      label: 'Thank you, and a few details',
+      label: missing.length ? 'Thank you, and a few details' : 'Thank you, your quote follows',
       subject: `Your enquiry about ${product}`,
-      body: `${hi}\n\nThank you for your enquiry about ${product}. To prepare a price, could you confirm:\n${bullets(missingQuestions(l))}\n\nWe quote as soon as we have these details.\n\n${signOff(l)}`,
+      body: missing.length ? `${hi}\n\nThank you for your enquiry about ${product}. To prepare a price, could you confirm:\n${bullets(missing)}\n\nWe quote as soon as we have these details.\n\n${signOff(l)}` : `${hi}\n\n${complete}\n\n${signOff(l)}`,
     },
     quote: {
       label: 'Send the quote',
@@ -86,16 +99,16 @@ export function templatesFor(l) {
 /** The quote as plain text for an email body. */
 export function quoteText(q) {
   if (!q) return '';
-  const money = (n) => `${q.currency} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${money(it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${money(it.qty * it.price)}`);
-  if (q.extra) lines.push(`${q.extraLabel || 'Other charges'}: ${money(q.extra)}`);
+  const cash = (n) => money(q.currency, n);
+  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${unitMoney(q.currency, it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${cash(it.qty * it.price)}`);
+  if (q.extra) lines.push(`${q.extraLabel || 'Other charges'}: ${cash(q.extra)}`);
   const t = q.terms || {};
   const terms = [
     t.incoterm ? `Terms: ${t.incoterm}${t.port ? ` ${t.port}` : ''}` : t.port ? `Delivery: ${t.port}` : null,
     t.packing ? `Packing: ${t.packing}` : null, t.shipment ? `Shipment: ${t.shipment}` : null, t.leadTime ? `Lead time: ${t.leadTime}` : null,
-    t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${new Date(`${q.validUntil}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : null,
+    t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${longDate(q.validUntil)}` : null,
   ].filter(Boolean);
-  return [`Quote ${q.number}`, ...lines, `Total: ${money(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
+  return [`Quote ${q.number}`, ...lines, `Total: ${cash(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
 }
 
 // The certificates a team can attach: uploaded and not expired (the server checks
