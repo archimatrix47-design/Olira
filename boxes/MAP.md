@@ -220,6 +220,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | **home-page** | The first page: both businesses, the product strip and the company in brief. | home-panels, partners, seo, site-data, site-shell, thumbs | 0 | 3 |
 | **home-panels** | The two business panels: the green agriculture panel with its four product-line tiles and the packaging panel with its products standing in 3D (a box opens its lid under the pointer), side by side on the home page and each again as the first screen of its own page, and the trip between them (the chosen panel grows to fill the screen, the other is pushed off its side). | branding, packaging-3d, site-shell, thumbs | 0 | 8 |
+| **privacy** | The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on. | marketing-tags, seo, site-data, site-shell | 0 | 3 |
 | **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data | 0 | 8 |
 | **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | packaging-3d, packaging-catalogue, social-links | 0 | 4 |
 | **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, site-data, social-links | 0 | 14 |

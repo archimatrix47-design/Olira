@@ -1907,6 +1907,7 @@
    ],
    "usedBy": [
     "admin-panel",
+    "privacy",
     "search-verification",
     "site-shell",
     "staff-ui"
@@ -2476,6 +2477,45 @@
    "hears": [],
    "checkedBy": "test/workspace.test.js covers who may change them."
   },
+  "privacy": {
+   "name": "Privacy",
+   "does": "The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on.",
+   "kind": "public",
+   "files": [
+    "lib/privacy.js",
+    "src/pages/privacy.astro",
+    "src/scripts/privacy.js"
+   ],
+   "tests": [
+    "test/privacy.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "marketing-tags",
+    "seo",
+    "site-data",
+    "site-shell"
+   ],
+   "usedBy": [],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "seo",
+    "site-data",
+    "site-shell"
+   ],
+   "calls": {
+    "marketing-tags": [
+     "/api/integrations"
+    ]
+   },
+   "sends": [],
+   "hears": []
+  },
   "product-pages": {
    "name": "Product cards and pages",
    "does": "The product card, grid, details panel and page that both catalogues share, and the facts each one shows.",
@@ -2727,7 +2767,8 @@
     "agri-catalogue",
     "analytics",
     "home-page",
-    "packaging-catalogue"
+    "packaging-catalogue",
+    "privacy"
    ],
    "plugOrder": null,
    "receives": [],
@@ -2803,6 +2844,7 @@
     "enquiries",
     "home-page",
     "packaging-catalogue",
+    "privacy",
     "product-pages",
     "seo",
     "site-shell"
@@ -3051,6 +3093,7 @@
     "mockup-studio",
     "packaging-catalogue",
     "packing-list",
+    "privacy",
     "product-pages",
     "staff-accounts",
     "team-workspace"

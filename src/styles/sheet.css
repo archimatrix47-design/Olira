@@ -240,6 +240,14 @@
 .title-block .display { max-width: 16ch; }
 .title-block .sub { max-width: 58ch; margin-top: 14px; font-size: clamp(1.0625rem, 1rem + .3vw, 1.3125rem); }
 .title-block .brand-field { margin-top: 20px; }
+/* the Privacy page: the owner's text in one readable column (WO-25) */
+.privacy { padding-bottom: clamp(56px, 9vw, 112px); }
+.privacy-text { display: grid; gap: 1em; max-width: 62ch; margin-top: clamp(20px, 3vw, 32px); font-size: 1.0625rem; line-height: 1.6; color: var(--ink); }
+.privacy-text p { margin: 0; }
+.privacy-text a { display: inline-block; padding-block: 6px; margin-block: -6px; color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+/* under each send button: what the details are for, and the Privacy page (WO-25) */
+.form-privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: -6px 0 0; }
+.form-privacy a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 /* the families: one segmented control */
 .families { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 4px; border-radius: var(--r-pill); background: var(--fill-1); }
 .fam { flex: none; height: 36px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: 500 .875rem/1 var(--font-sans); cursor: pointer; transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease); }
@@ -445,6 +453,9 @@ main:has(> .choose) + .sheet-foot { margin-top: 12px; }
 /* the base line */
 /* room below the last line for the floating contact button, so it never covers the staff links */
 .foot-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding-block: 20px 100px; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--ink-3); }
+.foot-base a { display: inline-flex; align-items: center; min-height: 24px; color: var(--ink-2); text-decoration: none; }
+.foot-base a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .foot-base a { min-height: 44px; margin-block: -10px; } }
 @media (max-width: 960px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .foot-top { flex-direction: column; align-items: flex-start; } }
 /* phones: the two businesses' links side by side, contact below at full width */

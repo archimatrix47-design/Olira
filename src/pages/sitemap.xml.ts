@@ -15,6 +15,7 @@ export const GET: APIRoute = () => {
     { loc: '/packaging/', priority: '0.9', images: packagingProducts.filter((p) => p.image).map((p) => ({ loc: cutoutOf(p)?.cutout || p.image!, title: p.name })) },
     ...products.map((p) => ({ loc: agriUrl(p), priority: '0.7', images: p.image ? [{ loc: p.image, title: p.name }] : [] })),
     ...packagingProducts.map((p) => ({ loc: packUrl(p), priority: '0.7', images: p.image ? [{ loc: cutoutOf(p)?.cutout || p.image, title: p.name }] : [] })),
+    { loc: '/privacy/', priority: '0.3' },
   ];
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
