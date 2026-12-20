@@ -4,7 +4,7 @@
 // with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast } from '../admin/api.js';
 import { session, lineOf } from './session.js';
-import { quoteLines, quoteSheet, catalogueNote, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
+import { quoteLines, quoteSheet, companyLines, catalogueNote, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -189,8 +189,8 @@ async function companyDetails() {
   if (company) return company;
   try {
     const [c, b] = await Promise.all([fetch('/api/contact-details').then((r) => r.json()), fetch('/api/branding').then((r) => r.json()).catch(() => ({}))]);
-    company = { email: (c.emails || [])[0] || '', address: [c.address?.line2, c.address?.line1, c.address?.poBox, [c.address?.city, c.address?.country].filter(Boolean).join(', ')].filter(Boolean), logo: b?.logo || '/logo.png' };
-  } catch (e) { company = { email: '', address: [], logo: '/logo.png' }; }
+    company = companyLines(c, b);
+  } catch (e) { company = companyLines(); }
   return company;
 }
 

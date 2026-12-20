@@ -3,7 +3,10 @@
   "name": "Quote as a PDF",
   "does": "Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer.",
   "kind": "sales",
+  "plugged": true,
   "files": [
+    "lib/quote-pdf.js",
+    "lib/quote-text.js",
     "lib/fonts/LICENSE-inter.txt",
     "lib/fonts/LICENSE-noto-sans-arabic.txt",
     "lib/fonts/LICENSE-noto-sans-ethiopic.txt",
@@ -19,9 +22,19 @@
     "lib/fonts/noto-sans-ethiopic-ethiopic-700-normal.woff"
   ],
   "tests": [
-    "test/quote-pdf.test.js"
+    "test/quote-pdf.test.js",
+    "test/pdf-words.js"
   ],
-  "uses": [],
+  "uses": [
+    "branding",
+    "contact",
+    "enquiry-work",
+    "image-upload",
+    "lead-store",
+    "staff-accounts",
+    "storage",
+    "web-guards"
+  ],
   "data": [],
   "reads": []
 }

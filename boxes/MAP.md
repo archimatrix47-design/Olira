@@ -26,6 +26,7 @@ flowchart LR
   social_links["Social links"]
   contact["Company details"]
   lead_store["Enquiry store"]
+  quote_pdf["Quote as a PDF"]
   enquiry_work["Working enquiries"]
   targets["Monthly targets"]
   analytics["Visitor counts"]
@@ -107,6 +108,12 @@ flowchart LR
   packaging_catalogue --> storage
   partners --> staff_accounts
   partners --> storage
+  quote_pdf --> branding
+  quote_pdf --> contact
+  quote_pdf --> lead_store
+  quote_pdf --> staff_accounts
+  quote_pdf --> storage
+  quote_pdf --> web_guards
   search_verification --> admin_sign_in
   search_verification --> marketing_tags
   search_verification --> storage
@@ -192,7 +199,7 @@ flowchart LR
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, product-pages, site-shell, staff-ui | 0 | 2 |
-| **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | nothing | 0 | 13 |
+| **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, web-guards | 1 | 15 |
 | **targets** | The month's targets per line, and progress against them. | enquiry-work, staff-accounts, staff-ui, storage | 2 | 3 |
 
 ## How the site is doing
