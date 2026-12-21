@@ -35,7 +35,8 @@
     "test/buyer-reading.test.js",
     "test/quote-fill.test.js",
     "test/quote-sent.test.js",
-    "test/outcome.test.js"
+    "test/outcome.test.js",
+    "test/staff-day.test.js"
   ],
   "uses": [
     "targets",

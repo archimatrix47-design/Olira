@@ -1,7 +1,7 @@
 // Who is signed in to the workspace, and the enquiries loaded for them: a
 // team member's line, or both lines for a manager.
 import { api } from '../admin/api.js';
-import { STAGES, firstContactAt, unsentQuote, unsentOf, reorderOf } from '../../../lib/lead-rules.js';
+import { STAGES, firstContactAt, unsentQuote, unsentOf, reorderOf, CONTACT_TYPES } from '../../../lib/lead-rules.js';
 import { dayKey, dayStart } from '../../../lib/format.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
@@ -63,6 +63,12 @@ export function reordersDue(list, now = Date.now()) {
 }
 /** How many lines Follow-ups has for this person. */
 export const followupCount = (list) => followupsOf(list).length + reordersDue(list).length;
+/** The last "Called, no answer", when nobody was reached after it; or null. */
+export function unanswered(l) {
+  const acts = (l.activity || []).filter((a) => a.type === 'noanswer' || CONTACT_TYPES.has(a.type));
+  const last = acts.reduce((x, a) => (!x || Date.parse(a.at) >= Date.parse(x.at) ? a : x), null);
+  return last?.type === 'noanswer' ? last : null;
+}
 /** Follow-up rules for open enquiries: what is waiting on the team, most urgent first. */
 export function followupsOf(list, now = Date.now()) {
   const out = [];
@@ -73,6 +79,8 @@ export function followupsOf(list, now = Date.now()) {
     const saved = unsentQuote(l);
     // whatever the stage: the buyer is waiting for a quote that is ready
     if (saved) { const at = Date.parse(saved.at) + 24 * H; if (!(now < at)) out.push({ lead: l, kind: 'saved', label: 'Quote saved, not sent', due: Number.isFinite(at) ? at : now }); }
+    // a call nobody answered (SX-7): try again from the next day, until someone reaches them
+    else if (unanswered(l)) { const at = dayStart(dayKey(Date.parse(unanswered(l).at) + 24 * H)); if (now >= at) out.push({ lead: l, kind: 'retry', label: 'Called, no answer: try again', due: at }); }
     // what was promised to the client, on its day; until then the fixed rules wait (WO-14)
     else if (l.nextStep?.on) { if (l.nextStep.on <= dayKey(now)) out.push({ lead: l, kind: 'step', label: `Promised: ${l.nextStep.text || 'get back to the client'}`, due: dayStart(l.nextStep.on) }); }
     else if (l.status === 'new' && age > 4 * H) out.push({ lead: l, kind: 'accept', label: 'Waiting to be accepted', due: Date.parse(l.createdAt) + 4 * H });

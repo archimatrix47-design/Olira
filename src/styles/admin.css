@@ -401,6 +401,9 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
 html[data-input="keyboard"] .a-toast { animation: none; }
 .a-toast.is-error { background: var(--danger); color: var(--on-danger); }
 .a-toast button { margin-left: auto; background: transparent; border: 0; color: inherit; font-weight: 600; cursor: pointer; padding: 0 2px; opacity: .8; }
+/* "Undo" in a message (SX-12): 44 px to touch, without making the message taller */
+.a-toast .a-toast-act { opacity: 1; min-height: 44px; min-width: 44px; margin-block: -12px; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px; align-self: center; }
+.a-toast .a-toast-act + button { margin-left: 0; }
 .a-toast button:hover { opacity: 1; }
 @keyframes a-toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .a-dialog { border: 0; padding: 0; border-radius: 16px; width: min(380px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 40px 80px -30px color-mix(in srgb, var(--shadow) 45%, transparent); margin: auto; }

@@ -313,6 +313,11 @@ async function update(lead, body, ok) {
     return null;
   }
 }
+/** "Undo" after a change of stage (SX-12): back exactly as it was, if nothing else happened since. */
+export async function undo(rec, was) {
+  try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/undo`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`Back to ${stageName(was)}.`); }
+  catch (e) { toast(e.message, 'error'); }
+}
 export function replace(rec) {
   putLead(rec);
   const i = all.findIndex((x) => x.id === rec.id);
@@ -347,7 +352,7 @@ function renderDetail() {
     } }, 'Release') : null,
     boss() ? assignSelect(l, past?.people) : null,
     (() => {
-      const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: async (v) => { const body = await closing(l, v); return body && update(l, body, `Moved to ${stageName(v)}.`); } });
+      const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: async (v) => { const body = await closing(l, v); const rec = body && await update(l, body); if (rec) toast(`Moved to ${stageName(v)}.`, 'ok', { action: ['Undo', () => undo(rec, l.status)] }); return rec; } });
       return h('div', { class: 't-stage' }, h('label', { class: 'a-stage' }, 'Stage', stage.select), stage.button);
     })());
 
@@ -680,23 +685,23 @@ async function removeFile(l, f) {
 }
 
 /* ---------- log ---------- */
-const LOG_TYPES = [['call', 'Phone call'], ['whatsapp', 'WhatsApp or Telegram'], ['email', 'Email from my own mailbox'], ['meeting', 'Meeting'], ['note', 'Private note']];
+const LOG_TYPES = [['call', 'Phone call'], ['noanswer', 'Called, no answer'], ['whatsapp', 'WhatsApp or Telegram'], ['email', 'Email from my own mailbox'], ['meeting', 'Meeting'], ['note', 'Private note']];
 function logForm(l, keep = {}) {
   const type = h('select', { class: 'input', name: 'type', 'aria-label': 'What happened' }, LOG_TYPES.map(([v, t]) => h('option', { value: v, selected: keep?.type === v || null }, t)));
   const text = h('textarea', { class: 'input', name: 'text', maxlength: '2000', rows: '3', 'aria-label': 'What was said or agreed', placeholder: 'What was said or agreed, and the next step' });
   if (keep?.text) text.value = keep.text;
   const save = h('button', { class: 'btn btn-secondary', type: 'submit' }, 'Save to the timeline');
   const form = h('form', { class: 't-log', 'data-log': '', novalidate: true }, h('div', { class: 't-log-row' }, type), text, h('div', { class: 'a-actions' }, save,
-    h('span', { class: 'a-note' }, 'A call, message or email moves a new enquiry to Contacted.')));
+    h('span', { class: 'a-note' }, 'A call, message or email moves a new enquiry to Contacted. "Called, no answer" does not: it comes back in Follow-ups the next working day.')));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!text.value.trim()) { toast(type.value === 'note' ? 'Write the note first.' : 'Add a line about what was discussed.', 'error'); return text.focus(); }
+    if (!text.value.trim() && type.value !== 'noanswer') { toast(type.value === 'note' ? 'Write the note first.' : 'Add a line about what was discussed.', 'error'); return text.focus(); }
     save.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: type.value, text: text.value } });
       text.value = '';
       replace(r.inquiry);
-      toast('Saved to the timeline.');
+      toast(type.value === 'noanswer' ? 'Saved. It comes back in Follow-ups the next working day.' : 'Saved to the timeline.');
     } catch (x) { toast(x.message, 'error'); }
     finally { save.disabled = false; }
   });
@@ -707,7 +712,7 @@ function logForm(l, keep = {}) {
 function timeline(l) {
   const items = l.again ? [] : l.addedBy ? [{ at: l.addedAt || l.createdAt, title: `Added by ${l.addedBy.name}: ${WAYS[l.source] || 'not from the website'}` }] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
   for (const x of l.history || []) items.push({ at: x.at, title: `Moved to ${stageName(x.status)}${x.by ? ` by ${x.by.name}` : ''}` });
-  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
+  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', noanswer: 'Called, no answer', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
   for (const a of l.activity || []) {
     const by = a.by ? ` by ${a.by.name}` : '';
     if (a.type === 'reply') items.push({ at: a.at, title: `Email sent${by}: ${a.subject}`, text: a.text, extra: a.attachments?.length ? `Attached: ${a.attachments.map((x) => x.name).join(', ')}` : null, kind: 'reply' });
@@ -722,7 +727,7 @@ function timeline(l) {
     else if (a.type === 'first') items.push({ at: a.at, title: `${WAYS[a.how] || 'First contact'}, the first conversation${by}`, text: a.text, kind: 'contact' });
     else if (a.type === 'details') items.push({ at: a.at, title: `Details changed${by}`, text: a.text, kind: 'note' });
     else if (a.type === 'step') items.push({ at: a.at, title: `Next step${by}`, text: a.text, kind: 'note' });
-    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' ? 'note' : 'contact' });
+    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' || a.type === 'noanswer' ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });
   }
   if (l.note) items.push({ at: l.noteAt || l.createdAt, title: 'Earlier note', text: l.note, kind: 'note' });

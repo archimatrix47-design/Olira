@@ -135,7 +135,14 @@ async function move(l, status) {
     if (i >= 0) all[i] = r.inquiry;
     render();
     const msg = `${l.name || 'The enquiry'} moved to ${stageLabel(status)}.`;
-    toast(msg); // the toast stack is a live region: screen readers hear it once
+    // the toast stack is a live region: screen readers hear it once; "Undo" puts it back (SX-12)
+    toast(msg, 'ok', { action: ['Undo', async () => {
+      try {
+        const u = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/undo`, { method: 'POST', body: {} });
+        putLead(u.inquiry); const k = all.findIndex((x) => x.id === l.id); if (k >= 0) all[k] = u.inquiry; render();
+        toast(`Back to ${stageLabel(l.status)}.`);
+      } catch (x) { toast(x.message, 'error'); }
+    }] });
     // keep the keyboard where the card went (closed stages may hide it from the board)
     const card = $(`#pipeBoard [data-lead="${CSS.escape(l.id)}"] .t-card`);
     const target = card || $(`#pipe-${status}`);

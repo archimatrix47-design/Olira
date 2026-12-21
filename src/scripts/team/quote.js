@@ -2,7 +2,7 @@
 // enquiry, then sent with the reply or kept for later (quote-send.js), and printed as a one-page
 // quote, which the browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
 // with and the words on its paper are worked out in lib/quote-rules.js.
-import { $, h, api, toast } from '../admin/api.js';
+import { $, h, api, toast, onePress } from '../admin/api.js';
 import { session, lineOf, CLOSED, stageName } from './session.js';
 import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
@@ -184,8 +184,9 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
     l.quote ? h('p', { class: 'a-note' }, 'Saving a change makes a new version with its own number. The earlier version stays in the timeline.') : null);
 
   form.addEventListener('submit', (e) => { e.preventDefault(); store(mail); });
-  // saving is not sending: the enquiry becomes Quoted when the quote goes to the buyer
-  async function store(andSend) {
+  // saving is not sending: the enquiry becomes Quoted when the quote goes to the buyer;
+  // a second press while the first is on its way is ignored (SX-12)
+  const store = onePress(async (andSend) => {
     const quote = read();
     if (!quote.items.length) return toast('Add at least one line with a product.', 'error');
     const bad = quote.items.find((it) => !it.qty || !(it.price >= 0));
@@ -200,7 +201,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
       onSaved?.(r.inquiry);
     } catch (x) { toast(x.message, 'error'); }
     finally { for (const b of [send, later]) if (b) b.disabled = false; }
-  }
+  });
 
   // what is in the form word for word, to put back when the enquiry is drawn again
   wrap.__draft = () => (wrap.open ? { ...read(), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);

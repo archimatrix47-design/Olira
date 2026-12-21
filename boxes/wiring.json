@@ -1504,7 +1504,8 @@
     "test/buyer-reading.test.js",
     "test/quote-fill.test.js",
     "test/quote-sent.test.js",
-    "test/outcome.test.js"
+    "test/outcome.test.js",
+    "test/staff-day.test.js"
    ],
    "data": [],
    "reads": [],
@@ -1624,6 +1625,7 @@
    "routes": [
     "GET /api/team/inquiries",
     "POST /api/team/inquiries/:id",
+    "POST /api/team/inquiries/:id/undo",
     "POST /api/team/inquiries/:id/again",
     "DELETE /api/team/inquiries/:id",
     "POST /api/team/inquiries/:id/activity",

@@ -48,16 +48,29 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   return data;
 }
 
-export function toast(message, type = 'ok') {
+/** A short message. action: [label, fn], one button in it (such as "Undo"); the message then stays longer. */
+export function toast(message, type = 'ok', { action } = {}) {
   const box = $('#toasts');
   const close = h('button', { type: 'button', 'aria-label': 'Dismiss' }, 'Close');
-  const t = h('div', { class: `a-toast${type === 'error' ? ' is-error' : ''}` }, h('span', {}, message), close);
+  const act = action ? h('button', { type: 'button', class: 'a-toast-act' }, action[0]) : null;
+  const t = h('div', { class: `a-toast${type === 'error' ? ' is-error' : ''}` }, h('span', {}, message), act, close);
   const remove = () => t.remove();
   close.addEventListener('click', remove);
+  if (act) act.addEventListener('click', () => { remove(); action[1](); }, { once: true });
   // keep the stack short so messages never cover the page
   while (box.children.length >= (innerWidth < 600 ? 1 : 3)) box.firstElementChild.remove();
   box.append(t);
-  setTimeout(remove, type === 'error' ? 9000 : 4500);
+  setTimeout(remove, type === 'error' ? 9000 : action ? 10000 : 4500);
+}
+
+/** A function that ignores a second press while the first is still on its way (SX-12). */
+export function onePress(fn) {
+  let going = false;
+  return async (...args) => {
+    if (going) return undefined;
+    going = true;
+    try { return await fn(...args); } finally { going = false; }
+  };
 }
 
 export function confirmDialog({ title, body, confirm = 'Delete' }) {
