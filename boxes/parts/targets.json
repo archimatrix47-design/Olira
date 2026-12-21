@@ -1,13 +1,15 @@
 {
   "id": "targets",
   "name": "Monthly targets",
-  "does": "The month's targets per line, and progress against them.",
+  "does": "The month's targets per line, set month by month on the manager's Targets screen, and progress against them.",
   "kind": "sales",
   "plugged": true,
   "files": [
     "lib/targets.js",
     "lib/targets-progress.js",
-    "src/scripts/team/targets.js"
+    "src/scripts/team/targets.js",
+    "src/scripts/team/manager/targets-screen.js",
+    "src/components/team/views/Targets.astro"
   ],
   "tests": [
     "test/targets.test.js"

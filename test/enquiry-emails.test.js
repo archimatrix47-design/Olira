@@ -14,6 +14,7 @@ import { buyerMail, checkedLines, isPlainAddress, looksLikeName } from '../lib/e
 import { referenceOf } from '../lib/enquiry.js';
 import { addressSeemsWrong } from '../lib/lead-rules.js';
 import { fakeMaria } from './fake-maria.js';
+import { DEFAULT_WEEK, WEEKDAYS, dayNumber, dayInWords } from '../lib/working-time.js';
 
 const PACK = [{ id: 'bag', name: 'Twisted handle bag', sizes: [{ id: 'm', label: 'Medium', w: 32, d: 12, h: 41 }] }, { id: 'pizza', name: 'Pizza boxes', sizes: [{ id: 's', label: 'Small' }, { id: 'l', label: 'Large' }] }];
 const AGRI = [{ id: 'sesame', name: 'Humera sesame' }];
@@ -120,6 +121,19 @@ test('the buyer\'s email thanks in the name of its own line (WO-34) and adds the
   for (const t of ['Twisted handle bag, Medium: 20,000, 1 print colour<', 'Pizza boxes, Small: 3,000<']) assert.ok(pack.html.includes(t), t);
   // nothing to check: no empty heading
   assert.ok(!buyerMail({ line: 'agri', name: 'A', reference: 'A-1', lines: [] }).html.includes('You asked for'));
+});
+
+test('on a closed day the buyer is told the day we answer, from the working week (WO-29)', async () => {
+  const today = dayNumber(Date.now()), weekday = WEEKDAYS[(today + 3) % 7];
+  const week = { ...DEFAULT_WEEK, hours: Object.fromEntries(WEEKDAYS.map((d) => [d, d === weekday ? null : ['00:00', '23:59']])) };
+  const closed = await site({ workWeek: () => week });
+  assert.equal((await closed.post({})).status, 200);
+  const tomorrow = new Date((today + 1) * 86400000).toISOString().slice(0, 10);
+  assert.ok(closed.toBuyers()[0].html.includes(`We are closed today and answer on ${dayInWords(tomorrow)}.`), 'the next open day, in words');
+  const open = await site({ workWeek: () => ({ ...week, hours: { ...week.hours, [weekday]: ['00:00', '23:59'] } }) });
+  await open.post({});
+  assert.doesNotMatch(open.toBuyers()[0].html, /closed today/, 'an open day says nothing');
+  assert.doesNotMatch(buyerMail({ line: 'pack', name: 'A', reference: 'P-1', lines: [] }).html, /closed today/);
 });
 
 test('no free text reaches a stranger: not the message, company, port, window, an unknown product, or a name that is a link', async () => {

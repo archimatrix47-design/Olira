@@ -171,7 +171,7 @@
 .t-card-due { font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .t-card-due.is-late { font-weight: 600; color: var(--danger); }
 .t-card-due.is-today { font-weight: 600; color: var(--ink); }
-/* the manager's Working week */
+/* the manager's Working week and Targets */
 .t-ww { display: grid; gap: 16px; }
 .t-ww .a-card { display: grid; gap: 10px; }
 .t-ww-days { display: grid; gap: 6px; }
@@ -190,6 +190,9 @@
 .t-ww-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .t-ww-add .input { min-height: 44px; flex: 1 1 10rem; }
 .t-ww-save { position: sticky; bottom: 0; padding: 10px 0; background: var(--canvas); }
+.t-tg-form { display: grid; gap: 14px; margin-top: 16px; }
+.t-tg-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 16px; }
+.t-tg-lines .a-fieldset { display: grid; gap: 12px; margin: 0; }
 @media (max-width: 30rem) {
   .t-ww-day { grid-template-columns: 1fr 1fr; }
   .t-ww-day .a-check { grid-column: 1 / -1; }

@@ -95,7 +95,8 @@ test('a box with no proof, or still holding the placeholder test, is reported', 
 test('a route answered by nothing, and wires nobody offers, are reported', () => {
   const plugged = clone(board.plugged);
   plugged.find((p) => p.id === 'targets').routes = [];
-  assert.match(analyse(plugged).problems.join('\n'), /src\/scripts\/team\/targets\.js calls \/api\/team\/targets, but no route answers it/);
+  // the targets form moved to the manager's Targets screen (WO-29)
+  assert.match(analyse(plugged).problems.join('\n'), /src\/scripts\/team\/manager\/targets-screen\.js calls \/api\/team\/targets, but no route answers it/);
   const noOwner = clone(board.plugged);
   noOwner.find((p) => p.id === 'branding').receives.push({ name: 'mystery', from: null });
   assert.match(analyse(noOwner).problems.join('\n'), /branding is handed "mystery", which no box offers/);

@@ -33,9 +33,12 @@ async function member(role, email) {
 
 test('targets are whole numbers or blank (self-check)', () => {
   const ok = cleanTargets({ agri: { enquiries: '30', quotes: 12, wonValue: '250,000', currency: 'USD' }, pack: { enquiries: '' } });
-  assert.deepEqual(ok.targets.agri, { enquiries: 30, quotes: 12, wonValue: 250000, currency: 'USD' });
-  assert.deepEqual(ok.targets.pack, { enquiries: null, quotes: null, wonValue: null, currency: 'ETB' }, 'blank is no target; packaging defaults to birr');
+  assert.deepEqual(ok.targets.agri, { enquiries: 30, quotes: 12, wonValue: 250000, currency: 'USD', contacted: null });
+  assert.deepEqual(ok.targets.pack, { enquiries: null, quotes: null, wonValue: null, currency: 'ETB', contacted: null }, 'blank is no target; packaging defaults to birr');
   for (const bad of ['-1', '2.5', 'lots']) assert.ok(cleanTargets({ agri: { enquiries: bad } }).error, bad);
+  // the fourth figure (WO-29): a share of buyers contacted within 24 hours
+  assert.equal(cleanTargets({ agri: { contacted: '80' } }).targets.agri.contacted, 80);
+  for (const bad of ['101', '-5', 'most']) assert.match(cleanTargets({ agri: { contacted: bad } }).error || '', /0 to 100/, bad);
 });
 
 test('the manager sets the targets; each team reads its own line; nobody else', async () => {
@@ -53,6 +56,39 @@ test('the manager sets the targets; each team reads its own line; nobody else', 
   assert.deepEqual(Object.keys(k.targets), ['pack']);
   const m = await (await req('GET', '/api/team/targets', { token: mgr })).json();
   assert.deepEqual(Object.keys(m.targets).sort(), ['agri', 'pack']);
+});
+
+test('targets month by month: each month its own, empty until set; a team reads its line of the month (WO-29)', async () => {
+  const mgr = await member('manager', 'mgr.tm@example.com'), agri = await member('agri', 'agri.tm@example.com');
+  const feb = { agri: { enquiries: 20, quotes: 8, wonValue: 50000, currency: 'USD', contacted: 90 }, pack: { enquiries: 30 } };
+  assert.equal((await req('POST', '/api/team/targets', { token: agri, body: { month: '2027-02', targets: feb } })).status, 403);
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-13', targets: feb } })).status, 400, 'a real month');
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-02', targets: { agri: { contacted: 120 } } } })).status, 400, 'a share up to 100');
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-02', targets: feb } })).status, 200);
+  const got = await (await req('GET', '/api/team/targets?month=2027-02', { token: mgr })).json();
+  assert.equal(got.own, true);
+  assert.equal(got.targets.agri.contacted, 90);
+  assert.ok(got.months.includes('2027-02'));
+  const jan = await (await req('GET', '/api/team/targets?month=2027-01', { token: mgr })).json();
+  assert.equal(jan.own, false, 'January has none of its own');
+  assert.notEqual(jan.targets.agri.contacted, 90, 'and does not borrow February\'s');
+  const team = await (await req('GET', '/api/team/targets?month=2027-02', { token: agri })).json();
+  assert.deepEqual(Object.keys(team.targets), ['agri']);
+  assert.equal(team.targets.agri.enquiries, 20);
+  assert.equal(team.months, undefined, 'the list of months is the manager\'s');
+});
+
+test('the fourth figure: buyers contacted within 24 hours, a share against its target', () => {
+  const now = new Date(2026, 9, 16, 12).getTime(), oct = (d, h = 10) => new Date(2026, 9, d, h).toISOString();
+  const leads = [
+    { line: 'pack', createdAt: oct(2), status: 'contacted', activity: [{ type: 'call', at: oct(2, 12) }] },
+    { line: 'pack', createdAt: oct(5), status: 'contacted', activity: [{ type: 'call', at: oct(8) }] },
+    { line: 'pack', createdAt: oct(16, 11), status: 'new' }, // not a day old: not counted yet
+  ];
+  const p = progress(leads, { contacted: 80 }, 'pack', now);
+  assert.deepEqual([p.contacted.done, p.contacted.target, p.contacted.of, p.contacted.onPace], [50, 80, 2, false]);
+  assert.equal(progress(leads, {}, 'pack', now).contacted.target, null, 'empty until set');
+  assert.equal(progress([], { contacted: 80 }, 'pack', now).contacted.done, null, 'nothing to measure yet');
 });
 
 test('progress counts this month: enquiries, enquiries quoted, value won in the currency', () => {

@@ -14,7 +14,8 @@
   "uses": [
     "packaging-3d",
     "packaging-catalogue",
-    "social-links"
+    "social-links",
+    "work-week"
   ],
   "data": [],
   "reads": []

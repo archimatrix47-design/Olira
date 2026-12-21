@@ -16,7 +16,7 @@ import { buyersWaiting } from '../../../../lib/follow-rules.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
 import { api } from '../../admin/api.js';
-import { renderTargets, targetsForm } from '../targets.js';
+import { renderTargets } from '../targets.js';
 
 const view = () => $('[data-view="dashboard"]');
 
@@ -52,7 +52,7 @@ async function load() {
 // this month against the targets the manager sets (targets.js)
 function showTargets(targets, leads) {
   const box = $('#ovTargets');
-  const cards = (t) => renderTargets(box, { targets: t, leads, lines: ['agri', 'pack'], onEdit: () => targetsForm(box, { targets: t, onSaved: (saved) => cards(saved), onCancel: () => cards(t) }) });
+  const cards = (t) => renderTargets(box, { targets: t, leads, lines: ['agri', 'pack'], onEdit: () => { location.hash = '#targets'; } }); // set on the Targets screen (WO-29)
   cards(targets);
 }
 

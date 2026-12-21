@@ -1363,7 +1363,8 @@
     "staff-accounts",
     "staff-ui",
     "storage",
-    "web-guards"
+    "web-guards",
+    "work-week"
    ],
    "usedBy": [
     "agri-catalogue",
@@ -1451,6 +1452,11 @@
      "name": "mayConfirm",
      "from": "confirmation-limits",
      "as": "mayConfirm"
+    },
+    {
+     "name": "workWeek",
+     "from": "work-week",
+     "as": "workWeek"
     }
    ],
    "offers": [],
@@ -1464,7 +1470,8 @@
     "packaging-catalogue",
     "site-basics",
     "site-data",
-    "staff-ui"
+    "staff-ui",
+    "work-week"
    ],
    "calls": {},
    "sends": [],
@@ -2949,7 +2956,8 @@
    "uses": [
     "packaging-3d",
     "packaging-catalogue",
-    "social-links"
+    "social-links",
+    "work-week"
    ],
    "usedBy": [
     "agri-catalogue",
@@ -2971,7 +2979,8 @@
    "imports": [
     "packaging-3d",
     "packaging-catalogue",
-    "social-links"
+    "social-links",
+    "work-week"
    ],
    "calls": {},
    "sends": [],
@@ -3938,12 +3947,14 @@
   },
   "targets": {
    "name": "Monthly targets",
-   "does": "The month's targets per line, and progress against them.",
+   "does": "The month's targets per line, set month by month on the manager's Targets screen, and progress against them.",
    "kind": "sales",
    "files": [
     "lib/targets.js",
     "lib/targets-progress.js",
-    "src/scripts/team/targets.js"
+    "src/scripts/team/targets.js",
+    "src/scripts/team/manager/targets-screen.js",
+    "src/components/team/views/Targets.astro"
    ],
    "tests": [
     "test/targets.test.js"
@@ -3963,7 +3974,8 @@
     "analytics",
     "enquiry-work",
     "manager-reports",
-    "site-log"
+    "site-log",
+    "team-workspace"
    ],
    "plugOrder": 23,
    "receives": [
@@ -4037,6 +4049,7 @@
     "social-links",
     "staff-accounts",
     "staff-ui",
+    "targets",
     "work-week"
    ],
    "usedBy": [],
@@ -4059,6 +4072,7 @@
     "social-links",
     "staff-accounts",
     "staff-ui",
+    "targets",
     "work-week"
    ],
    "calls": {
@@ -4249,8 +4263,10 @@
     "storage"
    ],
    "usedBy": [
+    "enquiries",
     "enquiry-work",
     "manager-reports",
+    "site-data",
     "staff-accounts",
     "team-workspace"
    ],

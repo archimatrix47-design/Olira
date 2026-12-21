@@ -33,6 +33,7 @@ if (LINE === 'manager') {
     ask: (opts) => import('./manager/ask.js').then((m) => m.show(opts)),
     view3d: () => import('./package-3d.js').then((m) => m.show()),
     workweek: () => import('./manager/work-week.js').then((m) => m.show()),
+    targets: () => import('./manager/targets-screen.js').then((m) => m.show()),
   });
 } else {
   VIEWS.social = () => import('./social.js').then((m) => m.show());

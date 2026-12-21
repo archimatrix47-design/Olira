@@ -33,7 +33,8 @@
     "staff-accounts",
     "staff-ui",
     "storage",
-    "web-guards"
+    "web-guards",
+    "work-week"
   ],
   "data": [],
   "reads": []

@@ -3,7 +3,7 @@
 // With JavaScript (src/scripts/common.js) it validates field by field, posts to
 // /api/inquiry, and if sending fails keeps the text and offers WhatsApp, email
 // and phone with the message already written.
-import { contact } from '../../lib/site-data';
+import { contact, answerHours } from '../../lib/site-data';
 import { EU_COFFEE } from '../../scripts/eu-coffee.js';
 
 interface Props {
@@ -139,6 +139,17 @@ const terms = extra === 'port';
   <button class="btn btn-lg btn-primary" type="submit">{submitLabel}</button>
   {/* told, not asked: no tick box (the owner, WO-25) */}
   <p class="note form-privacy">We use these details only to answer you. <a href="/privacy/">Privacy</a></p>
+  {/* when we answer and what comes after (WO-29); the hours come from the manager's Working week */}
+  <div class="form-next">
+    <p class="note" data-answer-hours>{answerHours}</p>
+    <h3 class="form-next-title">What happens next</h3>
+    <ol class="note form-next-steps">
+      <li>We read your request and answer.</li>
+      <li>You get a quote with the price and terms.</li>
+      <li>{attachments ? 'A mockup of your design to approve.' : 'A sample, if you ask for one.'}</li>
+      <li>You confirm, and we agree payment and delivery.</li>
+    </ol>
+  </div>
   <p class="form-status" role="status" aria-live="polite"></p>
   <div class="form-fail" hidden>
     <strong data-unsure={`Your ${noun} may not have arrived`}>Your {noun} was not sent</strong>

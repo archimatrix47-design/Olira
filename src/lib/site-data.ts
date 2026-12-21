@@ -50,6 +50,7 @@ export const products = read<Product[]>('products.json', []);
 // normalise() is the server's own: older records read as bags with the three studio sizes.
 import { normalise, withoutPrices, FAMILIES } from '../../lib/packaging-rules.js';
 import { view3dLive } from '../../lib/box-styles.js';
+import { weekOf, hoursLine } from '../../lib/working-time.js';
 export { FAMILIES };
 // No price: the team's prices are for our quotes only and never reach a page (WO-21, withoutPrices).
 export interface PackagingSize { id: string; label: string; w: number | null; d: number | null; h: number | null; minOrder: number | null }
@@ -104,6 +105,9 @@ const telegramUrl = /^https:\/\/\S+$/.test(social.telegram || '') ? social.teleg
 
 // Fallbacks match the published company details, used only if the admin has
 // cleared a field.
+/** The office hours under both forms (WO-29), from the manager's Working week; the owner's hours until it is saved. Read at build, so a change shows after the nightly refresh. */
+export const answerHours = hoursLine(weekOf(read<object | null>('work-week.json', null, true)));
+
 export const contact = {
   telegramHref: telegramUrl,
   telegramLabel: telegramUrl ? telegramLabel(telegramUrl) : '',

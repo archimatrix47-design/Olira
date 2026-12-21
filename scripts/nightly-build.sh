@@ -28,7 +28,7 @@ HOME_DIR="${NIGHTLY_HOME:-$HOME}"
 APP="${1:-$HOME_DIR/olira}"
 NODEVER="${NODEVER:-20}"
 # the data files the pages are built from: keep in step with src/lib/site-data.ts (test/nightly-build.test.js checks)
-DATA_FILES="products.json packaging-products.json packaging-3d.json certifications.json partners.json contact-details.json social-links.json"
+DATA_FILES="products.json packaging-products.json packaging-3d.json certifications.json partners.json contact-details.json social-links.json work-week.json"
 
 now() { date '+%Y-%m-%d %H:%M:%S'; }
 fail() {

@@ -190,6 +190,10 @@ test('6. agriculture input: the sesame specification', async () => {
   assert.ok(sesame, 'the seeded sesame product');
   const r = await req('POST', '/api/products', { token: T.agri, body: { product: { ...sesame, spec: { moisture: '6% max', aflatoxin: '4 ppb total max', hsCode: '1207.40', terms: 'FOB Djibouti <b>only</b>', bogus: 'dropped' } } } });
   assert.equal(r.status, 200, r.text);
+  // the manager's working week (WO-29): Saturday closed; the forms' hours line follows it at the build
+  const ww = (await req('GET', '/api/team/work-week', { token: T.mgr })).json.week;
+  assert.equal((await req('POST', '/api/team/work-week', { token: T.agri, body: { week: { ...ww, hours: { ...ww.hours, sat: null } } } })).status, 403, 'only the manager sets the week');
+  assert.equal((await req('POST', '/api/team/work-week', { token: T.mgr, body: { week: { ...ww, hours: { ...ww.hours, sat: null } } } })).status, 200);
 });
 
 test('7. storage: what was entered is stored clean, in its normal form', () => {
@@ -289,6 +293,12 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   assert.match(sesame, /1207\.40/);
   assert.ok(!sesame.includes('<b>only</b>'), 'text from the team is never markup');
   assert.ok(read(path.join('agriculture', 'index.html')).includes(T.certFile), 'the certificate links to its document');
+  // under both forms: the hours from the working week, and each line's own third step (WO-29)
+  for (const [page, third] of [['agriculture', 'A sample, if you ask for one.'], ['packaging', 'A mockup of your design to approve.']]) {
+    const html = read(path.join(page, 'index.html'));
+    assert.ok(html.includes('We answer Monday to Friday, 8:30 to 17:30, Addis Ababa time (UTC+3).'), `${page}: the hours of the saved week`);
+    assert.ok(html.includes('What happens next') && html.includes(third), `${page}: what happens next`);
+  }
   // the home page: the partner logo
   const home = read('index.html');
   assert.ok(home.includes('Pipeline Partner') && home.includes(T.partnerLogo), 'the partner logo is on the home page');

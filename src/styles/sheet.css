@@ -248,6 +248,11 @@
 /* under each send button: what the details are for, and the Privacy page (WO-25) */
 .form-privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: -6px 0 0; }
 .form-privacy a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* when we answer and what happens next (WO-29) */
+.form-next { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.form-next p { margin: 0; }
+.form-next-title { margin: 6px 0 0; font-size: .9375rem; font-weight: 600; color: var(--ink); }
+.form-next-steps { display: grid; gap: 4px; margin: 0; padding-left: 1.4em; }
 /* the families: one segmented control */
 .families { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 4px; border-radius: var(--r-pill); background: var(--fill-1); }
 .fam { flex: none; height: 36px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: 500 .875rem/1 var(--font-sans); cursor: pointer; transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease); }
