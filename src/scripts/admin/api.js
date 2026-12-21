@@ -26,7 +26,7 @@ export const readStoredToken = (key) => { try { return localStorage.getItem(key)
 let onExpired = () => {};
 export const whenSessionExpires = (fn) => { onExpired = fn; };
 
-export class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+export class ApiError extends Error { constructor(msg, status, field) { super(msg); this.status = status; if (field) this.field = field; } }
 
 export async function api(path, { method = 'GET', body, form } = {}) {
   const headers = {};
@@ -44,7 +44,7 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     onExpired();
     throw new ApiError('Your session has ended. Sign in again.', 401);
   }
-  if (!res.ok) throw new ApiError(data?.error || `Something went wrong (${res.status}).`, res.status);
+  if (!res.ok) throw new ApiError(data?.error || `Something went wrong (${res.status}).`, res.status, typeof data?.field === 'string' ? data.field : null); // field: which one to correct
   return data;
 }
 

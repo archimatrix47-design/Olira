@@ -213,6 +213,11 @@ test('a client who did not come from the website: no email address, no message, 
   const words = (el) => el.textContent.replace(/\s+/g, ' ').trim(), both = { ...r.inquiry, quote: q, quotes: [q] };
   const bar = words(quoteBar(both, {})), form = words(quoteBuilder(both, {}));
   for (const w of ['Saved, not sent', 'no email address', 'Download the PDF', 'Print or save as PDF', 'I sent it another way']) assert.ok(bar.includes(w), w);
+  // WO-14: the quote as text for a chat, then one press to say it went by WhatsApp or Telegram
+  assert.match(bar, /Copy the quote as text Download the PDF Print or save as PDF Then, once they have it: Sent by WhatsApp Sent by Telegram I sent it another way$/);
+  const { chatText } = await import('../src/scripts/team/quote-send.js');
+  assert.match(chatText(both, q), new RegExp(`^Hello ${both.name.split(' ')[0]}, this is Olira Packaging about your request.*\\n\\nQuote ${q.number}\\n.*\\nTotal: ETB `, 's'));
+  assert.doesNotMatch(words(quoteBar({ ...both, quote: { ...q, sent: { at: new Date().toISOString(), how: 'whatsapp' } } }, {})), /Sent by WhatsApp|Then, once/);
   assert.ok(form.includes('Save the quote') && form.includes('This enquiry has no email address.'));
   const { composer } = await import('../src/scripts/team/compose.js'), write = words(composer(both, {}));
   assert.match(write, /has no email address, so the website cannot write .* Open in my email app/);

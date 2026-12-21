@@ -2,7 +2,7 @@
 // (both lines, and the form to set them) and each team's Insights (its own line).
 import { h, api, toast } from '../admin/api.js';
 import { progress } from '../../../lib/targets-progress.js';
-import { noValueNote } from '../../../lib/lead-rules.js';
+import { noValueNote, twoPartsText, othersSince, othersNote } from '../../../lib/lead-rules.js';
 import { LINE_LABEL } from './session.js';
 
 const n = (v) => Number(v || 0).toLocaleString('en-US');
@@ -28,13 +28,14 @@ export function renderTargets(box, { targets, leads, lines, onEdit }) {
     return h('div', { class: 't-targets-line' },
       h('h3', {}, `${LINE_LABEL[line]}, ${p.month.name}`),
       meter('Enquiries received', p.enquiries),
+      p.parts.all ? h('p', { class: 'a-note' }, `${twoPartsText(p.parts)}.`) : null,
       meter('Quotes sent', p.quotes),
       meter('Value won', p.wonValue, wonUnit),
       p.wonValue.otherCurrency ? h('p', { class: 'a-note' }, `${p.wonValue.otherCurrency} won enquiry${p.wonValue.otherCurrency === 1 ? ' was' : 's were'} agreed or quoted in another currency and ${p.wonValue.otherCurrency === 1 ? 'is' : 'are'} not in this sum.`) : null,
       p.wonValue.withoutValue ? h('p', { class: 'a-note' }, `${noValueNote(p.wonValue.withoutValue)}: not in this sum.`) : null);
   });
   // no edit button on a team's Insights: nothing is passed (replaceChildren would write "null")
-  box.replaceChildren(...[h('div', { class: 't-targets' }, ...cards), onEdit ? h('div', { class: 'a-actions' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: onEdit }, 'Set targets')) : null].filter(Boolean));
+  box.replaceChildren(...[h('div', { class: 't-targets' }, ...cards), h('p', { class: 'a-note t-others' }, othersNote(othersSince(leads))), onEdit ? h('div', { class: 'a-actions' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: onEdit }, 'Set targets')) : null].filter(Boolean));
 }
 
 /** The manager's form: both lines, saved together. */

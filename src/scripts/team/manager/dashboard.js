@@ -7,6 +7,7 @@ import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
 import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
 import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
+import { fromWebsite, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong, unsentOf, closedUnanswered } from '../../../../lib/lead-rules.js';
 import { referenceOf } from '../../../../lib/enquiry.js';
 import { monthOf } from '../../../../lib/targets-progress.js';
@@ -64,18 +65,20 @@ function renderKpis(a, leads, days) {
   const cur = inPeriod(leads, days), prev = inPeriod(leads, days, days);
   const t = a.totals, p = a.previous;
   const rate = (n, v) => (v ? (n / v) * 100 : null);
-  const curRate = rate(cur.length, t.uniques), prevRate = rate(prev.length, p.uniques);
+  // visitors turn into website enquiries: a client who called or came in is left out (WO-14)
+  const curRate = rate(cur.filter(fromWebsite).length, t.uniques), prevRate = rate(prev.filter(fromWebsite).length, p.uniques);
   const split = { agri: cur.filter((l) => lineOfLead(l) === 'agri').length, pack: cur.filter((l) => lineOfLead(l) === 'pack').length };
 
   $('#ovKpis').replaceChildren(
     kpiCard({ label: 'Visitors', value: int(t.uniques), delta: delta(t.uniques, p.uniques), spark: a.series.map((d) => d.uniques), context: `${int(t.views)} page views, ${t.viewsPerVisitor ?? 0} per visitor` }),
-    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), spark: dailyCounts(a.series, leads), context: `Agriculture ${split.agri}, packaging ${split.pack}` }),
+    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), spark: dailyCounts(a.series, leads), context: `${twoPartsText(twoParts(cur))}. Agriculture ${split.agri}, packaging ${split.pack}` }),
     // over 100 means visits went uncounted (tracking blocked, or counted later than the enquiries): said, not shown
     kpiCard({ label: 'Enquiries per 100 visitors', value: per100(curRate), delta: believable(curRate) && believable(prevRate) ? delta(curRate, prevRate, { points: true }) : null, context: curRate > 100 ? 'More enquiries than counted visitors: some visits were not tracked, so the rate cannot be read' : 'How well visits turn into enquiries' }),
     kpiCard({ label: 'Engaged visits', value: t.engagedRate == null ? NO_DATA : pct(t.engagedRate, 0), delta: t.engagedRate == null || p.engagedRate == null ? null : delta(t.engagedRate, p.engagedRate, { points: true }), spark: a.series.map((d) => (d.leaves ? (d.engaged / d.leaves) * 100 : 0)), sparkLabel: 'Engaged share per day', context: t.avgSeconds == null ? 'Stayed 15 seconds or read half the page' : `Average ${duration(t.avgSeconds)} on a page` }),
     // over every enquiry a day old or more; accepting one is not contacting the buyer (lib/lead-rules.js)
     contactCard(cur, prev),
   );
+  $('#ovOthers').textContent = `${othersNote(othersSince(leads))} Enquiries per 100 visitors and "contacted within 24 hours" count website enquiries only.`;
 }
 
 // who holds what: open enquiries per person, overdue follow-ups, and the ones nobody has
@@ -134,13 +137,13 @@ function renderTrend(a, leads) {
   const dates = a.series.map((d) => d.date);
   const current = a.series.map((d) => d.uniques);
   const previous = a.previousSeries.map((d) => d.uniques);
-  const marks = dailyCounts(a.series, leads);
+  const marks = dailyCounts(a.series, leads.filter(fromWebsite)); // the dots are website enquiries, against website visitors
   const box = $('#ovTrend');
   if (!current.some(Boolean) && !previous.some(Boolean)) { box.replaceChildren(empty('No visits recorded in this period yet.')); return; }
   const total = current.reduce((n, v) => n + v, 0), prevTotal = previous.reduce((n, v) => n + v, 0);
   box.replaceChildren(
-    trendChart({ dates, current, previous, marks, width: box.clientWidth, label: `Daily visitors: ${int(total)} this period against ${int(prevTotal)} in the previous period, with ${marks.reduce((n, v) => n + v, 0)} enquiries.`, unit: 'visitors', markLabel: 'enquiries' }),
-    tableFor('Daily visitors and enquiries', ['Date', 'Visitors', 'Previous period', 'Page views', 'Enquiries'], a.series.map((d, i) => [shortDate(d.date), int(d.uniques), int(previous[i]), int(d.views), int(marks[i])])));
+    trendChart({ dates, current, previous, marks, width: box.clientWidth, label: `Daily visitors: ${int(total)} this period against ${int(prevTotal)} in the previous period, with ${marks.reduce((n, v) => n + v, 0)} website enquiries.`, unit: 'visitors', markLabel: 'website enquiries' }),
+    tableFor('Daily visitors and enquiries', ['Date', 'Visitors', 'Previous period', 'Page views', 'Website enquiries'], a.series.map((d, i) => [shortDate(d.date), int(d.uniques), int(previous[i]), int(d.views), int(marks[i])])));
 }
 
 function renderFacts(a, leads, days) {

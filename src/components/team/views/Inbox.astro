@@ -9,6 +9,7 @@ const { manager, pack, team } = Astro.props;
     <ul class="t-summary" id="inboxKpis" aria-label={manager ? 'Numbers for both lines' : 'Your numbers'}></ul>
     <p class="t-phone-line" id="inboxGist"></p>
     <div class="row" style="--gap:6px">
+      <button class="btn btn-primary btn-sm" type="button" id="inboxAdd">Add an enquiry</button>
       {manager && <button class="btn btn-ghost btn-sm" type="button" id="inboxCsv">Download CSV</button>}
       <button class="btn btn-ghost btn-sm" type="button" id="inboxRefresh">Refresh</button>
     </div>

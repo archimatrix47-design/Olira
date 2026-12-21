@@ -6,8 +6,12 @@
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
 import { unsentQuote, noValueNote } from '../../../lib/lead-rules.js';
-import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY } from './buyer-groups.js';
+import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY, asLead, BEFORE } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
+import { openAddEnquiry, customerList } from './add-enquiry.js';
+import { againButton } from './outcome.js';
+import { mountCustomerImport } from './customers.js';
+import { CLOSED } from './session.js';
 
 /* ---------------- the view ---------------- */
 let buyers = [];
@@ -22,13 +26,16 @@ export async function show({ params } = {}) {
     $('#buyerSort').addEventListener('change', () => { renderList(); writeUrl(); });
     $('#buyerLine')?.addEventListener('change', () => { renderList(); writeUrl(); });
     arrowKeys($('#buyerList'), '.t-row', (key) => select(key, { push: false }));
+    if (boss()) mountCustomerImport({ onSaved: () => show({ params: new URLSearchParams(location.hash.split('?')[1] || '') }) });
   }
   if (params?.get('q') != null) $('#buyerSearch').value = params.get('q');
   if (params?.get('sort') && $(`#buyerSort option[value="${CSS.escape(params.get('sort'))}"]`)) $('#buyerSort').value = params.get('sort');
   const view = $('[data-view="buyers"]');
   view.setAttribute('aria-busy', 'true');
   try {
-    buyers = groupBuyers(await leads()).map(summarise);
+    // the customers from before the website are known here, and counted nowhere until they order
+    const [list, before] = await Promise.all([leads(), customerList()]);
+    buyers = groupBuyers([...list, ...before.map(asLead)]).map(summarise);
     const want = params?.get('b');
     // a buyer answers to every name it has: company, email address and phone number
     const named = (k) => (k && buyers.find((b) => b.keys.includes(k))?.key) || null;
@@ -69,6 +76,10 @@ function renderList() {
     return;
   }
   ul.replaceChildren(...list.map((b) => {
+    if (!b.leads.length) return h('li', {}, h('button', { type: 'button', class: 't-row', 'data-id': b.key, 'aria-label': `${b.name}, ${BEFORE}`, 'aria-current': b.key === selected ? 'true' : null, onclick: (e) => select(b.key, { focus: true, event: e }) },
+      h('span', { class: 't-row-top' }, h('strong', {}, b.name)),
+      h('span', { class: 't-row-sub' }, [b.company && b.people[0]?.name ? b.people[0].name : null, b.products.join(', ')].filter(Boolean).join(', ')),
+      h('span', { class: 't-row-meta' }, h('span', { class: 't-chip' }, BEFORE), boss() ? b.lines.map((ln) => h('span', { class: `a-tag ${ln}` }, LINE_LABEL[ln])) : null)));
     const spoken = [b.name, b.market, `${b.leads.length} ${b.leads.length === 1 ? 'enquiry' : 'enquiries'}`, b.open ? `${b.open} open` : null, b.won ? `${b.won} won` : null, `last contact ${timeAgo(new Date(b.last).toISOString())}`].filter(Boolean).join(', ');
     return h('li', {}, h('button', { type: 'button', class: 't-row', 'data-id': b.key, 'aria-label': spoken, 'aria-current': b.key === selected ? 'true' : null, onclick: (e) => select(b.key, { focus: true, event: e }) },
       h('span', { class: 't-row-top' }, h('strong', {}, b.name), h('time', { datetime: new Date(b.last).toISOString() }, timeAgo(new Date(b.last).toISOString()))),
@@ -77,6 +88,7 @@ function renderList() {
         h('span', { class: 't-chip' }, `${b.leads.length} ${b.leads.length === 1 ? 'enquiry' : 'enquiries'}`),
         b.open ? h('span', { class: 't-chip' }, `${b.open} open`) : null,
         b.won ? h('span', { class: 'a-tag stage-won' }, `${b.won} won`) : null,
+        b.before?.length ? h('span', { class: 't-chip' }, BEFORE) : null,
         boss() ? b.lines.map((ln) => h('span', { class: `a-tag ${ln}` }, LINE_LABEL[ln])) : null)));
   }));
 }
@@ -101,25 +113,33 @@ function renderDetail() {
   const box = $('#buyerDetail');
   const b = buyers.find((x) => x.key === selected);
   if (!b) { box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose a buyer'), 'Their people, every enquiry and quote, and where each stands open here.')); return; }
+  // "New order for this client" (WO-14, point 3): the last order's lines in a new quote, the old one untouched;
+  // a customer from before the website, or one without a closed order, starts the form with their details
+  const last = b.leads.find((l) => CLOSED.includes(l.status) && l.quote), p = b.people[0] || {};
+  const order = last ? againButton(last) : h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => openAddEnquiry({ prefill: { name: p.name, company: b.company || '', phone: p.phone, email: p.email, product: b.products[0] || '', line: b.lines[0], way: b.leads.length ? 'call' : 'customer' }, onAdded: (rec) => { location.hash = `#inbox?lead=${encodeURIComponent(rec.id)}`; } }) }, 'New order for this client');
   box.replaceChildren(
     backButton('Buyers', back),
     h('header', { class: 't-detail-head' },
       h('div', {}, h('h2', {}, b.name), h('p', {}, [b.market, b.lines.map((ln) => LINE_LABEL[ln]).join(' and ')].filter(Boolean).join(', ')),
         h('p', { class: 't-chips' },
+          b.before?.length ? h('span', { class: 't-chip' }, BEFORE) : null,
           h('span', { class: 't-chip' }, `${b.leads.length} ${b.leads.length === 1 ? 'enquiry' : 'enquiries'}`),
           h('span', { class: 't-chip' }, `${b.open} open`),
           b.won ? h('span', { class: 'a-tag stage-won' }, `${b.won} won`) : null,
-          b.lost ? h('span', { class: 't-chip' }, `${b.lost} lost`) : null))),
+          b.lost ? h('span', { class: 't-chip' }, `${b.lost} lost`) : null)),
+      h('div', { class: 'a-actions' }, order)),
     h('section', { class: 't-section' }, h('h3', {}, 'People'),
       h('ul', { class: 't-people-list' }, b.people.map((p) => h('li', {},
         h('strong', {}, p.name || 'No name given'),
         p.email ? h('a', { href: `mailto:${p.email}` }, p.email) : null,
         p.phone ? phone(p) : null,
         p.nameOnly ? h('p', { class: 't-mail-note' }, NAME_ONLY) : null)))),
+    b.before?.length ? h('section', { class: 't-section' }, h('h3', {}, BEFORE),
+      h('dl', { class: 't-facts' }, ...b.before.flatMap((c) => [c.buys ? fact('What they buy', c.buys) : null, c.note ? fact('Note', c.note) : null, fact('In the list since', `${formatDate(c.at)}${c.by?.name ? `, imported by ${c.by.name}` : ''}`)]))) : null,
     h('section', { class: 't-section' }, h('h3', {}, 'At a glance'),
       h('dl', { class: 't-facts' },
         fact('First enquiry', b.first ? `${formatDate(b.first)}, ${timeAgo(b.first)}` : 'Unknown'),
-        fact('Last contact', timeAgo(new Date(b.last).toISOString())),
+        fact('Last contact', b.leads.length ? timeAgo(new Date(b.last).toISOString()) : 'No enquiry in the tools yet'),
         fact('Quoted', money(b.quoted) || 'Nothing quoted yet'),
         fact('Won', [money(b.wonValue), noValueNote(b.wonWithoutValue)].filter(Boolean).join(', ') || 'Nothing won yet'),
         b.products.length ? fact('Asked about', b.products.join(', ')) : null,

@@ -9,7 +9,28 @@ const { manager, pack } = Astro.props;
       <h1 id="h-buyers">Buyers <span class="a-h1-count" id="buyerCount"></span></h1>
       <p>{manager ? 'Everyone who has enquired, in both lines, grouped by company: their people, every enquiry and quote, and where each stands.' : 'Everyone who has enquired, grouped by company: their people, every enquiry and quote, and where each stands. A returning buyer is recognised here.'}</p>
     </div>
+    {manager && <button class="btn btn-secondary btn-sm" type="button" id="buyerImport">Import customers</button>}
   </div>
+  {manager && (
+    <div class="a-card t-import" id="customerImport" hidden aria-labelledby="h-import">
+      <h2 id="h-import">Import the customers you already have</h2>
+      <p>Your customers from before the website, from a spreadsheet, once: they are then recognised when they call. They count in no figure until they order. They are never shown on the website.</p>
+      <ol class="t-import-steps">
+        <li><button class="btn btn-ghost btn-sm" type="button" id="customerTemplate">Download the template</button> and copy your list into it: Name, Company, Phone, Email, What they buy, Note. A name or a company, and a phone number or an email address, are enough.</li>
+        <li>In Excel: File, Save as, "CSV UTF-8 (Comma delimited)". In Google Sheets: File, Download, "Comma-separated values".</li>
+        <li>Choose the line they buy from, then the file. You see what will be added before anything is saved.</li>
+      </ol>
+      <div class="row" style="--gap:8px">
+        <fieldset class="a-seg" id="customerLine"><legend class="sr-only">They buy from</legend>
+          <label><input type="radio" name="customerLine" value="agri"><span>Agriculture</span></label>
+          <label><input type="radio" name="customerLine" value="pack"><span>Packaging</span></label>
+        </fieldset>
+        <input type="file" id="customerFile" class="sr-only" accept=".csv,text/csv">
+        <label class="btn btn-primary btn-sm" for="customerFile">Choose the CSV file</label>
+      </div>
+      <div id="customerPreview" aria-live="polite"></div>
+    </div>
+  )}
   <div class="a-card t-toolbar">
     <div class="t-toolbar-row">
       <label class="sr-only" for="buyerSearch">Search buyers</label>

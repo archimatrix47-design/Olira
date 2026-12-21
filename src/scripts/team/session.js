@@ -41,7 +41,7 @@ export const stageName = (id) => STAGES.find((s) => s.id === id)?.label || id;
 /** Active people who can hold an enquiry of this line. */
 export const teamOf = (line) => session.members.filter((m) => m.role === line);
 
-const WORK_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote', 'quote-sent', 'accepted']);
+const WORK_TYPES = new Set(['reply', 'call', 'whatsapp', 'email', 'meeting', 'quote', 'quote-sent', 'accepted', 'first']);
 /** When the enquiry was last actually worked on: a reply, call, quote or stage change. */
 export function lastTouch(l) {
   const times = [Date.parse(l.createdAt)];
@@ -73,6 +73,8 @@ export function followupsOf(list, now = Date.now()) {
     const saved = unsentQuote(l);
     // whatever the stage: the buyer is waiting for a quote that is ready
     if (saved) { const at = Date.parse(saved.at) + 24 * H; if (!(now < at)) out.push({ lead: l, kind: 'saved', label: 'Quote saved, not sent', due: Number.isFinite(at) ? at : now }); }
+    // what was promised to the client, on its day; until then the fixed rules wait (WO-14)
+    else if (l.nextStep?.on) { if (l.nextStep.on <= dayKey(now)) out.push({ lead: l, kind: 'step', label: `Promised: ${l.nextStep.text || 'get back to the client'}`, due: dayStart(l.nextStep.on) }); }
     else if (l.status === 'new' && age > 4 * H) out.push({ lead: l, kind: 'accept', label: 'Waiting to be accepted', due: Date.parse(l.createdAt) + 4 * H });
     else if (l.status === 'read' && !hasContact(l) && quiet > 24 * H) out.push({ lead: l, kind: 'contact', label: 'Accepted, buyer not contacted yet', due: lastTouch(l) + 24 * H });
     else if (l.status === 'quoted' && quiet > 5 * 24 * H) out.push({ lead: l, kind: 'quote', label: 'Quote sent, time to follow up', due: lastTouch(l) + 5 * 24 * H });

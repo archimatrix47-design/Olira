@@ -434,3 +434,35 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-min-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 /* pipeline: what moved into a stage in the last day, below its most urgent cards */
 .t-col-fresh { margin: 6px 4px 0; font-size: .75rem; font-weight: 600; color: var(--ink-2); text-transform: none; }
+
+/* Add an enquiry (WO-14): a client who called, wrote or came in. Phone first; full screen on a phone */
+.t-add-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+.t-add-form { text-align: left; gap: 12px; }
+.t-add-form > h2, .t-add-form > .a-note { text-align: left; }
+.t-add-form .a-field > span:first-child, .t-add-more > summary { font-size: .875rem; font-weight: 600; color: var(--ink); }
+.t-add-form .a-warn { color: var(--danger); font-weight: 600; }
+.t-add-form .a-warn:empty, .t-add-who:empty { display: none; }
+.t-add-line { justify-self: start; }
+.t-add-who { display: grid; gap: 8px; }
+.t-add-known { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
+.t-add-known p { color: var(--ink); }
+.t-add-known .a-actions, .t-add-form .t-add-known .a-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; grid-template-columns: none; }
+.t-add-known .a-actions .btn { width: auto; }
+.t-add-promise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: 10px; align-items: end; }
+.t-add-promise .t-add-on[hidden] { display: none; }
+.t-add-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.t-add-file .btn, .t-add-known .btn { min-height: 44px; }
+.t-add-more { display: grid; gap: 12px; }
+.t-add-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.t-add-more[open] > summary { margin-bottom: 4px; }
+.t-add-more > .a-field + .a-field { margin-top: 12px; }
+.t-add-actions { position: sticky; bottom: -18px; background: var(--surface); padding-bottom: 6px; }
+@media (max-width: 760px) {
+  .t-add-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+  .t-add-promise { grid-template-columns: 1fr; }
+}
+/* where an enquiry came from when not from the website, and what was promised to the client */
+.t-next-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0 0 10px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--fill-1); font-size: .9375rem; color: var(--ink); }
+.t-next-step .a-actions { display: flex; gap: 4px; padding: 0; }
+.t-next-step.is-empty { background: none; padding: 0; }
+.t-next-step .btn { min-height: 44px; }

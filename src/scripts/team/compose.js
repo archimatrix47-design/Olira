@@ -7,7 +7,7 @@ import { detailsOf, GENERIC, unsentQuote } from '../../../lib/lead-rules.js';
 import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
 import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
 import { askedFor } from './buyer-groups.js';
-import { downloadPdf, settle, canEmail } from './quote-send.js';
+import { downloadPdf, settle, canEmail, quoteText } from './quote-send.js';
 import { session, lineOf } from './session.js';
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
@@ -95,21 +95,6 @@ export function templatesFor(l) {
     },
     ...common,
   };
-}
-
-/** The quote as plain text for an email body. */
-export function quoteText(q) {
-  if (!q) return '';
-  const cash = (n) => money(q.currency, n);
-  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${unitMoney(q.currency, it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${cash(it.qty * it.price)}`);
-  if (q.extra) lines.push(`${q.extraLabel || 'Other charges'}: ${cash(q.extra)}`);
-  const t = q.terms || {};
-  const terms = [
-    t.incoterm ? `Terms: ${t.incoterm}${t.port ? ` ${t.port}` : ''}` : t.port ? `Delivery: ${t.port}` : null,
-    t.packing ? `Packing: ${t.packing}` : null, t.shipment ? `Shipment: ${t.shipment}` : null, t.leadTime ? `Lead time: ${t.leadTime}` : null,
-    t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${longDate(q.validUntil)}` : null,
-  ].filter(Boolean);
-  return [`Quote ${q.number}`, ...lines, `Total: ${cash(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
 }
 
 // The certificates a team can attach: uploaded and not expired (the server checks

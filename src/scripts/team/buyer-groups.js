@@ -1,6 +1,6 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
-import { detailsOf, lineOfLead, phoneOf, productsAsked, latestQuote, sentQuote, worthOf, withoutValue } from '../../../lib/lead-rules.js';
+import { detailsOf, lineOfLead, phoneOf, phoneMark, productsAsked, latestQuote, sentQuote, worthOf, withoutValue } from '../../../lib/lead-rules.js';
 import { withText } from '../whatsapp-text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
@@ -10,10 +10,7 @@ const LEGAL = /\b(l\.?l\.?c|ltd|limited|plc|inc|incorporated|corp|corporation|co
 export const companyKey = (name) => String(name || '').toLowerCase().replace(LEGAL, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** A phone number as one buyer's mark, however it was typed; none for made-up ones such as 0900000000. */
-function phoneKey(l) {
-  const p = phoneOf({ phone: l.phone, line: 'pack' }), digits = p ? p.e164.slice(1) || p.call : '';
-  return digits.length >= 9 && !/(\d)\1{5}/.test(digits) ? digits : '';
-}
+const phoneKey = (l) => phoneMark(l.phone);
 
 /** The contact details a buyer is known by: email address, its business domain, phone number. A company name is not one: anybody can type it. */
 const contactMarks = (l) => { const email = String(l.email || '').trim().toLowerCase(), d = domainOf(l), phone = phoneKey(l); return [d && `dom:${d}`, email && `em:${email}`, phone && `ph:${phone}`].filter(Boolean); };
@@ -130,8 +127,54 @@ export function byValue(line) {
   return (a, b) => quotedIn(b, own) - quotedIn(a, own) || quotedIn(b, other) - quotedIn(a, other) || b.last - a.last;
 }
 
-/** What the list and the detail show about one buyer. */
-export function summarise({ key, keys = [key], leads: ls }) {
+/* ---------- customers from before the website (WO-14) ---------- */
+
+/** A customer from the imported list, in the shape of an enquiry so it groups with the client's own enquiries; never counted as one. */
+export const asLead = (c) => ({ id: c.id, createdAt: c.at, name: c.name || '', company: c.company || '', email: c.email || '', phone: c.phone || '', product: c.buys || '', message: c.note || '', line: c.line, status: 'customer', customer: c });
+export const BEFORE = 'Customer before the website';
+
+/** The digits that say who a number is, however it is typed: without 00, the country code 251 and a leading 0. */
+const core = (v) => String(v || '').replace(/\D/g, '').replace(/^00/, '').replace(/^251/, '').replace(/^0+/, '');
+/**
+ * "Who is it" while a phone number or an email address is typed into "Add an enquiry": the clients it
+ * may be, at most three, newest first. A number matches from six digits, as it is being typed.
+ * [{ key, name, line: what is known in one line, open: their open enquiry or null, latest, customer }]
+ */
+export function whoIsIt({ phone = '', email = '' } = {}, list = [], customers = []) {
+  const p = core(phone), e = String(email || '').trim().toLowerCase();
+  if (p.length < 6 && !e) return [];
+  const hit = (x) => (p.length >= 6 && core(x.phone).startsWith(p) && core(x.phone).length >= p.length) || (e && String(x.email || '').trim().toLowerCase() === e);
+  const found = [...list.filter(hit), ...customers.map(asLead).filter(hit)];
+  if (!found.length) return [];
+  return groupBuyers(found).map((g) => {
+    const b = summarise({ ...g, leads: [...g.leads, ...list.filter((l) => !g.leads.includes(l) && g.leads.some((x) => sameClient(x, l)))] });
+    const real = b.leads.filter((l) => !l.customer), open = real.find((l) => OPEN.includes(l.status)) || null, customer = b.before?.[0] || null;
+    const quote = real.map(theirQuote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0];
+    const said = [b.name !== (real[0]?.name || customer?.name) && (real[0]?.name || customer?.name) ? `${real[0]?.name || customer?.name}, ${b.name}` : b.name,
+      real.length ? `${real.length} ${real.length === 1 ? 'enquiry' : 'enquiries'}` : BEFORE,
+      quote ? `last quote ${money({ [quote.currency]: Number(quote.total) })}` : null,
+      open ? `1 open${open.assignee ? `, held by ${open.assignee.name}` : ''}` : null,
+      !real.length && customer?.buys ? `buys ${customer.buys}` : null].filter(Boolean).join(', ');
+    return { key: b.key, name: b.name, said, open, latest: real[0] || null, customer, person: real[0] || asLead(customer || {}) };
+  }).sort((x, y) => (Date.parse(y.latest?.createdAt) || 0) - (Date.parse(x.latest?.createdAt) || 0)).slice(0, 3);
+}
+const sameClient = (a, b) => { const m = new Set(contactMarks(a)); return contactMarks(b).some((k) => m.has(k)); };
+
+/** What the list and the detail show about one buyer. Customers from the imported list are known, not counted. */
+export function summarise({ key, keys = [key], leads: all }) {
+  const ls = all.filter((l) => !l.customer), before = all.filter((l) => l.customer).map((l) => l.customer);
+  if (!ls.length) {
+    const c = before[0] || {};
+    return { key, keys, leads: [], before, people: before.map((x) => ({ name: x.name || '', email: x.email || '', phone: x.phone || '', lead: asLead(x), nameOnly: false })), company: c.company || null,
+      name: c.company || c.name || c.phone || c.email || 'Unknown buyer', market: null, lines: [...new Set(before.map((x) => x.line))], first: null, last: 0, // after every client with an enquiry
+      open: 0, won: 0, lost: 0, quoted: {}, wonValue: {}, wonWithoutValue: 0, products: [...new Set(before.map((x) => x.buys).filter(Boolean))], ports: [] };
+  }
+  const b = summariseLeads({ key, keys, leads: ls });
+  b.before = before;
+  for (const x of before) if (!b.people.some((p) => (x.email && p.email === x.email) || (x.phone && phoneMark(p.phone) && phoneMark(p.phone) === phoneMark(x.phone)))) b.people.push({ name: x.name || '', email: x.email || '', phone: x.phone || '', lead: asLead(x), nameOnly: false });
+  return b;
+}
+function summariseLeads({ key, keys = [key], leads: ls }) {
   const people = [], unproven = new Set(split(ls).filter((p) => p.nameOnly).flatMap((p) => p.leads));
   for (const l of ls) {
     const email = String(l.email || '').trim().toLowerCase();

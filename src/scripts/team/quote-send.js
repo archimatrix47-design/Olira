@@ -4,9 +4,10 @@
 import { h, api, toast, getToken, formatDate, timeAgo } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { sentOf } from '../../../lib/lead-rules.js';
-import { SENT_ANOTHER_WAY } from '../../../lib/quote-rules.js';
+import { SENT_ANOTHER_WAY, money, unitMoney, longDate } from '../../../lib/quote-rules.js';
+import { helloText } from './buyer-groups.js';
 
-export const HOW = { email: 'by email', whatsapp: 'by WhatsApp', hand: 'by hand', mailbox: 'from their own mailbox' };
+export const HOW = { email: 'by email', whatsapp: 'by WhatsApp', telegram: 'by Telegram', hand: 'by hand', mailbox: 'from their own mailbox' };
 export const NOT_SENT = 'Saved, not sent';
 /** An address the website can write to: not every client comes from the website's form. */
 export const canEmail = (l) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(l?.email || '').trim());
@@ -30,6 +31,21 @@ export async function settle(l, q, how, text) {
   } catch (e) { toast(e.message, 'error'); return null; }
 }
 
+/** The quote as plain text for an email body. */
+export function quoteText(q) {
+  if (!q) return '';
+  const cash = (n) => money(q.currency, n);
+  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${unitMoney(q.currency, it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${cash(it.qty * it.price)}`);
+  if (q.extra) lines.push(`${q.extraLabel || 'Other charges'}: ${cash(q.extra)}`);
+  const t = q.terms || {};
+  const terms = [
+    t.incoterm ? `Terms: ${t.incoterm}${t.port ? ` ${t.port}` : ''}` : t.port ? `Delivery: ${t.port}` : null,
+    t.packing ? `Packing: ${t.packing}` : null, t.shipment ? `Shipment: ${t.shipment}` : null, t.leadTime ? `Lead time: ${t.leadTime}` : null,
+    t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${longDate(q.validUntil)}` : null,
+  ].filter(Boolean);
+  return [`Quote ${q.number}`, ...lines, `Total: ${cash(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
+}
+
 /* ---------- the PDF ---------- */
 async function pdfFile(l, q) {
   let res;
@@ -42,7 +58,13 @@ function keep(file) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-const reminder = (l, q) => (sentOf(l, q) ? '' : ' Once the buyer has it, press "I sent it another way".');
+const reminder = (l, q) => (sentOf(l, q) ? '' : ' Once the buyer has it, press "Sent by WhatsApp" or "Sent by Telegram".');
+/** The quote as text for a chat (WO-14): the first words, then the quote, ready to paste in WhatsApp or Telegram. */
+export const chatText = (l, q) => `${helloText(l)}\n\n${quoteText(q)}`;
+async function copyText(l, q) {
+  try { await navigator.clipboard.writeText(chatText(l, q)); toast(`Quote ${q.number} copied as text. Paste it in the chat.${reminder(l, q)}`); }
+  catch (e) { toast('Copying did not work here. Use "Download the PDF" instead.', 'error'); }
+}
 export async function downloadPdf(l, q) {
   try { keep(await pdfFile(l, q)); toast(`Quote ${q.number} downloaded.${reminder(l, q)}`); } catch (e) { toast(e.message, 'error'); }
 }
@@ -65,7 +87,12 @@ export function quoteBar(l, { onChange, onSend, onPrint }) {
       h('span', { title: formatDate(sent ? new Date(sent.at).toISOString() : q.at) }, sent ? `${stateOf(l, q).replace(/^Sent (.)/, (_, a) => a.toUpperCase())}.` : `Saved ${timeAgo(q.at)}${q.by?.name ? ` by ${q.by.name}` : ''}. ${canEmail(l) ? 'The buyer does not have it yet.' : 'This enquiry has no email address: send the PDF by WhatsApp or print it, then say so here.'}`)),
     h('div', { class: 'a-actions' },
       !sent && canEmail(l) ? btn('Send by email', onSend, 'btn-primary') : null,
-      btn('Download the PDF', () => downloadPdf(l, q)), canShare() ? btn('Share the PDF', () => sharePdf(l, q)) : null,
-      btn('Print or save as PDF', onPrint),
-      sent ? null : btn('I sent it another way', async () => { const rec = await sentAnotherWay(l, q); if (rec) onChange(rec); })));
+      // a phone hands the PDF to WhatsApp or Telegram; a laptop copies the quote as text or downloads it
+      canShare() ? btn('Share the PDF', () => sharePdf(l, q), !sent && !canEmail(l) ? 'btn-primary' : 'btn-secondary') : null,
+      btn('Copy the quote as text', () => copyText(l, q)),
+      btn('Download the PDF', () => downloadPdf(l, q)),
+      btn('Print or save as PDF', onPrint)),
+    sent ? null : h('div', { class: 'a-actions t-sent-how' }, h('span', { class: 'a-note' }, 'Then, once they have it:'),
+      ...['whatsapp', 'telegram'].map((how) => btn(`Sent by ${SENT_ANOTHER_WAY[how]}`, async (e) => { if (e.currentTarget.disabled) return; e.currentTarget.disabled = true; const rec = await settle(l, q, how); if (rec) onChange(rec); else e.currentTarget.disabled = false; })),
+      btn('I sent it another way', async () => { const rec = await sentAnotherWay(l, q); if (rec) onChange(rec); })));
 }

@@ -9,12 +9,12 @@ import * as store from '../../admin/store.js';
 import { barList, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard } from '../../admin/widgets.js';
 import { int, pct, NO_DATA } from '../../../../lib/format.js';
-import { inPeriod, closedIn, quotedIn, firstSent, sentQuote, personFigure } from '../../../../lib/lead-rules.js';
+import { inPeriod, closedIn, quotedIn, firstSent, sentQuote, personFigure, fromWebsite, othersSince, othersNote, CONTACT_TYPES } from '../../../../lib/lead-rules.js';
 import { session, leads, followupsOf, OPEN, LINE_LABEL } from '../session.js';
 import { money, wonMoney } from './pipeline.js';
 
 const view = () => $('[data-view="people"]');
-const CONTACT = new Set(['call', 'whatsapp', 'email', 'meeting', 'quote-sent']);
+const CONTACT = new Set([...CONTACT_TYPES].filter((t) => t !== 'reply')); // replies are counted on their own
 let all = [];
 
 export async function show() {
@@ -40,7 +40,7 @@ function statsFor(m, days) {
     m,
     open: held.filter((l) => OPEN.includes(l.status)).length,
     overdue: followupsOf(all).filter((d) => d.lead.assignee?.id === m.id).length,
-    taken: arrived.length,
+    taken: arrived.length, other: arrived.filter((l) => !fromWebsite(l)).length,
     contact: personFigure(arrived, m.id),
     replies: acts.filter((a) => a.type === 'reply').length,
     contacts: acts.filter((a) => CONTACT.has(a.type)).length,
@@ -79,6 +79,7 @@ function render() {
     contactCard(cur, prev),
     kpiCard({ label: 'Win rate', value: won + lost ? pct((won / (won + lost)) * 100, 0) : NO_DATA, context: won + lost ? `${won} won, ${lost} lost this period` : 'Nothing closed this period' }),
   );
+  $('#peopleOthers').textContent = `${othersNote(othersSince(all))} "Taken this period" says how many of them came another way.`;
 
   const table = $('#peopleTable');
   if (!rows.length) {
@@ -92,7 +93,7 @@ function render() {
         h('th', { scope: 'row' }, h('span', { class: 't-person' }, h('a', { href: `#inbox?filter=open&owner=${encodeURIComponent(r.m.id)}` }, r.m.name), h('span', { class: `a-tag ${r.m.role}` }, LINE_LABEL[r.m.role]))),
         h('td', { class: 'num' }, int(r.open)),
         h('td', { class: 'num' }, r.overdue ? h('span', { class: 'a-tag warn' }, int(r.overdue)) : '0'),
-        h('td', { class: 'num' }, int(r.taken)),
+        h('td', { class: 'num' }, r.other ? `${int(r.taken)} (${int(r.other)} other)` : int(r.taken)),
         h('td', { class: 'num' }, r.contact.share == null ? NO_DATA : pct(r.contact.share * 100, 0), r.contact.of ? h('small', {}, `${int(r.contact.inTime)} of ${int(r.contact.of)}`) : null),
         h('td', { class: 'num' }, `${int(r.replies)} / ${int(r.contacts)}`),
         h('td', { class: 'num' }, int(r.quotes), r.quoteValue ? h('small', {}, r.quoteValue) : null),

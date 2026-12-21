@@ -6,6 +6,7 @@ import * as store from '../../admin/store.js';
 import { columns, barList, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
 import { int, pct, hours, delta, NO_DATA } from '../../../../lib/format.js';
+import { fromWebsite, sourceOf, SOURCE_LABEL, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand, whyLost, whyLostByProduct } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
 
@@ -51,12 +52,17 @@ function render() {
   const open = all.filter((l) => OPEN.includes(l.status)).length;
 
   $('#enKpis').replaceChildren(
-    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), context: both ? `Agriculture ${cur.filter((l) => lineOfLead(l) === 'agri').length}, packaging ${cur.filter((l) => lineOfLead(l) === 'pack').length}` : 'Against the period before' }),
+    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), context: `${twoPartsText(twoParts(cur))}${both ? `. Agriculture ${cur.filter((l) => lineOfLead(l) === 'agri').length}, packaging ${cur.filter((l) => lineOfLead(l) === 'pack').length}` : ''}` }),
     kpiCard({ label: 'Open pipeline', value: int(open), context: `${all.filter((l) => l.status === 'new').length} new, ${all.filter((l) => l.status === 'quoted').length} quoted, across all time` }),
     contactCard(cur, prev),
     kpiCard({ label: 'Win rate', value: winRate == null ? NO_DATA : pct(winRate, 0), context: won + lost ? `${won} won, ${lost} lost this period` : 'Mark enquiries Won or Lost to measure it' }),
     kpiCard({ label: 'Average lead score', value: avgScore == null ? NO_DATA : String(Math.round(avgScore)), delta: avgScore == null || prevAvg == null ? null : delta(avgScore, prevAvg), context: 'Out of 100, from the details buyers give' }),
   );
+  // from which day clients who did not use the website are in these figures, and how this period's came (WO-14)
+  $('#enOthers').textContent = `${othersNote(othersSince(everything))} Enquiries per 100 visitors and "contacted within 24 hours" count website enquiries only.`;
+  const ways = {};
+  for (const l of cur) ways[sourceOf(l)] = (ways[sourceOf(l)] || 0) + 1;
+  $('#enWays').replaceChildren(barList(Object.entries(ways).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: SOURCE_LABEL[k], value: v })), { emptyText: 'No enquiries in this period.' }));
 
   // volume over time, by business line
   const buckets = bucketsFor(days).map((b) => {

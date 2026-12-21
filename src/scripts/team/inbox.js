@@ -6,8 +6,11 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
+import { WAYS, SOURCE_LABEL, sourceOf, fromWebsite } from '../../../lib/lead-rules.js';
+import { openAddEnquiry } from './add-enquiry.js';
+import { askDialog } from '../admin/ask-dialog.js';
 import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered } from '../../../lib/lead-rules.js';
-import { hours, int, pct } from '../../../lib/format.js';
+import { hours, int, pct, dayKey } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
@@ -60,6 +63,8 @@ export async function show({ params }) {
     $('#inboxProduct').addEventListener('change', () => { renderList(); writeUrl(); });
     let t; $('#inboxSearch').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { renderList(); writeUrl(); }, 200); });
     $('#inboxRefresh').addEventListener('click', () => load(true));
+    // a client who called, wrote or came in (WO-14): the new enquiry opens once it is added
+    $('#inboxAdd').addEventListener('click', () => openAddEnquiry({ onAdded: (rec) => { replace(rec); location.hash = `#inbox?lead=${encodeURIComponent(rec.id)}`; } }));
     // phones: the filters open and close behind one button
     $('#inboxFilterBtn').addEventListener('click', () => {
       const box = $('#inboxFilters'), open = !box.classList.contains('is-open');
@@ -252,6 +257,7 @@ function renderList() {
       boss() ? LINE_LABEL[lineOf(l)] : null,
       l.assignee ? (isMine(l) ? 'Accepted by you' : `Held by ${l.assignee.name}`) : boss() && OPEN.includes(l.status) ? 'Not handed out' : null,
       l.files?.length ? `${l.files.length} file${l.files.length === 1 ? '' : 's'}` : null,
+      fromWebsite(l) ? null : SOURCE_LABEL[sourceOf(l)],
       `Received ${timeAgo(l.createdAt)}`,
     ].filter(Boolean).join('. ');
     const btn = h('button', { type: 'button', class: 't-row', 'data-id': l.id, 'aria-label': spoken, 'aria-current': l.id === selectedId ? 'true' : null, onclick: (e) => select(l.id, { focus: true, scroll: true, event: e }) },
@@ -268,6 +274,7 @@ function renderList() {
         ...termChips(l).slice(0, 2).map((c) => h('span', { class: 't-chip' }, c)),
         ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
         notSent(l) ? h('span', { class: 't-chip t-flag' }, 'Quote saved, not sent') : null,
+        fromWebsite(l) ? null : h('span', { class: 't-chip' }, SOURCE_LABEL[sourceOf(l)]),
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
         l.design ? h('span', { class: 't-files' }, 'Studio design') : null,
@@ -355,7 +362,8 @@ function renderDetail() {
     d.incoterm ? fact('Incoterm', d.incoterm === 'Other' ? 'Another term (see the message)' : d.incoterm) : null,
     d.window ? fact('Shipment window', d.window) : null,
     l.sample === true ? fact('Sample', 'Would like a sample first (tick box on the form)') : null,
-    fact('Received', `${formatDate(l.createdAt)}, ${timeAgo(l.createdAt)}`));
+    fromWebsite(l) ? null : fact('How they reached us', SOURCE_LABEL[sourceOf(l)]),
+    fact(l.addedBy ? 'Contacted us' : 'Received', `${formatDate(l.createdAt)}, ${timeAgo(l.createdAt)}`));
 
   const parts = [
     backButton('Inbox', back),
@@ -367,6 +375,7 @@ function renderDetail() {
       h('div', { class: 'a-lead-meta' },
         boss() ? h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]) : null,
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
+        fromWebsite(l) ? null : h('span', { class: 'a-tag t-source' }, SOURCE_LABEL[sourceOf(l)]),
         notSent(l) ? h('span', { class: 'a-tag warn' }, 'Quote saved, not sent') : null,
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
@@ -374,9 +383,10 @@ function renderDetail() {
     ...(past?.nameOnly ? [h('p', { class: 't-mail-note' }, NAME_ONLY)] : []),
     ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, past.earlier ? `${historyLine(past, session.user?.id)} ` : null, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': past.earlier ? 'See all enquiries from this buyer' : 'See the earlier enquiries with this company name' }, past.earlier ? 'See all' : 'See the earlier enquiries'))] : []),
     ownerBar,
+    nextStepLine(l),
     jumpBar(l),
     ...(['won', 'lost'].includes(l.status) ? [section(stageName(l.status), outcomePanel(l, { onChange: replace }))] : []),
-    section('Buyer', facts,
+    section('Buyer', facts, h('div', { class: 'a-actions' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => editDetails(l) }, 'Edit details')),
       h('details', { class: 't-why' }, h('summary', {}, `Why the lead scores ${sc.score}`),
         h('ul', { class: 'a-why' }, sc.checks.map((c) => h('li', { class: c.ok ? '' : 'miss' }, h('span', { class: 'pts' }, pointsOf(c)), c.label))))),
     section('Message', h('p', { class: 'a-lead-msg' }, String(l.message || '').trim() || 'No message.')),
@@ -395,6 +405,44 @@ function renderDetail() {
     h('span', { class: 'a-note' }, 'Removes it and its files for good. Mark it Lost or Archived to keep it.')));
   box.replaceChildren(...parts);
 }
+
+/** What was promised, and by when: the enquiry's next step (WO-14, WO-11). */
+function nextStepLine(l) {
+  const s = l.nextStep;
+  if (!OPEN.includes(l.status)) return null;
+  const btn = (text, onclick) => h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick }, text);
+  if (!s?.on) return h('div', { class: 't-next-step is-empty' }, btn('Set a next step', () => setNextStep(l)));
+  const day = new Date(`${s.on}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return h('div', { class: 't-next-step' }, h('p', {}, h('strong', {}, 'Next step: '), `${s.text || 'Get back to the client'}, by ${day}${s.by?.name ? ` (${s.by.id === session.user?.id ? 'you' : s.by.name})` : ''}.`),
+    h('div', { class: 'a-actions' }, btn('Done', () => stepPost(l, { done: true }, 'Done. It is off Follow-ups.')), btn('Change', () => setNextStep(l))));
+}
+async function setNextStep(l) {
+  const text = h('input', { class: 'input', name: 'text', maxlength: '200', autocomplete: 'off', value: l.nextStep?.text || '', placeholder: 'Send the price, call back, send a sample' });
+  const on = h('input', { class: 'input', name: 'on', type: 'date', min: dayKey(), value: l.nextStep?.on || dayKey() });
+  const body = await askDialog({ title: 'Next step', body: 'It shows in Follow-ups on its day; until then the usual reminders wait.', fields: [h('label', { class: 'a-field' }, h('span', {}, 'What'), text), h('label', { class: 'a-field' }, h('span', {}, 'By'), on)], confirm: 'Save the next step',
+    read: () => { if (!text.value.trim()) throw new Error('Write the next step in a line.'); if (!on.value) throw new Error('Choose the day.'); return { text: text.value, on: on.value }; } });
+  if (body) stepPost(l, body, 'Next step saved.');
+}
+async function stepPost(l, body, ok) {
+  try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/next-step`, { method: 'POST', body }); replace(r.inquiry); toast(ok); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+/** "Edit details" (SX-5): a name or number taken on the phone, corrected; the timeline says what changed. */
+async function editDetails(l) {
+  const box = (label, name, value, attrs = {}) => h('label', { class: 'a-field' }, h('span', {}, label), h('input', { class: 'input', name, value: value || '', autocomplete: 'off', ...attrs }));
+  const fields = [box('Name', 'name', l.name, { maxlength: '100' }), box('Company', 'company', l.company, { maxlength: '100' }), box('Phone', 'phone', l.phone, { type: 'tel', inputmode: 'tel', maxlength: '40' }), box('Email', 'email', l.email, { type: 'email', inputmode: 'email', maxlength: '200' }), box('Quantity', 'quantity', l.quantity || detailsOfQuantity(l), { maxlength: '60' })];
+  const value = (n) => fields.map((f) => f.querySelector('input')).find((i) => i.name === n).value.trim();
+  const next = await askDialog({ title: `Edit details: ${l.name || 'this client'}`, body: 'What you change is written in the timeline, with what it was.', fields, confirm: 'Save details',
+    read: () => { if (!value('phone') && !value('email')) throw new Error('Keep a phone number or an email address: one is enough.'); return Object.fromEntries(['name', 'company', 'phone', 'email', 'quantity'].map((k) => [k, value(k)])); } });
+  if (!next) return;
+  if (next.quantity === (l.quantity || detailsOfQuantity(l))) delete next.quantity; // the quantity read from the message stays read from it
+  try {
+    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/details`, { method: 'POST', body: next });
+    replace(r.inquiry); toast(r.unchanged ? 'Nothing changed.' : 'Details saved. The timeline says what changed.');
+  } catch (e) { toast(e.message, 'error'); }
+}
+const detailsOfQuantity = (l) => scoreOf(l).details.volume || '';
 
 /** "Save and send": the reply opens with the quote in it, ready to be read through and sent. */
 function openReply(rec) {
@@ -657,7 +705,7 @@ function logForm(l, keep = {}) {
 
 /* ---------- timeline ---------- */
 function timeline(l) {
-  const items = l.again ? [] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
+  const items = l.again ? [] : l.addedBy ? [{ at: l.addedAt || l.createdAt, title: `Added by ${l.addedBy.name}: ${WAYS[l.source] || 'not from the website'}` }] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
   for (const x of l.history || []) items.push({ at: x.at, title: `Moved to ${stageName(x.status)}${x.by ? ` by ${x.by.name}` : ''}` });
   const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
   for (const a of l.activity || []) {
@@ -671,6 +719,9 @@ function timeline(l) {
     else if (a.type === 'copied') items.push({ at: a.at, title: `Copied as the new enquiry ${a.text}${by}` });
     else if (a.type === 'again') items.push({ at: a.at, title: `Copied from the order ${a.text}${by}` });
     else if (a.type === 'file') items.push({ at: a.at, title: `File added${by}`, text: a.text });
+    else if (a.type === 'first') items.push({ at: a.at, title: `${WAYS[a.how] || 'First contact'}, the first conversation${by}`, text: a.text, kind: 'contact' });
+    else if (a.type === 'details') items.push({ at: a.at, title: `Details changed${by}`, text: a.text, kind: 'note' });
+    else if (a.type === 'step') items.push({ at: a.at, title: `Next step${by}`, text: a.text, kind: 'note' });
     else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });
   }

@@ -32,6 +32,8 @@
   "lead-store",
   "quote-pdf",
   "enquiry-work",
+  "staff-intake",
+  "customer-list",
   "targets",
   "analytics",
   "confirmation-limits",
@@ -251,7 +253,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 28,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "adminAuth",
@@ -515,7 +517,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 27,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -643,7 +645,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 22,
+   "plugOrder": 24,
    "receives": [
     {
      "name": "dataDir",
@@ -954,7 +956,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 23,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",
@@ -1111,6 +1113,93 @@
     "social:live"
    ],
    "checkedBy": "test/api.test.js checks numbers never appear in public responses."
+  },
+  "customer-list": {
+   "name": "Customers before the website",
+   "does": "The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised.",
+   "kind": "sales",
+   "files": [
+    "lib/customer-list.js",
+    "src/scripts/team/customers.js"
+   ],
+   "tests": [
+    "test/customer-list.test.js"
+   ],
+   "data": [
+    "customers.json"
+   ],
+   "reads": [],
+   "uses": [
+    "enquiry-work",
+    "facts-spreadsheet",
+    "lead-store",
+    "site-basics",
+    "staff-accounts",
+    "staff-intake",
+    "staff-ui",
+    "storage"
+   ],
+   "usedBy": [
+    "enquiry-work",
+    "staff-intake"
+   ],
+   "plugOrder": 22,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    }
+   ],
+   "offers": [],
+   "routes": [
+    "GET /api/team/customers",
+    "GET /api/team/customers/template",
+    "POST /api/team/customers/import",
+    "DELETE /api/team/customers/:id"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiry-work",
+    "facts-spreadsheet",
+    "site-basics",
+    "staff-accounts",
+    "staff-intake",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
   },
   "deploy-tools": {
    "name": "Deploy and upkeep",
@@ -1282,9 +1371,10 @@
     "manager-reports",
     "packaging-catalogue",
     "product-pages",
-    "site-shell"
+    "site-shell",
+    "staff-intake"
    ],
-   "plugOrder": 24,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "rateLimit",
@@ -1423,6 +1513,7 @@
     "branding",
     "certificates",
     "contact",
+    "customer-list",
     "email",
     "enquiries",
     "image-upload",
@@ -1433,6 +1524,7 @@
     "quote-pdf",
     "site-basics",
     "staff-accounts",
+    "staff-intake",
     "staff-ui",
     "storage",
     "targets",
@@ -1441,6 +1533,7 @@
    "usedBy": [
     "ai-access",
     "analytics",
+    "customer-list",
     "enquiries",
     "lead-store",
     "manager-reports",
@@ -1448,6 +1541,7 @@
     "packing-list",
     "quote-pdf",
     "staff-accounts",
+    "staff-intake",
     "staff-ui",
     "targets",
     "team-workspace"
@@ -1524,7 +1618,8 @@
     "saveIntakeFiles",
     "removeLeadFiles",
     "parseIntake",
-    "workspaceUrl"
+    "workspaceUrl",
+    "seen"
    ],
    "routes": [
     "GET /api/team/inquiries",
@@ -1532,6 +1627,8 @@
     "POST /api/team/inquiries/:id/again",
     "DELETE /api/team/inquiries/:id",
     "POST /api/team/inquiries/:id/activity",
+    "POST /api/team/inquiries/:id/next-step",
+    "POST /api/team/inquiries/:id/details",
     "POST /api/team/inquiries/:id/quote",
     "POST /api/team/inquiries/:id/quote/sent",
     "POST /api/team/inquiries/:id/reply",
@@ -1542,6 +1639,7 @@
    "guards": 0,
    "imports": [
     "contact",
+    "customer-list",
     "email",
     "enquiries",
     "image-upload",
@@ -1550,6 +1648,7 @@
     "quote-pdf",
     "site-basics",
     "staff-accounts",
+    "staff-intake",
     "staff-ui",
     "targets"
    ],
@@ -1593,6 +1692,7 @@
    ],
    "usedBy": [
     "agri-catalogue",
+    "customer-list",
     "packaging-catalogue"
    ],
    "plugOrder": null,
@@ -1762,11 +1862,13 @@
    "usedBy": [
     "admin-tools",
     "analytics",
+    "customer-list",
     "enquiries",
     "enquiry-work",
     "quote-pdf",
     "site-health",
-    "site-log"
+    "site-log",
+    "staff-intake"
    ],
    "plugOrder": 18,
    "receives": [
@@ -2057,7 +2159,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 29,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "distPath",
@@ -2221,6 +2323,7 @@
     "product-pages",
     "site-data",
     "site-log",
+    "staff-intake",
     "staff-ui",
     "team-workspace"
    ],
@@ -2802,10 +2905,12 @@
     "analytics",
     "certificates",
     "contact",
+    "customer-list",
     "enquiries",
     "enquiry-work",
     "site-log",
     "staff-accounts",
+    "staff-intake",
     "storage",
     "web-guards"
    ],
@@ -2885,7 +2990,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 25,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",
@@ -2964,7 +3069,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 26,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -3243,6 +3348,7 @@
     "ai-access",
     "analytics",
     "certificates",
+    "customer-list",
     "enquiries",
     "enquiry-work",
     "manager-reports",
@@ -3252,6 +3358,7 @@
     "partners",
     "quote-pdf",
     "social-links",
+    "staff-intake",
     "staff-ui",
     "targets",
     "team-workspace"
@@ -3351,6 +3458,98 @@
    "hears": [],
    "checkedBy": "test/workspace.test.js signs in as each role and checks what each may reach."
   },
+  "staff-intake": {
+   "name": "Clients beyond the website",
+   "does": "Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand.",
+   "kind": "sales",
+   "files": [
+    "lib/staff-intake.js",
+    "src/scripts/team/add-enquiry.js"
+   ],
+   "tests": [
+    "test/staff-intake.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "customer-list",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "packaging-catalogue",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "storage"
+   ],
+   "usedBy": [
+    "customer-list",
+    "enquiry-work"
+   ],
+   "plugOrder": 21,
+   "receives": [
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "readTeam",
+     "from": "staff-accounts",
+     "as": "readTeam"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "catalogue",
+     "from": "packaging-catalogue",
+     "as": "catalogue"
+    },
+    {
+     "name": "seen",
+     "from": "enquiry-work",
+     "as": "seen"
+    }
+   ],
+   "offers": [],
+   "routes": [
+    "POST /api/team/new-enquiry"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiries",
+    "enquiry-work",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui"
+   ],
+   "calls": {
+    "customer-list": [
+     "/api/team/customers"
+    ],
+    "enquiry-work": [
+     "/api/team/inquiries/:x"
+    ],
+    "packaging-catalogue": [
+     "/api/packaging-products"
+    ]
+   },
+   "sends": [],
+   "hears": []
+  },
   "staff-ui": {
    "name": "Staff look and parts",
    "does": "What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard.",
@@ -3400,6 +3599,7 @@
     "branding",
     "certificates",
     "contact",
+    "customer-list",
     "email",
     "enquiries",
     "enquiry-work",
@@ -3414,6 +3614,7 @@
     "site-log",
     "social-links",
     "staff-accounts",
+    "staff-intake",
     "targets",
     "team-workspace"
    ],
@@ -3519,7 +3720,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 31,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "PORT",
@@ -3605,7 +3806,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 30,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3674,6 +3875,7 @@
     "certificates",
     "confirmation-limits",
     "contact",
+    "customer-list",
     "email",
     "enquiries",
     "enquiry-work",
@@ -3689,6 +3891,7 @@
     "site-log",
     "social-links",
     "staff-accounts",
+    "staff-intake",
     "startup",
     "static-site",
     "targets",
@@ -3749,7 +3952,7 @@
     "manager-reports",
     "site-log"
    ],
-   "plugOrder": 21,
+   "plugOrder": 23,
    "receives": [
     {
      "name": "dataDir",
