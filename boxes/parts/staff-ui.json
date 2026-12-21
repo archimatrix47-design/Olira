@@ -18,7 +18,8 @@
     "src/scripts/admin/ask-dialog.js"
   ],
   "tests": [
-    "test/fake-page.js"
+    "test/fake-page.js",
+    "test/staff-ui.test.js"
   ],
   "checkedBy": "test/staff-numbers.test.js reads its formats; browser checks use every screen.",
   "uses": [

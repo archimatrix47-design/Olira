@@ -304,7 +304,8 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
   .t-inbox { grid-template-columns: minmax(0, 1fr); }
   .t-list { position: static; max-height: none; }
   .t-inbox.is-detail > .t-list, .t-inbox:not(.is-detail) > .t-detail { display: none; }
-  .md-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin: -4px 0 8px -6px; padding-inline: 6px; border: 0; background: none; color: var(--accent-hover); font: 600 .9375rem/1 var(--font-sans); border-radius: 8px; cursor: pointer; }
+  /* 44 px to touch; the margins keep the word where it stood when the button was 24 px high */
+  .md-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 44px; min-width: 44px; margin: -14px 0 -2px -6px; padding-inline: 6px; border: 0; background: none; color: var(--accent-hover); font: 600 .9375rem/1 var(--font-sans); border-radius: 8px; cursor: pointer; }
   .md-back::before { content: "\2039" / ""; font-size: 1.5rem; line-height: 1; margin-top: -2px; }
   :root[data-theme="dark"] .md-back { color: var(--accent); }
 }
