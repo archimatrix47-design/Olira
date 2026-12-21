@@ -4,7 +4,7 @@
 import { h, api, toast, getToken, formatDate, timeAgo } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { sentOf } from '../../../lib/lead-rules.js';
-import { SENT_ANOTHER_WAY, money, unitMoney, longDate } from '../../../lib/quote-rules.js';
+import { SENT_ANOTHER_WAY, money, unitMoney, longDate, renewedQuote } from '../../../lib/quote-rules.js';
 import { helloText } from './buyer-groups.js';
 
 export const HOW = { email: 'by email', whatsapp: 'by WhatsApp', telegram: 'by Telegram', hand: 'by hand', mailbox: 'from their own mailbox' };
@@ -44,6 +44,16 @@ export function quoteText(q) {
     t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${longDate(q.validUntil)}` : null,
   ].filter(Boolean);
   return [`Quote ${q.number}`, ...lines, `Total: ${cash(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
+}
+
+/** "Renew for 7 days" on an expired quote (WO-11): the same quote as a new version, valid a week from today, still to be sent. */
+export async function renewQuote(l) {
+  const quote = renewedQuote(l.quote), day = quote.validUntil;
+  try {
+    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
+    toast(`Quote ${r.inquiry.quote.number} made, valid until ${longDate(day)}. Send it to the buyer.`);
+    return r.inquiry;
+  } catch (e) { toast(e.message, 'error'); return null; }
 }
 
 /* ---------- the PDF ---------- */

@@ -24,7 +24,8 @@
     "site-shell",
     "staff-ui",
     "storage",
-    "web-guards"
+    "web-guards",
+    "work-week"
   ],
   "data": [
     "team.json"

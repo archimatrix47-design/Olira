@@ -35,6 +35,7 @@
   "staff-intake",
   "customer-list",
   "targets",
+  "work-week",
   "analytics",
   "confirmation-limits",
   "enquiries",
@@ -253,7 +254,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "adminAuth",
@@ -517,7 +518,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -645,7 +646,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 24,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",
@@ -956,7 +957,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "dataDir",
@@ -1374,7 +1375,7 @@
     "site-shell",
     "staff-intake"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "rateLimit",
@@ -1529,7 +1530,8 @@
     "staff-ui",
     "storage",
     "targets",
-    "web-guards"
+    "web-guards",
+    "work-week"
    ],
    "usedBy": [
     "ai-access",
@@ -1545,7 +1547,8 @@
     "staff-intake",
     "staff-ui",
     "targets",
-    "team-workspace"
+    "team-workspace",
+    "work-week"
    ],
    "plugOrder": 20,
    "receives": [
@@ -1652,7 +1655,8 @@
     "staff-accounts",
     "staff-intake",
     "staff-ui",
-    "targets"
+    "targets",
+    "work-week"
    ],
    "calls": {
     "agri-catalogue": [
@@ -1953,7 +1957,8 @@
     "site-shell",
     "staff-accounts",
     "staff-ui",
-    "targets"
+    "targets",
+    "work-week"
    ],
    "usedBy": [
     "agri-catalogue",
@@ -1975,7 +1980,8 @@
     "site-shell",
     "staff-accounts",
     "staff-ui",
-    "targets"
+    "targets",
+    "work-week"
    ],
    "calls": {
     "certificates": [
@@ -2161,7 +2167,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "distPath",
@@ -2992,7 +2998,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -3071,7 +3077,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -3342,7 +3348,8 @@
     "site-shell",
     "staff-ui",
     "storage",
-    "web-guards"
+    "web-guards",
+    "work-week"
    ],
    "usedBy": [
     "admin-panel",
@@ -3363,7 +3370,8 @@
     "staff-intake",
     "staff-ui",
     "targets",
-    "team-workspace"
+    "team-workspace",
+    "work-week"
    ],
    "plugOrder": 6,
    "receives": [
@@ -3449,7 +3457,8 @@
     "enquiry-work",
     "site-basics",
     "site-shell",
-    "staff-ui"
+    "staff-ui",
+    "work-week"
    ],
    "calls": {
     "enquiry-work": [
@@ -3618,7 +3627,8 @@
     "staff-accounts",
     "staff-intake",
     "targets",
-    "team-workspace"
+    "team-workspace",
+    "work-week"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3722,7 +3732,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "PORT",
@@ -3808,7 +3818,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3898,7 +3908,8 @@
     "static-site",
     "targets",
     "thumbs",
-    "web-guards"
+    "web-guards",
+    "work-week"
    ],
    "plugOrder": 1,
    "receives": [],
@@ -4025,7 +4036,8 @@
     "site-shell",
     "social-links",
     "staff-accounts",
-    "staff-ui"
+    "staff-ui",
+    "work-week"
    ],
    "usedBy": [],
    "plugOrder": null,
@@ -4046,7 +4058,8 @@
     "site-shell",
     "social-links",
     "staff-accounts",
-    "staff-ui"
+    "staff-ui",
+    "work-week"
    ],
    "calls": {
     "admin-sign-in": [
@@ -4054,6 +4067,9 @@
     ],
     "staff-accounts": [
      "/api/team/me"
+    ],
+    "work-week": [
+     "/api/team/work-week"
     ]
    },
    "sends": [],
@@ -4204,6 +4220,86 @@
    "routes": [],
    "guards": 0,
    "imports": [],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
+  "work-week": {
+   "name": "Working week and follow-ups",
+   "does": "The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it.",
+   "kind": "sales",
+   "files": [
+    "lib/work-week.js",
+    "lib/working-time.js",
+    "lib/follow-rules.js",
+    "src/scripts/team/manager/work-week.js",
+    "src/components/team/views/WorkWeek.astro"
+   ],
+   "tests": [
+    "test/work-week.test.js"
+   ],
+   "data": [
+    "work-week.json"
+   ],
+   "reads": [],
+   "uses": [
+    "enquiry-work",
+    "staff-accounts",
+    "staff-ui",
+    "storage"
+   ],
+   "usedBy": [
+    "enquiry-work",
+    "manager-reports",
+    "staff-accounts",
+    "team-workspace"
+   ],
+   "plugOrder": 24,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    }
+   ],
+   "offers": [
+    "workWeek"
+   ],
+   "routes": [
+    "GET /api/team/work-week",
+    "POST /api/team/work-week"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiry-work",
+    "staff-accounts",
+    "staff-ui"
+   ],
    "calls": {},
    "sends": [],
    "hears": []

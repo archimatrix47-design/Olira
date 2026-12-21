@@ -1,0 +1,27 @@
+{
+  "id": "work-week",
+  "name": "Working week and follow-ups",
+  "does": "The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/work-week.js",
+    "lib/working-time.js",
+    "lib/follow-rules.js",
+    "src/scripts/team/manager/work-week.js",
+    "src/components/team/views/WorkWeek.astro"
+  ],
+  "tests": [
+    "test/work-week.test.js"
+  ],
+  "uses": [
+    "enquiry-work",
+    "staff-accounts",
+    "staff-ui",
+    "storage"
+  ],
+  "data": [
+    "work-week.json"
+  ],
+  "reads": []
+}

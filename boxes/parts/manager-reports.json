@@ -26,7 +26,8 @@
     "site-shell",
     "staff-accounts",
     "staff-ui",
-    "targets"
+    "targets",
+    "work-week"
   ],
   "data": [],
   "reads": []

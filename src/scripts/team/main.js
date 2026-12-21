@@ -10,6 +10,7 @@ import * as lists from './lists.js';
 import * as account from './account.js';
 import * as store from '../admin/store.js';
 import { session } from './session.js';
+import { weekOf } from '../../../lib/working-time.js';
 import { initShell, watch } from '../admin/tools.js';
 
 const LINE = document.body.dataset.line;               // 'agri' | 'pack' | 'manager'
@@ -31,6 +32,7 @@ if (LINE === 'manager') {
     products: (opts) => import('./manager/products.js').then((m) => m.show(opts)),
     ask: (opts) => import('./manager/ask.js').then((m) => m.show(opts)),
     view3d: () => import('./package-3d.js').then((m) => m.show()),
+    workweek: () => import('./manager/work-week.js').then((m) => m.show()),
   });
 } else {
   VIEWS.social = () => import('./social.js').then((m) => m.show());
@@ -88,6 +90,8 @@ async function start() {
       return;
     }
     Object.assign(session, { user: me.user, members: me.members, line: LINE, oversees: role === 'manager' });
+    // the working week the follow-ups count with (WO-11); the owner's hours until the manager saves one
+    session.week = weekOf((await api('/api/team/work-week').catch(() => null))?.week);
     const chip = $('#teamUser');
     chip.textContent = me.user.name;
     chip.hidden = false;

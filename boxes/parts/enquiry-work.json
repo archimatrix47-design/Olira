@@ -39,11 +39,11 @@
     "test/staff-day.test.js"
   ],
   "uses": [
-    "targets",
     "agri-catalogue",
     "branding",
     "certificates",
     "contact",
+    "customer-list",
     "email",
     "enquiries",
     "image-upload",
@@ -54,11 +54,12 @@
     "quote-pdf",
     "site-basics",
     "staff-accounts",
+    "staff-intake",
     "staff-ui",
     "storage",
+    "targets",
     "web-guards",
-    "staff-intake",
-    "customer-list"
+    "work-week"
   ],
   "data": [],
   "reads": []

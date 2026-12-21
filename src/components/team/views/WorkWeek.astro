@@ -1,0 +1,33 @@
+---
+// Manager: the working week (WO-11, WO-29). Filled in by scripts/team/manager/work-week.js.
+---
+<section class="a-view" data-view="workweek" aria-labelledby="h-workweek" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-workweek">Working week</h1>
+      <p>When the office answers, the days it is closed, and how soon each line answers. Follow-ups, the reminders and the dates on every enquiry count in these hours. The hours also stand under the website's forms, from the next nightly refresh of the pages.</p>
+    </div>
+  </div>
+  <p class="a-note" id="wwSet" aria-live="polite"></p>
+  <form class="t-ww" id="wwForm" novalidate>
+    <div class="a-card">
+      <h2 id="h-ww-hours">Opening hours</h2>
+      <p class="a-note">In Addis Ababa time. Untick a day to close it.</p>
+      <div class="t-ww-days" id="wwDays" role="group" aria-labelledby="h-ww-hours"></div>
+    </div>
+    <div class="a-card">
+      <h2 id="h-ww-limits">How soon we answer</h2>
+      <p class="a-note">Accepting counts working hours from when the enquiry arrived; the others count working days. Contact within 0 days means the same working day.</p>
+      <div class="t-ww-limits" id="wwLimits"></div>
+    </div>
+    <div class="a-card">
+      <h2 id="h-ww-holidays">Holidays</h2>
+      <p class="a-note">Closed days besides the weekly ones. Nothing counts on them.</p>
+      <ul class="a-rows" id="wwHolidays"></ul>
+      <div class="t-ww-add" id="wwAdd"></div>
+      <div id="wwSuggest"></div>
+    </div>
+    <p class="a-warn" id="wwWarn" role="alert"></p>
+    <div class="a-actions t-ww-save"><button class="btn btn-primary" type="submit">Save the working week</button></div>
+  </form>
+</section>

@@ -11,6 +11,9 @@ import { registerWorkspace } from '../lib/workspace.js';
 import { fileLeadStore } from '../lib/lead-store.js';
 import { firstContactAt, contactFigure } from '../lib/lead-rules.js';
 import { fakePage } from './fake-page.js';
+import { DEFAULT_WEEK, WEEKDAYS, dayNumber } from '../lib/working-time.js';
+import { renewedQuote } from '../lib/quote-rules.js';
+import { dueOf } from '../lib/follow-rules.js';
 
 const DAY = 86400000, NOW = Date.now(), ago = (d) => new Date(NOW - d * DAY).toISOString();
 const readJsonFile = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -45,15 +48,19 @@ test('SX-7: "Called, no answer" is kept, moves nothing, is not contact, and is b
   // a call that reached them still moves it, as before; a note still needs its words
   assert.equal((await d.ask('hana', '/activity', { type: 'note' })).http, 400);
   fakePage({});
-  const { followupsOf, session } = await import('../src/scripts/team/session.js');
-  Object.assign(session, { user: { id: 'hana' }, line: 'pack', oversees: false });
-  const at = Date.parse(r.inquiry.activity.at(-1).at);
-  const kinds = (l, now) => followupsOf([l], now).map((f) => f.kind);
-  assert.deepEqual(kinds(r.inquiry, at + 60000), [], 'not again on the same day');
+  const { followupPlan, session } = await import('../src/scripts/team/session.js');
+  // a week open every day, so the next working day is the next day whatever day the test runs (WO-11 counts working days)
+  const always = { ...DEFAULT_WEEK, hours: Object.fromEntries(WEEKDAYS.map((x) => [x, ['00:00', '23:59']])) };
+  Object.assign(session, { user: { id: 'hana' }, line: 'pack', oversees: false, week: always });
+  const at = Date.parse(r.inquiry.activity.at(-1).at), sameDay = Math.min(at + 60000, (dayNumber(at) + 1) * DAY - 3 * 3600000 - 1);
+  const kinds = (l, now) => followupPlan([l], now).map((f) => f.kind);
+  assert.deepEqual(kinds(r.inquiry, sameDay), [], 'not again on the same day');
   assert.deepEqual(kinds(r.inquiry, at + 30 * 3600000), ['retry']);
-  assert.equal(followupsOf([r.inquiry], at + 30 * 3600000)[0].label, 'Called, no answer: try again');
+  assert.equal(followupPlan([r.inquiry], at + 30 * 3600000)[0].label, 'Called, no answer: try again');
   const reached = (await d.ask('hana', '/activity', { type: 'call', text: 'Reached her at last.' })).inquiry;
-  assert.deepEqual([reached.status, kinds(reached, at + 30 * 3600000)], ['contacted', []]);
+  // reached: no more "try again" (what comes next is the usual quiet rule, days later)
+  assert.equal(reached.status, 'contacted');
+  assert.ok(!kinds(reached, at + 30 * 3600000).includes('retry'));
 });
 
 test('SX-12: two presses of "Save quote" at once make one version; the second press on the screen is ignored', async () => {
@@ -100,4 +107,36 @@ test('SX-12: "Undo" puts the enquiry back as it was, only for who moved it, and 
   old.undo = { ...old.undo, at: ago(1), to: 'archived', by: 'hana', h: old.history.length, a: old.activity.length };
   await d.real.put(old);
   assert.match((await d.ask('hana', '/undo', {})).error, /ten minutes/);
+});
+
+test('WO-11: an expired quote is renewed for 7 days as a new version, still to be sent', async () => {
+  const yesterday = new Date(NOW + 3 * 3600000 - DAY).toISOString().slice(0, 10);
+  const q = { number: 'Q-20261201-AAAA', currency: 'ETB', items: [{ item: 'Pizza box', detail: 'Small', qty: 1000, unit: 'pieces', price: 5 }], extra: 0, extraLabel: '', total: 5000, validUntil: yesterday, terms: { payment: 'Half in advance' }, notes: '', at: ago(10), by: { id: 'hana', name: 'Hana' }, sent: { at: ago(10), by: { id: 'hana', name: 'Hana' }, how: 'whatsapp' } };
+  const d = await desk({ status: 'quoted', quote: q, quotes: [q], activity: [{ id: 'a1', type: 'quote-sent', how: 'whatsapp', number: q.number, at: ago(10), by: { id: 'hana', name: 'Hana' } }] });
+  assert.equal(dueOf(await d.now(), { now: NOW }).kind, 'expired', 'past its date: "Expired"');
+  const body = renewedQuote(q, NOW);
+  const r = await d.ask('hana', '/quote', { quote: body });
+  assert.equal(r.http, 200, r.error);
+  assert.notEqual(r.inquiry.quote.number, q.number, 'a new version');
+  assert.equal(r.inquiry.quotes.length, 2, 'the old one is kept');
+  assert.equal(r.inquiry.quote.validUntil, new Date(NOW + 3 * 3600000 + 7 * DAY).toISOString().slice(0, 10), 'a week from today');
+  assert.deepEqual([r.inquiry.quote.total, r.inquiry.quote.sent], [5000, null], 'the same price, still to be sent');
+  assert.equal(r.inquiry.status, 'quoted');
+  assert.equal(dueOf(r.inquiry, { now: NOW }).kind, 'saved', 'now it is to send');
+});
+
+test('WO-11: "The buyer answered" is kept without words, moves nothing, is not contact, and puts the enquiry on top', async () => {
+  const d = await desk({ status: 'contacted', assignee: null, activity: [{ id: 'a1', type: 'call', text: 'Sent the sizes.', at: ago(20), by: { id: 'hana', name: 'Hana' } }] });
+  const before = await d.now();
+  assert.equal(dueOf(before, { now: NOW }).kind, 'quiet', 'gone quiet before');
+  const r = await d.ask('dawit', '/activity', { type: 'answered' });
+  assert.equal(r.http, 200, r.error);
+  assert.deepEqual([r.inquiry.status, r.inquiry.activity.at(-1).type, r.inquiry.assignee ?? null], ['contacted', 'answered', null], 'no stage, and nobody takes it by saying so');
+  assert.equal(firstContactAt(r.inquiry), firstContactAt(before), 'the buyer writing is not our contact');
+  // an accepted enquiry the buyer wrote back on stays Accepted: we have not spoken to them yet
+  const read = await (await desk()).ask('hana', '/activity', { type: 'answered' });
+  assert.deepEqual([read.http, read.inquiry.status], [200, 'read']);
+  const due = dueOf(r.inquiry, { now: NOW });
+  assert.equal(due.kind, 'answered');
+  assert.equal(due.label, 'The buyer answered: waiting for us');
 });

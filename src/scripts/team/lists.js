@@ -1,9 +1,10 @@
 // Follow-ups (what is waiting on the team) and Quotes (every saved quote).
 import { $, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { hours } from '../../../lib/format.js';
-import { session, leads, putLead, OPEN, followupsOf, savedQuotes, reordersDue, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
+import { session, leads, putLead, OPEN, followupPlan, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
+import { dueOf, dueText, groupOf } from '../../../lib/follow-rules.js';
 import { printQuote } from './quote.js';
-import { sentAnotherWay, stateOf } from './quote-send.js';
+import { sentAnotherWay, stateOf, renewQuote } from './quote-send.js';
 import { againButton } from './outcome.js';
 import { sentOf, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
 import { expiryNote, money as cash, longDate } from '../../../lib/quote-rules.js';
@@ -22,32 +23,30 @@ export async function showFollowups() {
   try {
     const all = await leads(true);
     done();
-    // a quote saved a minute ago is listed too, and due a day after it was saved
-    const due = [...savedQuotes(all).map((l) => ({ lead: l, kind: 'saved', saved: unsentQuote(l).at })).sort((a, b) => Date.parse(a.saved) - Date.parse(b.saved)), ...followupsOf(all).filter((d) => d.kind !== 'saved'), ...reordersDue(all)];
+    // three groups by the working week (WO-11): late, due today, the next three working days
+    const due = followupPlan(all);
     if (!due.length) {
       sum.replaceChildren();
-      box.replaceChildren(h('div', { class: 'a-card a-empty' }, h('strong', {}, session.oversees ? 'Nothing is waiting' : 'Nothing is waiting on you'), 'New enquiries, quiet buyers and quotes that need a nudge will appear here.'));
+      box.replaceChildren(h('div', { class: 'a-card a-empty' }, h('strong', {}, session.oversees ? 'Nothing is waiting' : 'Nothing is waiting on you'), 'New enquiries, buyers who answered, promises and quotes that need a nudge appear here, on their day.'));
       return;
     }
     const groups = [
-      ['saved', 'Quotes saved, not sent', 'saved, not sent', 'The buyer does not have them yet. Send each one, or say how you sent it.'],
-      ['accept', 'Waiting to be accepted', 'to accept', 'Over 4 hours old and nobody has taken them.'],
-      ['contact', 'Accepted, not contacted yet', 'to contact', 'Accepted more than a day ago with no reply, call or message logged.'],
-      ['quote', 'Quotes to follow up', 'quotes to chase', 'Quoted more than 5 days ago with nothing since.'],
-      ['quiet', 'Gone quiet', 'gone quiet', 'Contacted, then nothing for a week.'],
-      ['reorder', 'Likely to order again', 'likely to order again', 'They bought before and may need the same about now. To move the day, or to take it away, change the weeks on the enquiry.'],
-    ].map(([kind, title, short, note]) => ({ kind, title, short, note, items: due.filter((d) => d.kind === kind) })).filter((g) => g.items.length);
+      ['late', 'Late', 'late', 'Past the time the working week gives. Start here.'],
+      ['today', 'Due today', 'due today', 'Due before the office closes today.'],
+      ['soon', 'Next three days', 'in the next three days', 'Coming up in the next three working days.'],
+    ].map(([group, title, short, note]) => ({ group, title, short, note, items: due.filter((d) => d.group === group) })).filter((g) => g.items.length);
     // one line that says what is waiting, before the lists
     sum.replaceChildren(...groups.map((g) => h('span', {}, h('strong', {}, String(g.items.length)), ` ${g.short}`)));
-    const SHOWN = 6; // the longest waits first; the rest a click away
-    box.replaceChildren(...groups.map(({ kind, title, note, items }) => {
-      const ul = h('ul', { class: 'a-rows' }, items.map(({ lead: l, due: at, saved }, i) => h('li', { hidden: i >= SHOWN || null },
+    const SHOWN = 8; // the most urgent first; the rest a click away
+    box.replaceChildren(...groups.map(({ group, title, note, items }) => {
+      const ul = h('ul', { class: 'a-rows' }, items.map((d, i) => { const l = d.lead; return h('li', { hidden: i >= SHOWN || null },
         h('a', { class: 'a-row-link', href: `#inbox?lead=${encodeURIComponent(l.id)}` },
           h('div', { class: 'grow' },
             h('strong', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`),
+            h('span', { class: 't-follow-what' }, d.label),
             h('span', {}, `${session.oversees ? `${LINE_LABEL[lineOf(l)]}, ` : ''}${stageName(l.status)}${l.assignee ? `, ${isMine(l) ? 'yours' : l.assignee.name}` : session.oversees ? ', not handed out' : ''}. Arrived ${timeAgo(l.createdAt)}.`)),
-          h('span', { class: `t-follow-when${kind === 'reorder' || (saved && Date.now() - Date.parse(saved) < 86400000) ? ' is-soon' : ''}` }, kind === 'reorder' ? `Around ${longDate(l.outcome.reorder.on)}` : saved ? `Saved ${timeAgo(saved)}` : `Due ${hours((Date.now() - at) / 3600000)} ago`)),
-        kind === 'reorder' ? againButton(l) : null)));
+          h('span', { class: `t-follow-when${group === 'late' ? '' : ' is-soon'}` }, d.kind === 'reorder' ? `Around ${longDate(l.outcome.reorder.on)}` : dueText(d))),
+        d.kind === 'reorder' ? againButton(l) : d.kind === 'expired' && OPEN.includes(l.status) ? h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: async () => { const rec = await renewQuote(l); if (rec) { putLead(rec); showFollowups(); } } }, 'Renew for 7 days') : null); }));
       const more = items.length > SHOWN ? h('button', {
         class: 'btn btn-ghost btn-sm t-follow-more', type: 'button', 'aria-expanded': 'false',
         onclick: (e) => {
@@ -58,8 +57,8 @@ export async function showFollowups() {
           if (!open) ul.children[SHOWN]?.querySelector('a')?.focus();
         },
       }, `Show all ${items.length}`) : null;
-      return h('section', { class: 'a-card t-follow-group', 'aria-labelledby': `fu-${kind}` },
-        h('header', {}, h('h2', { id: `fu-${kind}` }, title, h('b', {}, String(items.length))), h('p', {}, note)),
+      return h('section', { class: `a-card t-follow-group is-${group}`, 'aria-labelledby': `fu-${group}` },
+        h('header', {}, h('h2', { id: `fu-${group}` }, title, h('b', {}, String(items.length))), h('p', {}, note)),
         ul, more);
     }));
   } catch (e) { done(); if (e.status !== 401) toast(e.message, 'error'); }
@@ -87,7 +86,7 @@ export async function showQuotes({ params } = {}) {
     const note = (l, q, current) => (current && OPEN.includes(l.status) ? expiryNote(q.validUntil) : '');
     box.replaceChildren(h('table', { class: 'a-table t-quotes' },
       h('caption', { class: 'sr-only' }, 'Quotes'),
-      h('thead', {}, h('tr', {}, ['Quote', 'Buyer', ...(session.oversees ? ['Line'] : []), 'Total', 'Saved', 'Valid until', 'Enquiry stage', ''].map((t) => h('th', { scope: 'col', class: t === 'Total' ? 'num' : '' }, t)))),
+      h('thead', {}, h('tr', {}, ['Quote', 'Buyer', ...(session.oversees ? ['Line'] : []), 'Total', 'Saved', 'Valid until', 'Next', 'Enquiry stage', ''].map((t) => h('th', { scope: 'col', class: t === 'Total' ? 'num' : '' }, t)))),
       h('tbody', {}, shown.map(({ l, q, current }) => h('tr', {},
         h('th', { scope: 'row', class: 't-quote-no' }, q.number, current ? null : h('span', { class: 'flag info' }, 'Earlier version')),
         h('td', {}, h('span', { class: 't-cut', title: `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}` }, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`)),
@@ -97,14 +96,24 @@ export async function showQuotes({ params } = {}) {
           // an earlier version that was never sent needs no word
           current || sentOf(l, q) ? h('span', { class: sentOf(l, q) ? 't-sent' : 'a-tag warn t-sent' }, stateOf(l, q)) : null),
         h('td', { class: 't-valid' }, longDate(q.validUntil) || 'No date', (() => { const n = note(l, q, current); return n ? h('span', { class: `a-tag${n === 'Expired' ? ' warn' : ''} t-expiry` }, n) : null; })()),
+        h('td', { class: 't-next' }, current ? nextOf(l) : ''),
         h('td', {}, stageName(l.status)),
         h('td', {}, h('div', { class: 't-quote-actions' }, leadLink(l),
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': `Print quote ${q.number}`, onclick: () => printQuote(l, q) }, 'Print'),
-          waiting({ l, current }) ? h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `I sent it another way: quote ${q.number}`, onclick: () => settleHere(l, q) }, 'I sent it another way') : null))))),
+          waiting({ l, current }) ? h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `I sent it another way: quote ${q.number}`, onclick: () => settleHere(l, q) }, 'I sent it another way') : null,
+          // past its date: the same quote again, a week from today, as a new version (WO-11)
+          note(l, q, current) === 'Expired' ? h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Renew quote ${q.number} for 7 days`, onclick: async () => { const rec = await renewQuote(l); if (rec) { putLead(rec); showQuotes(); } } }, 'Renew for 7 days') : null))))),
     ));
   } catch (e) { done(); if (e.status !== 401) toast(e.message, 'error'); }
 }
 
+/** The enquiry's next follow-up and its day, as in Follow-ups (WO-11); '' when nothing is coming. */
+export function nextOf(l, now = Date.now()) {
+  const d = dueOf(l, { now, week: session.week });
+  if (!d || d.hidden) return '';
+  const group = groupOf(d.due, now, session.week);
+  return h('span', { class: `t-due is-${group}` }, `${d.label}. ${dueText({ ...d, group }, now)}`);
+}
 let onlyUnsent = false;
 /** Settle one quote in the list; the list stays where it is and the keyboard with it. */
 async function settleHere(l, q) {

@@ -159,6 +159,42 @@
 .t-lost :is(th, td):not(:first-child) { text-align: left; padding-left: 16px; }
 .t-lost th[scope="row"] { font-weight: 600; }
 .t-follow-more { justify-self: start; margin: 8px 0 4px; }
+/* WO-11: what each follow-up is for, and the same date on the enquiry, in Quotes and in Pipeline */
+.t-follow-what { display: block; font-size: .875rem; font-weight: 600; color: var(--ink); }
+.t-follow-group.is-late h2 b { color: var(--danger); }
+.t-follow-next { margin: 0 0 10px; font-size: .875rem; color: var(--ink-2); }
+.t-follow-next strong { color: var(--ink); font-weight: 600; }
+.t-due { font-size: .8125rem; color: var(--ink-2); }
+.t-due.is-late { font-weight: 600; color: var(--danger); }
+.t-due.is-today { font-weight: 600; color: var(--ink); }
+.t-next { min-width: 9rem; }
+.t-card-due { font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.t-card-due.is-late { font-weight: 600; color: var(--danger); }
+.t-card-due.is-today { font-weight: 600; color: var(--ink); }
+/* the manager's Working week */
+.t-ww { display: grid; gap: 16px; }
+.t-ww .a-card { display: grid; gap: 10px; }
+.t-ww-days { display: grid; gap: 6px; }
+.t-ww-day { display: grid; grid-template-columns: minmax(8.5rem, auto) minmax(0, 7.5rem) auto minmax(0, 7.5rem); align-items: center; gap: 8px; }
+.t-ww-day .a-check { min-height: 44px; }
+.t-ww-day .input { min-height: 44px; }
+.t-ww-day .input:disabled { opacity: .5; }
+.t-ww-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 16px; }
+.t-ww-line { display: grid; gap: 10px; margin: 0; }
+.t-ww-line .a-field > span:first-child { font-size: .875rem; font-weight: 600; color: var(--ink); }
+.t-ww-line .input { min-height: 44px; max-width: 8rem; }
+.t-ww-holiday { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; }
+.t-ww-holiday .grow { flex: 1 1 14rem; min-width: 0; }
+.t-ww-holiday .a-tag { margin-left: 8px; }
+.t-ww-holiday .btn, .t-ww-add .btn { min-height: 44px; }
+.t-ww-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.t-ww-add .input { min-height: 44px; flex: 1 1 10rem; }
+.t-ww-save { position: sticky; bottom: 0; padding: 10px 0; background: var(--canvas); }
+@media (max-width: 30rem) {
+  .t-ww-day { grid-template-columns: 1fr 1fr; }
+  .t-ww-day .a-check { grid-column: 1 / -1; }
+  .t-ww-day > span[aria-hidden] { display: none; }
+}
 
 /* quotes, account */
 /* a long buyer name ends with dots here; the enquiry shows it whole */

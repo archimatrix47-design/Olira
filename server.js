@@ -38,6 +38,7 @@ import { registerAdminTools } from './lib/admin-tools.js';
 import { registerOldAddresses } from './lib/old-addresses.js';
 import { registerStaticSite } from './lib/static-site.js';
 import { registerStartup } from './lib/startup.js';
+import { registerWorkWeek } from './lib/work-week.js';
 import { registerCustomerList } from './lib/customer-list.js';
 import { registerStaffIntake } from './lib/staff-intake.js';
 import { registerPackaging3d } from './lib/packaging-3d.js';
@@ -89,6 +90,7 @@ const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError,
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen });
 plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
 plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
+const { workWeek } = plug('work-week', registerWorkWeek, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, teamAuth });
 const { recordInquiry, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts, leads, logError });
 const { mayConfirm } = plug('confirmation-limits', registerConfirmationLimits, { dataDir, readJsonFile, writeJsonFile, tokenSecret, audit, logError });
 plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEmail, loadEmailConfig, parseIntake: work.parseIntake, saveIntakeFiles: work.saveIntakeFiles, teamEmailsFor, managerEmails, workspaceUrl: work.workspaceUrl, catalogue, agriProducts, recordInquiry, mayConfirm });

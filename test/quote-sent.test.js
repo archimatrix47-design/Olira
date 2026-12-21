@@ -233,7 +233,8 @@ test('a client who did not come from the website: no email address, no message, 
 test('every screen says the same: one quote sent, one saved, and how many are left', async () => {
   const q = (n, o) => ({ number: n, at: ago(2), validUntil: null, currency: 'ETB', total: 1000, items: [], by: HANA, sent: null, ...o });
   const lead = (id, o) => ({ id, name: id, createdAt: ago(9), line: 'pack', product: 'Pizza boxes', status: 'contacted', assignee: { ...HANA, at: ago(8) }, history: [], activity: [], files: [], ...o });
-  const out = q('Q-OUT', { total: 5000, sent: { at: ago(1), by: HANA, how: 'whatsapp' } }), kept = q('Q-KEPT'), fresh = q('Q-NEW', { at: ago(0.01) });
+  // kept three days ago: late on any day of the week, Sundays and Saturday afternoons included (WO-11 counts working days)
+  const out = q('Q-OUT', { total: 5000, sent: { at: ago(1), by: HANA, how: 'whatsapp' } }), kept = q('Q-KEPT', { at: ago(3) }), fresh = q('Q-NEW', { at: ago(0.01) });
   const list = [lead('sent', { status: 'quoted', quote: out, quotes: [out], activity: [{ type: 'quote-sent', how: 'whatsapp', at: ago(1), by: HANA, number: 'Q-OUT' }] }), lead('kept', { quote: kept, quotes: [kept] }), lead('fresh', { quote: fresh, quotes: [fresh] })];
   const totals = { views: 1, uniques: 1, viewsPerVisitor: 1, engagedRate: 1, avgSeconds: 1 };
   const page = fakePage({ '/api/team/inquiries': { inquiries: list }, '/api/analytics': { totals, previous: totals, series: [], previousSeries: [], channels: {}, heatmap: [], languages: [], pages: [], events: {}, funnel: {}, products: [] }, '/api/products': [], '/api/packaging-products': [], '/api/certifications': [], '/api/team/targets': { targets: { pack: { quotes: 5 } } }, '/api/team/insights': { line: 'pack', views: 1, prevViews: 1, series: [], pages: [], products: [], site: { channels: [], countries: [] } } });
@@ -243,6 +244,8 @@ test('every screen says the same: one quote sent, one saved, and how many are le
   Object.assign(session, { user: { ...BOSS, role: 'manager' }, oversees: true, line: 'manager', members: [{ ...HANA, role: 'pack' }] });
   for (const view of ['people', 'pipeline', 'dashboard']) { page.at(`#${view}?days=30`); await (await load(`manager/${view}`)).show(); }
   assert.match(page.text('#ovTeam'), /2 quotes saved, not sent/, 'the manager sees how many are left');
+  // the three numbers of Follow-ups, and the buyers waiting on us (WO-11)
+  assert.match(page.text('#ovTeam'), /1 late [0-9]+ due today [0-9]+ in the next three days 0 buyers waiting for our answer/);
   const people = page.rows('#peopleTable');
   assert.equal(people[1][people[0].indexOf('Quoted')], '1 ETB 5,000');
   assert.match(page.text('#pipeSummary'), /Quoted and waiting: ETB 5,000/);
@@ -257,7 +260,9 @@ test('every screen says the same: one quote sent, one saved, and how many are le
   await lists.showQuotes({ params: new URLSearchParams('show=saved') });
   assert.deepEqual(page.rows('#quoteTable').slice(1).map((r) => r[0]), ['Q-NEW', 'Q-KEPT']);
   await lists.showFollowups();
-  assert.match(page.text('#followupList'), /Quotes saved, not sent 2 .*kept .*Saved .*fresh/, 'also the one saved a minute ago');
+  // in three groups now (WO-11): the one kept for days is late, the one saved a minute ago is due later
+  assert.match(page.text('#followupList'), /^Late 1 .*kept Quote saved, not sent/);
+  assert.match(page.text('#followupList'), /fresh Quote saved, not sent/, 'also the one saved a minute ago');
   assert.deepEqual(followupsOf(list).map((d) => [d.lead.id, d.kind]), [['kept', 'saved']], 'but it is due a day after it was saved');
   Object.assign(session, { user: { ...HANA, role: 'pack' }, oversees: false, line: 'pack' });
   page.at('#insights?days=30'); await (await load('insights')).show();

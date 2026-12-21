@@ -8,7 +8,8 @@ import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stag
 import { int } from '../../../../lib/format.js';
 import { confirmSelect } from '../../admin/stage-control.js';
 import { closing } from '../outcome.js';
-import { leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
+import { session, leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
+import { dueOf, dueText, groupOf } from '../../../../lib/follow-rules.js';
 
 const COLUMNS = [
   { id: 'new', label: 'New', note: 'Arrived, nobody on it yet' },
@@ -168,7 +169,9 @@ function card(l, late) {
       h('span', { class: `a-score ${sc.band}`, title: `${BAND_LABEL[sc.band]}. ${scoreReasons(sc).join(', ')}` }, scoreLabel(sc)),
       unsentQuote(l) ? h('span', { class: 'a-tag warn' }, 'Saved, not sent') : null,
       l.quote ? h('span', { class: 't-card-money' }, `${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}`) : null),
-    h('span', { class: 't-card-owner' }, l.assignee ? l.assignee.name : 'Not handed out', late ? h('em', {}, 'Overdue') : null)),
+    h('span', { class: 't-card-owner' }, l.assignee ? l.assignee.name : 'Not handed out', late ? h('em', {}, 'Overdue') : null),
+    // the same date as in Follow-ups and on the enquiry (WO-11)
+    (() => { const d = dueOf(l, { week: session.week }); if (!d || d.hidden) return null; const group = groupOf(d.due, Date.now(), session.week); return group === 'later' ? null : h('span', { class: `t-card-due is-${group}` }, dueText({ ...d, group })); })()),
   h('div', { class: 't-card-stage' }, stage.select, stage.button));
 }
 

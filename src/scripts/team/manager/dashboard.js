@@ -11,7 +11,8 @@ import { fromWebsite, twoParts, twoPartsText, othersSince, othersNote } from '..
 import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong, unsentOf, closedUnanswered } from '../../../../lib/lead-rules.js';
 import { referenceOf } from '../../../../lib/enquiry.js';
 import { monthOf } from '../../../../lib/targets-progress.js';
-import { session, followupsOf, followupCount, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
+import { session, followupsOf, followupPlan, OPEN, LINE_LABEL, LINE_NAME } from '../session.js';
+import { buyersWaiting } from '../../../../lib/follow-rules.js';
 import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
 import { api } from '../../admin/api.js';
@@ -113,14 +114,16 @@ function renderTeam(leads) {
     open: leads.filter((l) => l.assignee?.id === m.id && OPEN.includes(l.status)).length,
     overdue: due.filter((d) => d.lead.assignee?.id === m.id).length,
   })).sort((x, y) => y.overdue - x.overdue || y.open - x.open || x.m.name.localeCompare(y.m.name));
-  const saved = unsentOf(leads).length, waits = followupCount(leads), silent = closedUnanswered(leads, monthOf().start).length;
+  const saved = unsentOf(leads).length, plan = followupPlan(leads), waiting = buyersWaiting(leads), silent = closedUnanswered(leads, monthOf().start).length;
   const loose = (line) => leads.filter((l) => !l.assignee && OPEN.includes(l.status) && lineOfLead(l) === line).length;
   const chip = (label, n, href, warn) => h('a', { class: `t-team-chip${warn ? ' is-warn' : ''}`, href }, h('strong', {}, int(n)), h('span', {}, label));
   box.replaceChildren(
     h('div', { class: 't-team-strip' },
       chip('agriculture not handed out', loose('agri'), '#inbox?filter=unassigned&line=agri', loose('agri') > 0),
       chip('packaging not handed out', loose('pack'), '#inbox?filter=unassigned&line=pack', loose('pack') > 0),
-      chip(waits === 1 ? 'follow-up due' : 'follow-ups due', waits, '#followups', waits > 0),
+      // the three numbers of Follow-ups (WO-11), and the buyers who wrote back and wait for us
+      ...['late', 'today', 'soon'].map((g) => { const n = plan.filter((d) => d.group === g).length; return chip({ late: 'late', today: 'due today', soon: 'in the next three days' }[g], n, '#followups', g !== 'soon' && n > 0); }),
+      chip(waiting === 1 ? 'buyer waiting for our answer' : 'buyers waiting for our answer', waiting, '#followups', waiting > 0),
       saved ? chip(saved === 1 ? 'quote saved, not sent' : 'quotes saved, not sent', saved, '#quotes?show=saved', true) : null),
     ...(silent ? [h('p', { class: 't-silent' }, h('a', { href: '#inbox?filter=closed&answer=none' }, `Closed without any answer: ${int(silent)} this month`))] : []),
     rows.length
@@ -200,10 +203,12 @@ const onSite = (bags) => (bags || []).filter((p) => p.site !== false);
 function renderAttention(a, leads, prods, days, bags, certs) {
   const items = [];
   const add = (level, title, text, href, action) => items.push({ level, title, text, href, action });
-  const loose = leads.filter((l) => !l.assignee && OPEN.includes(l.status) && ageHours(l) > 4).sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt));
-  if (loose.length) add('high', `${loose.length} ${loose.length === 1 ? 'enquiry has' : 'enquiries have'} not been taken for over 4 hours`, `Oldest arrived ${hours(ageHours(loose[0]))} ago. Hand ${loose.length === 1 ? 'it' : 'them'} to someone: buyers answered within an hour are several times more likely to go ahead.`, '#inbox?filter=unassigned', 'Hand out');
-  const fresh = leads.filter((l) => l.status === 'new' && ageHours(l) <= 4);
-  if (fresh.length) add('medium', `${fresh.length} new ${fresh.length === 1 ? 'enquiry' : 'enquiries'} in the last 4 hours`, 'The teams are notified by email. Check someone takes each one.', '#inbox?filter=unassigned', 'See them');
+  // not taken within the time the working week gives each line to accept (WO-11), not a fixed 4 hours
+  const lateToTake = new Set(followupsOf(leads).filter((d) => d.kind === 'accept').map((d) => d.lead.id));
+  const loose = leads.filter((l) => lateToTake.has(l.id)).sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt));
+  if (loose.length) add('high', `${loose.length} ${loose.length === 1 ? 'enquiry has' : 'enquiries have'} not been taken in time`, `Oldest arrived ${hours(ageHours(loose[0]))} ago. Hand ${loose.length === 1 ? 'it' : 'them'} to someone: buyers answered within an hour are several times more likely to go ahead.`, '#inbox?filter=unassigned', 'Hand out');
+  const fresh = leads.filter((l) => l.status === 'new' && !l.assignee && !lateToTake.has(l.id));
+  if (fresh.length) add('medium', `${fresh.length} new ${fresh.length === 1 ? 'enquiry' : 'enquiries'} still in time to be taken`, 'The teams are notified by email. Check someone takes each one.', '#inbox?filter=unassigned', 'See them');
   const due = followupsOf(leads).filter((d) => d.kind !== 'accept');
   const held = due.filter((d) => d.lead.assignee), unheld = due.length - held.length;
   const overdue = (n) => `${int(n)} ${n === 1 ? 'follow-up is' : 'follow-ups are'} overdue`;

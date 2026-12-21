@@ -8,13 +8,15 @@ import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } fr
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
 import { WAYS, SOURCE_LABEL, sourceOf, fromWebsite } from '../../../lib/lead-rules.js';
 import { openAddEnquiry } from './add-enquiry.js';
+import { nextOf } from './lists.js';
+import { waitingForUs } from '../../../lib/follow-rules.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered } from '../../../lib/lead-rules.js';
 import { hours, int, pct, dayKey } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
-import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
+import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
 import { closing, outcomePanel, outcomeWords } from './outcome.js';
@@ -181,13 +183,14 @@ function renderKpis() {
     return h('li', { class: `t-stat${overdue ? ' is-warn' : ''}` }, href ? h('a', { class: 't-stat-link', href }, ...body) : body);
   };
   // on a phone the counters fold into this one line, so the enquiries come first
-  const late = oldest != null && oldest > 4;
+  // past the time the working week gives to accept (WO-11), not a fixed 4 hours
+  const late = followupsOf(all).some((d) => d.kind === 'accept');
   $('#inboxGist').textContent = toAccept.length
     ? `${int(toAccept.length)} ${boss() ? 'not handed out' : 'to accept'}, oldest ${hours(oldest)}${late ? ' (overdue)' : ''}`
     : boss() ? 'Every open enquiry has someone on it' : 'Nothing waiting to be accepted';
   $('#inboxGist').classList.toggle('is-warn', late);
   $('#inboxKpis').replaceChildren(
-    stat(int(toAccept.length), boss() ? 'not handed out' : 'to accept', oldest != null ? `oldest ${hours(oldest)}` : null, oldest != null && oldest > 4),
+    stat(int(toAccept.length), boss() ? 'not handed out' : 'to accept', oldest != null ? `oldest ${hours(oldest)}` : null, late),
     stat(int(boss() ? all.filter((l) => OPEN.includes(l.status)).length : mineOpen.length), boss() ? 'open' : 'mine, open', null, false),
     stat(int(quotes.length), 'quotes out', null, false),
     stat(int(due), due === 1 ? 'follow-up due' : 'follow-ups due', null, due > 0, '#followups'),
@@ -275,6 +278,7 @@ function renderList() {
         ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
         notSent(l) ? h('span', { class: 't-chip t-flag' }, 'Quote saved, not sent') : null,
         fromWebsite(l) ? null : h('span', { class: 't-chip' }, SOURCE_LABEL[sourceOf(l)]),
+        waitingForUs(l) ? h('span', { class: 't-chip t-flag' }, 'Waiting for us') : null,
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
         l.design ? h('span', { class: 't-files' }, 'Studio design') : null,
@@ -381,6 +385,7 @@ function renderDetail() {
         boss() ? h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]) : null,
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
         fromWebsite(l) ? null : h('span', { class: 'a-tag t-source' }, SOURCE_LABEL[sourceOf(l)]),
+        waitingForUs(l) ? h('span', { class: 'a-tag warn' }, 'Waiting for us') : null,
         notSent(l) ? h('span', { class: 'a-tag warn' }, 'Quote saved, not sent') : null,
         key.button, key.pop,
         l.emailed === false ? h('span', { class: 'a-tag warn', title: 'The notification email failed. The enquiry is safe here.' }, 'Notification not delivered') : null)),
@@ -389,6 +394,7 @@ function renderDetail() {
     ...(past ? [h('p', { class: 'a-note t-past' }, past.talking ? h('strong', {}, `${past.talking.name} is already talking to this buyer. `) : null, past.earlier ? `${historyLine(past, session.user?.id)} ` : null, h('a', { href: `#buyers?b=${encodeURIComponent(past.key)}`, 'aria-label': past.earlier ? 'See all enquiries from this buyer' : 'See the earlier enquiries with this company name' }, past.earlier ? 'See all' : 'See the earlier enquiries'))] : []),
     ownerBar,
     nextStepLine(l),
+    (() => { const n = nextOf(l); return n ? h('p', { class: 't-follow-next' }, h('strong', {}, 'Follow-up: '), n) : null; })(),
     jumpBar(l),
     ...(['won', 'lost'].includes(l.status) ? [section(stageName(l.status), outcomePanel(l, { onChange: replace }))] : []),
     section('Buyer', facts, h('div', { class: 'a-actions' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => editDetails(l) }, 'Edit details')),
@@ -685,7 +691,7 @@ async function removeFile(l, f) {
 }
 
 /* ---------- log ---------- */
-const LOG_TYPES = [['call', 'Phone call'], ['noanswer', 'Called, no answer'], ['whatsapp', 'WhatsApp or Telegram'], ['email', 'Email from my own mailbox'], ['meeting', 'Meeting'], ['note', 'Private note']];
+const LOG_TYPES = [['call', 'Phone call'], ['noanswer', 'Called, no answer'], ['answered', 'The buyer answered'], ['whatsapp', 'WhatsApp or Telegram'], ['email', 'Email from my own mailbox'], ['meeting', 'Meeting'], ['note', 'Private note']];
 function logForm(l, keep = {}) {
   const type = h('select', { class: 'input', name: 'type', 'aria-label': 'What happened' }, LOG_TYPES.map(([v, t]) => h('option', { value: v, selected: keep?.type === v || null }, t)));
   const text = h('textarea', { class: 'input', name: 'text', maxlength: '2000', rows: '3', 'aria-label': 'What was said or agreed', placeholder: 'What was said or agreed, and the next step' });
@@ -695,13 +701,13 @@ function logForm(l, keep = {}) {
     h('span', { class: 'a-note' }, 'A call, message or email moves a new enquiry to Contacted. "Called, no answer" does not: it comes back in Follow-ups the next working day.')));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!text.value.trim() && type.value !== 'noanswer') { toast(type.value === 'note' ? 'Write the note first.' : 'Add a line about what was discussed.', 'error'); return text.focus(); }
+    if (!text.value.trim() && !['noanswer', 'answered'].includes(type.value)) { toast(type.value === 'note' ? 'Write the note first.' : 'Add a line about what was discussed.', 'error'); return text.focus(); }
     save.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: type.value, text: text.value } });
       text.value = '';
       replace(r.inquiry);
-      toast(type.value === 'noanswer' ? 'Saved. It comes back in Follow-ups the next working day.' : 'Saved to the timeline.');
+      toast(type.value === 'noanswer' ? 'Saved. It comes back in Follow-ups the next working day.' : type.value === 'answered' ? 'Saved. It waits for our answer, at the top of Follow-ups.' : 'Saved to the timeline.');
     } catch (x) { toast(x.message, 'error'); }
     finally { save.disabled = false; }
   });
@@ -712,7 +718,7 @@ function logForm(l, keep = {}) {
 function timeline(l) {
   const items = l.again ? [] : l.addedBy ? [{ at: l.addedAt || l.createdAt, title: `Added by ${l.addedBy.name}: ${WAYS[l.source] || 'not from the website'}` }] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
   for (const x of l.history || []) items.push({ at: x.at, title: `Moved to ${stageName(x.status)}${x.by ? ` by ${x.by.name}` : ''}` });
-  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', noanswer: 'Called, no answer', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
+  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', noanswer: 'Called, no answer', answered: 'The buyer answered', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
   for (const a of l.activity || []) {
     const by = a.by ? ` by ${a.by.name}` : '';
     if (a.type === 'reply') items.push({ at: a.at, title: `Email sent${by}: ${a.subject}`, text: a.text, extra: a.attachments?.length ? `Attached: ${a.attachments.map((x) => x.name).join(', ')}` : null, kind: 'reply' });
@@ -727,7 +733,7 @@ function timeline(l) {
     else if (a.type === 'first') items.push({ at: a.at, title: `${WAYS[a.how] || 'First contact'}, the first conversation${by}`, text: a.text, kind: 'contact' });
     else if (a.type === 'details') items.push({ at: a.at, title: `Details changed${by}`, text: a.text, kind: 'note' });
     else if (a.type === 'step') items.push({ at: a.at, title: `Next step${by}`, text: a.text, kind: 'note' });
-    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: a.type === 'note' || a.type === 'noanswer' ? 'note' : 'contact' });
+    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: ['note', 'noanswer', 'answered'].includes(a.type) ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });
   }
   if (l.note) items.push({ at: l.noteAt || l.createdAt, title: 'Earlier note', text: l.note, kind: 'note' });

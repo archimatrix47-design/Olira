@@ -161,7 +161,8 @@ test('a team reply carries the attached file, a reply-to and the sender\'s name'
   const [m] = since(n);
   assert.deepEqual(m.to.sort(), ['bags@example.com', 'dawit.pack@example.com'], 'the buyer, and a copy to the sender');
   assert.equal(header(m.data, 'From'), '"Dawit Pack, Olira Test" <site@example.com>');
-  assert.equal(header(m.data, 'Reply-To'), 'dawit.pack@example.com');
+  // the buyer's answer reaches the sender and the company mailbox (WO-11)
+  assert.equal(header(m.data, 'Reply-To'), 'dawit.pack@example.com, inbox@example.com');
   assert.equal(header(m.data, 'Subject'), 'Your bag quote');
   assert.match(header(m.data, 'Content-Type'), /^multipart\/mixed/);
   const part = m.data.split(/\r\n--/).find((p) => /Content-Disposition: attachment/i.test(p));

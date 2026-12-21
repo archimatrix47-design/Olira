@@ -270,7 +270,8 @@ test('the buyer is back in Follow-ups on the day, and the screens name the reaso
   assert.equal(reordersDue([{ ...again, activity: [{ type: 'copied', on: today, lead: 'x', at: start }] }]).length, 0, 'copied: no longer waiting');
   assert.equal(reordersDue([{ ...again, status: 'contacted' }]).length, 0);
   await (await load('lists')).showFollowups();
-  assert.match(page.text('#followupList'), /Likely to order again 1 .*Again.* New order for this client/);
+  // Follow-ups is in three groups now (WO-11): a likely order is due today, never late
+  assert.match(page.text('#followupList'), /^Due today 1 .*Again Likely to order again .* New order for this client/);
   page.set('input[name="pipeLine"]:checked', 'all'); page.set('#pipeOwner', ''); page.set('input[name="reportLine"]:checked', 'all');
   for (const view of ['report', 'people', 'pipeline', 'dashboard']) { page.at(`#${view}?days=30`); await (await load(`manager/${view}`)).show(); }
   assert.equal((page.text('#enLost').split('By product')[0].match(/No reason recorded/g) || []).length, 1, 'each line has only its own reasons');
