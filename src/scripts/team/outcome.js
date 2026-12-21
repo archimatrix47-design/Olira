@@ -1,5 +1,5 @@
 // How an enquiry ended: the questions asked when someone closes one, what was answered on the
-// enquiry itself, and "Copy as a new quote" for a buyer who is likely to order again. What counts
+// enquiry itself, and "New order for this client" for a buyer who orders again. What counts
 // as an answer is decided by the server (lib/outcome-rules.js).
 import { h, api, toast, confirmDialog } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
@@ -100,21 +100,30 @@ export function outcomePanel(l, { onChange }) {
     : [fact('Won on', day), fact('Agreed amount', o ? agreed(o) : q ? `Not recorded. Its quote says ${money(q.currency, q.total)}` : 'Not recorded'),
       fact(pack ? 'Expected delivery' : 'Expected shipment', longDate(o?.delivery) || 'Not given'),
       o?.reorder ? fact('Likely to order again', `In ${plural(o.reorder.weeks, 'week')}, around ${longDate(o.reorder.on)}`) : null];
-  return h('div', { class: 't-outcome-panel' }, h('dl', { class: 't-facts' }, facts.filter(Boolean)), h('div', { class: 'a-actions' }, change, o?.reorder ? againButton(l, onChange) : null));
+  // "New order for this client" stands under Quote, where a new quote would be made (SX-1)
+  return h('div', { class: 't-outcome-panel' }, h('dl', { class: 't-facts' }, facts.filter(Boolean)), h('div', { class: 'a-actions' }, change));
 }
 
-/** "Copy as a new quote", or the way to the copy once there is one. */
+/** A random code for one press: the server answers a press sent twice once (lib/send-once.js). */
+export const pressCode = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+/**
+ * "New order for this client" on a won, lost or archived enquiry (SX-1): a new enquiry with the old
+ * lines and prices, the old one untouched. For a next order the team expected, the way to the copy
+ * once there is one.
+ */
 export function againButton(l, onDone) {
   const made = reorderOf(l)?.copied;
-  if (made) return h('a', { class: 'btn btn-ghost btn-sm', href: `#inbox?lead=${encodeURIComponent(made.lead)}` }, 'Open the new quote');
-  return h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Copy as a new quote: ${l.name || 'this buyer'}`, onclick: async (e) => {
+  if (made) return h('a', { class: 'btn btn-ghost btn-sm', href: `#inbox?lead=${encodeURIComponent(made.lead)}` }, 'Open the new order');
+  const code = pressCode(); // one press, however often it is sent
+  return h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `New order for this client: ${l.name || 'this buyer'}`, onclick: async (e) => {
     const btn = e.currentTarget;
+    if (btn.disabled) return;
     btn.disabled = true;
     try {
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/again`, { method: 'POST', body: {} });
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/again`, { method: 'POST', body: { code } });
       putLead(r.inquiry); putLead(r.made); onDone?.(r.inquiry);
-      toast(r.unchanged ? 'This order was copied already. Here it is.' : 'Copied. Check the lines and prices, then save and send the quote.');
+      toast(r.unchanged ? 'This order was copied already. Here it is.' : 'A new order for this client. Check the lines and prices, then save and send the quote.');
       location.hash = `#inbox?lead=${encodeURIComponent(r.made.id)}`;
     } catch (x) { toast(x.message, 'error'); btn.disabled = false; }
-  } }, 'Copy as a new quote');
+  } }, 'New order for this client');
 }

@@ -3,7 +3,8 @@
 // quote, which the browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
 // with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast } from '../admin/api.js';
-import { session, lineOf } from './session.js';
+import { session, lineOf, CLOSED, stageName } from './session.js';
+import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
 import { canEmail } from './quote-send.js';
 import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
@@ -46,6 +47,8 @@ export function defaults(l) {
 }
 
 export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
+  // a closed enquiry keeps the quote it closed with; a new quote for this client is a new order (SX-1)
+  if (CLOSED.includes(l.status)) return h('div', { class: 't-quote-closed' }, h('p', { class: 'a-note' }, `This enquiry is ${stageName(l.status)}, so its quote stays as it was. A new quote for this client is a new order.`), againButton(l, onSaved));
   const pack = lineOf(l) === 'pack';
   const q = draft || defaults(l);
   const wrap = h('details', { class: 't-quote', 'data-quote': '', open: draft || !l.quote ? null : null });

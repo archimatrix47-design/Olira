@@ -175,12 +175,55 @@ test('"Copy as a new quote" makes a new enquiry, and the won order stays byte fo
   // a quote saved on the new one changes nothing on the old one: 60,000 stays 60,000
   await d.ask('hana', `/${n.id}/quote`, { quote: { ...QUOTE, items: [{ ...QUOTE.items[0], price: 25 }] } });
   assert.deepEqual(valueByCurrency((await d.all()).filter((x) => x.status === 'won')), { ETB: 60000 });
-  // nor does a new quote on the won order itself
-  await d.ask('hana', '/inq_1_aaaa/quote', { quote: { ...QUOTE, extra: 5000 } });
-  assert.deepEqual([(await d.now()).quote.total, worthOf(await d.now()).total], [65000, 60000]);
+  // nor can a new quote be saved on the won order itself (SX-1): it is refused, and 60,000 stays
+  const closed = JSON.stringify(await d.now()), over = await d.ask('hana', '/inq_1_aaaa/quote', { quote: { ...QUOTE, extra: 5000 } });
+  assert.deepEqual([over.http, over.code, JSON.stringify(await d.now()), worthOf(await d.now()).total], [409, 'closed', closed, 60000]);
   // a second press opens the same copy
   const twice = await d.again('dawit');
   assert.deepEqual([twice.unchanged, twice.made.id, (await d.all()).length], [true, n.id, 2]);
+});
+
+test('SX-1: a quote saved over a won, lost or archived enquiry never changes it, by any route; "New order for this client" makes a new one', async () => {
+  const UNSENT = { ...QUOTE, number: 'Q-2', at: ago(2), total: 65000, sent: null };
+  const states = {
+    won: { status: 'won', history: [{ status: 'won', at: ago(1) }], outcome: { status: 'won', amount: { currency: 'ETB', total: 60000 } } },
+    'won before the website asked': { status: 'won', history: [{ status: 'won', at: ago(1) }] },
+    lost: { status: 'lost', history: [{ status: 'lost', at: ago(1) }], outcome: { status: 'lost', reason: 'price' } },
+    archived: { status: 'archived', history: [{ status: 'archived', at: ago(1) }] },
+  };
+  for (const [name, state] of Object.entries(states)) {
+    const d = await desk({ quote: QUOTE, quotes: [QUOTE], ...state }), before = JSON.stringify(await d.now()), value = valueByCurrency([await d.now()]);
+    for (const who of ['hana', 'meron']) {
+      const r = await d.ask(who, '/inq_1_aaaa/quote', { quote: { ...QUOTE, items: [{ ...QUOTE.items[0], price: 21 }] } });
+      assert.deepEqual([r.http, r.code], [409, 'closed'], `${name}, ${who}`);
+      assert.match(r.error, /New order for this client/);
+    }
+    assert.equal(JSON.stringify(await d.now()), before, name);
+    assert.deepEqual(valueByCurrency([await d.now()]), value, name);
+  }
+  // the old quote that was never sent may still be said to have gone: that changes neither the amount nor the stage
+  const s = await desk({ quote: UNSENT, quotes: [QUOTE, UNSENT], ...states['won before the website asked'] });
+  const sent = (await s.ask('hana', '/inq_1_aaaa/quote/sent', { number: 'Q-2', how: 'hand' })).inquiry;
+  assert.deepEqual([sent.status, sent.quote.total, worthOf(sent).total, sent.quotes.length], ['won', 65000, 65000, 2]);
+  // a new order: from any closed enquiry, the old one untouched but for one line; the same press twice is one order
+  const d = await desk({ quote: QUOTE, quotes: [QUOTE], ...states.won, activity: [] }), before = await d.now();
+  assert.equal((await d.ask('hana', '/inq_1_aaaa/again', { code: 'a'.repeat(32) })).http, 200);
+  const twice = await d.ask('hana', '/inq_1_aaaa/again', { code: 'a'.repeat(32) });
+  const after = await d.now(), line = after.activity.pop();
+  assert.equal(JSON.stringify(after), JSON.stringify(before));
+  assert.deepEqual([line.type, line.lead, line.on, (await d.all()).length], ['copied', twice.made.id, undefined, 2]);
+  const n = twice.made;
+  assert.deepEqual([n.status, n.assignee.id, n.line, n.source, n.again.quote.items, n.quote], ['read', 'hana', 'pack', 'reorder', QUOTE.items, undefined]);
+  // a quote on the new order is a new quote, and the won one stays at 60,000
+  assert.equal((await d.ask('hana', `/${n.id}/quote`, { quote: { ...QUOTE, items: [{ ...QUOTE.items[0], price: 21 }] } })).http, 200);
+  assert.deepEqual(valueByCurrency((await d.all()).filter((x) => x.status === 'won')), { ETB: 60000 });
+  // another press is another order; an open enquiry has no "new order": it is quoted where it is
+  assert.equal((await d.ask('dawit', '/inq_1_aaaa/again', { code: 'b'.repeat(32) })).made.assignee.id, 'dawit');
+  assert.equal((await d.all()).length, 3);
+  assert.equal((await d.ask('hana', `/${n.id}/again`, {})).http, 400);
+  // an export order stays an export order
+  const a = await desk({ line: 'agri', product: 'Humera sesame', bundle: undefined, quote: { ...QUOTE, line: 'agri', currency: 'USD' }, ...states.lost, assignee: { id: 'abebe', name: 'Abebe', at: ago(4) } });
+  assert.deepEqual([(await a.ask('abebe', '/inq_1_aaaa/again', {})).made.line, (await a.ask('hana', '/inq_1_aaaa/again', {})).http], ['agri', 404]);
 });
 
 test('a manager\'s copy is handed out to nobody yet; when it cannot be stored, the order is not marked as copied', async () => {
@@ -227,7 +270,7 @@ test('the buyer is back in Follow-ups on the day, and the screens name the reaso
   assert.equal(reordersDue([{ ...again, activity: [{ type: 'copied', on: today, lead: 'x', at: start }] }]).length, 0, 'copied: no longer waiting');
   assert.equal(reordersDue([{ ...again, status: 'contacted' }]).length, 0);
   await (await load('lists')).showFollowups();
-  assert.match(page.text('#followupList'), /Likely to order again 1 .*Again.* Copy as a new quote/);
+  assert.match(page.text('#followupList'), /Likely to order again 1 .*Again.* New order for this client/);
   page.set('input[name="pipeLine"]:checked', 'all'); page.set('#pipeOwner', ''); page.set('input[name="reportLine"]:checked', 'all');
   for (const view of ['report', 'people', 'pipeline', 'dashboard']) { page.at(`#${view}?days=30`); await (await load(`manager/${view}`)).show(); }
   assert.equal((page.text('#enLost').split('By product')[0].match(/No reason recorded/g) || []).length, 1, 'each line has only its own reasons');
@@ -243,7 +286,12 @@ test('the buyer is back in Follow-ups on the day, and the screens name the reaso
   assert.match(page.text('#insMine'), /2 won, 0 lost .*ETB 60,000, 1 won without a value/);
   // on the enquiry itself
   const { outcomePanel } = await load('outcome'), words = (l) => outcomePanel(l, {}).textContent.replace(/\s+/g, ' ');
-  assert.match(words(again), /Agreed amount ?Not known yet.*Likely to order again ?In 8 weeks, around .*Change.*Copy as a new quote/);
+  assert.match(words(again), /Agreed amount ?Not known yet.*Likely to order again ?In 8 weeks, around .*Change$/);
+  // the new order is offered where a new quote would be made, and the closed one has no quote form (SX-1)
+  const { quoteBuilder } = await load('quote'), under = (l) => quoteBuilder(l, {}).textContent.replace(/\s+/g, ' ');
+  assert.match(under(again), /This enquiry is Won, so its quote stays as it was\. .*New order for this client$/);
+  assert.match(under(list[2]), /This enquiry is Lost.*New order for this client$/);
+  assert.doesNotMatch(under(again), /Save|Valid until|Add a line/);
   assert.match(words(list[3]), /Reason ?No reason recorded.*Add the reason/);
   assert.equal(outcomePanel({ ...again, status: 'quoted' }, {}), null);
   // the copy's quote opens with the old lines, prices and terms, and a new date to hold them
