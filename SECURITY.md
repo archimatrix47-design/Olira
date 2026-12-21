@@ -179,7 +179,7 @@ Recommendations for ongoing security:
 
 ## Compliance
 
-- GDPR: No personal data stored beyond contact forms (auto-delete after processing)
+- Personal data: what a buyer sends through the forms is kept for 3 years after the last contact, then deleted, as the Privacy page (/privacy/) promises (`KEEP_YEARS` in lib/privacy.js). It is stored on the server, in the company mailbox and in the backups (WO-33). Nothing deletes old requests by itself yet: the yearly removal is still to be built, before the first request is 3 years old.
 - WCAG 2.1 AA: Accessibility compliance
 - HTTP Security Headers: Industry standard implementation
 
