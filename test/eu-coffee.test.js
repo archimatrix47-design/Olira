@@ -47,3 +47,11 @@ test('the coffee page, the form and the questions are wired to the same words', 
   const seo = read('src/lib/seo.ts');
   assert.match(seo, /products\.some\(isCoffee\) \? \[\{ q: EU_COFFEE\.faqQuestion, a: EU_COFFEE\.answer \}\]/);
 });
+
+test('the link inside the answer is at least 24 px high on a phone', () => {
+  // the crawl measured 208 x 20 px; 3 px above and below makes it about 26 without moving the line
+  const rule = read('src/styles/site.css').match(/\.pd-notice p a \{([^}]*)\}/);
+  assert.ok(rule, 'the rule for the link exists');
+  const pad = rule[1].match(/padding-block:\s*(\d+(?:\.\d+)?)px/);
+  assert.ok(pad && Number(pad[1]) >= 2, 'the link has padding above and below');
+});
