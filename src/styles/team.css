@@ -175,7 +175,7 @@
 .t-ww { display: grid; gap: 16px; }
 .t-ww .a-card { display: grid; gap: 10px; }
 .t-ww-days { display: grid; gap: 6px; }
-.t-ww-day { display: grid; grid-template-columns: minmax(8.5rem, auto) minmax(0, 7.5rem) auto minmax(0, 7.5rem); align-items: center; gap: 8px; }
+.t-ww-day { display: grid; grid-template-columns: 9rem 10rem auto 10rem; justify-content: start; align-items: center; gap: 8px; }
 .t-ww-day .a-check { min-height: 44px; }
 .t-ww-day .input { min-height: 44px; }
 .t-ww-day .input:disabled { opacity: .5; }
@@ -412,6 +412,9 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-people-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .t-people-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .t-people-list strong { flex-basis: 100%; font-weight: 600; }
+/* a long unbroken name or address never pushes "New order for this client" out of the window */
+#buyerDetail { min-width: 0; }
+.t-people-list li > * { min-width: 0; overflow-wrap: anywhere; }
 .t-people-list .t-mail-note { flex-basis: 100%; }
 /* a buyer's enquiries: text columns read from the left; dates do not wrap */
 #buyerDetail .a-table :is(th, td) { text-align: left; vertical-align: top; }
@@ -476,7 +479,7 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 
 /* Add an enquiry (WO-14): a client who called, wrote or came in. Phone first; full screen on a phone */
 .t-add-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
-.t-add-form { text-align: left; gap: 12px; }
+.t-add-dialog .t-add-form { text-align: left; gap: 12px; }
 .t-add-form > h2, .t-add-form > .a-note { text-align: left; }
 .t-add-form .a-field > span:first-child, .t-add-more > summary { font-size: .875rem; font-weight: 600; color: var(--ink); }
 .t-add-form .a-warn { color: var(--danger); font-weight: 600; }
@@ -492,10 +495,13 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-add-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .t-add-file .btn, .t-add-known .btn { min-height: 44px; }
 .t-add-more { display: grid; gap: 12px; }
-.t-add-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.t-add-more > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.t-add-more > summary::-webkit-details-marker { display: none; }
+.t-add-more > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); flex: none; }
+.t-add-more[open] > summary::before { transform: rotate(45deg); }
 .t-add-more[open] > summary { margin-bottom: 4px; }
 .t-add-more > .a-field + .a-field { margin-top: 12px; }
-.t-add-actions { position: sticky; bottom: -18px; background: var(--surface); padding-bottom: 6px; }
+.t-add-actions { position: sticky; bottom: 0; background: var(--surface); padding-block: 10px 0; box-shadow: 0 -1px 0 var(--line); }
 @media (max-width: 760px) {
   .t-add-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
   .t-add-promise { grid-template-columns: 1fr; }

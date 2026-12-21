@@ -44,7 +44,7 @@ function render() {
 
 function renderHolidays() {
   $('#wwHolidays').replaceChildren(...(week.holidays.length ? week.holidays.map((x) => h('li', { class: 't-ww-holiday' },
-    h('span', { class: 'grow' }, h('strong', {}, dayInWords(x.day)), ` ${x.day.slice(0, 4)}, ${x.name}${x.confirm ? ' (to confirm)' : ''}`),
+    h('span', { class: 'grow' }, h('strong', {}, `${dayInWords(x.day)} ${x.day.slice(0, 4)}`), ` ${x.name}${x.confirm ? ' (to confirm)' : ''}`),
     h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': `Remove ${x.name}`, onclick: () => { week.holidays = week.holidays.filter((y) => y.day !== x.day); renderHolidays(); } }, 'Remove'))) : [h('li', { class: 'a-note' }, 'No holidays yet.')]));
   const day = h('input', { class: 'input', type: 'date', 'aria-label': 'Day' }), name = h('input', { class: 'input', maxlength: '80', placeholder: 'Name of the holiday', 'aria-label': 'Name of the holiday', autocomplete: 'off' });
   $('#wwAdd').replaceChildren(day, name, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => {
@@ -54,7 +54,7 @@ function renderHolidays() {
   const left = suggestions.filter((x) => !week.holidays.some((y) => y.day === x.day) && !week.declined.includes(x.day));
   $('#wwSuggest').replaceChildren(...(left.length ? [h('h3', {}, 'Suggested for 2027'), h('p', { class: 'a-note' }, 'Ethiopia\'s public holidays. Check each day before you accept it: those marked "to confirm" follow the moon and are announced shortly before.'),
     h('ul', { class: 'a-rows' }, left.map((x) => h('li', { class: 't-ww-holiday' },
-      h('span', { class: 'grow' }, h('strong', {}, dayInWords(x.day)), ` 2027, ${x.name}`, x.confirm ? h('span', { class: 'a-tag warn' }, 'To confirm') : null),
+      h('span', { class: 'grow' }, h('strong', {}, `${dayInWords(x.day)} ${x.day.slice(0, 4)}`), ` ${x.name}`, x.confirm ? h('span', { class: 'a-tag warn' }, 'To confirm') : null),
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Accept ${x.name}`, onclick: () => { week.holidays = [...week.holidays, x].sort((a, b) => a.day.localeCompare(b.day)); renderHolidays(); } }, 'Accept'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': `Leave out ${x.name}`, onclick: () => { week.declined = [...week.declined, x.day]; renderHolidays(); } }, 'Leave out'))))] : []));
 }
