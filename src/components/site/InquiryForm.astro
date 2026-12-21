@@ -94,6 +94,8 @@ const terms = extra === 'port';
         <label for={`${p}-window`}>Shipment window</label>
         <input id={`${p}-window`} name="window" maxlength="60" placeholder="For example March 2027" autocomplete="off">
       </div>
+      {/* asked for, never promised: how much and who pays the courier is the team's answer (the owner, WO-23) */}
+      <label class="check check-row"><input type="checkbox" name="sample" value="1"> I would like a sample first</label>
     </Fragment>
   ) : (
     <div class="field">

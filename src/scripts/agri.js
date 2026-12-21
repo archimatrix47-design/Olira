@@ -6,6 +6,7 @@ import { $, h, prefill, getJSON, track, formHooks } from './common.js';
 import { mountGrid } from './product-grid.js';
 import { askedCert, certRequest } from './cert-ask.js';
 import { EU_COFFEE, askedEu, isCoffee } from './eu-coffee.js';
+import { purityOf } from '../../lib/agri-spec.js';
 
 const toItem = (p) => ({ ...p, sub: p.category, cat: p.category });
 let RAW = JSON.parse($('#productsData').textContent || '[]');
@@ -15,7 +16,7 @@ const grid = mountGrid($('.pgrid-wrap[data-grid="agri"]'), {
   products: RAW.map(toItem),
   onDetail: (p) => {
     const dl = $('#detSpec'); dl.replaceChildren();
-    for (const [k, v] of [['Purity', p.purity], ['Min. order', p.moq]]) if (v) dl.append(h('dt', {}, k), h('dd', {}, v));
+    for (const [k, v] of [['Purity', purityOf(p)], ['Min. order', p.moq]]) if (v) dl.append(h('dt', {}, k), h('dd', {}, v));
     dl.hidden = !dl.children.length;
     $('#detSpecs').replaceChildren(...(p.specs || []).map((s) => h('li', {}, s)));
     const page = $('#detPage');

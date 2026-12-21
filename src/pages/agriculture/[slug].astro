@@ -4,7 +4,7 @@ import { clipDescription, agriTitle } from '../../lib/meta-text.js';
 import ProductPage from '../../components/site/ProductPage.astro';
 import { products, SITE } from '../../lib/site-data';
 import { agriSlug, agriUrl, graph, organizationGraph, breadcrumbs, ORG_ID, AGRO_ID, abs } from '../../lib/seo';
-import { SPEC_FIELDS, cleanSpec } from '../../../lib/agri-spec.js';
+import { SPEC_FIELDS, cleanSpec, purityOf } from '../../../lib/agri-spec.js';
 import { EU_COFFEE, isCoffee, euAskHref } from '../../scripts/eu-coffee.js';
 
 export function getStaticPaths() {
@@ -15,10 +15,12 @@ const url = agriUrl(p);
 
 // the specification the agriculture team keeps (lib/agri-spec.js); pd-live.js refreshes it between deploys
 const spec = cleanSpec(p.spec);
+// none for coffee once its grade, region, crop year and process are in (WO-23)
+const purity = purityOf(p);
 const specFacts = SPEC_FIELDS.filter((f) => spec[f.key]).map((f) => ({ key: `spec-${f.key}`, label: f.label, value: spec[f.key] }));
 const facts = [
   { label: 'Category', value: p.category || 'Agricultural product' },
-  ...(p.purity ? [{ key: 'purity', label: 'Purity', value: p.purity }] : []),
+  ...(purity ? [{ key: 'purity', label: 'Purity', value: purity }] : []),
   ...(p.moq ? [{ key: 'moq', label: 'Minimum order', value: p.moq, note: 'Per order. Tell us your volume and we confirm availability.' }] : []),
   ...specFacts,
   { label: 'Origin', value: 'Ethiopia' },
@@ -40,7 +42,7 @@ const product = {
   manufacturer: { '@id': ORG_ID },
   countryOfOrigin: { '@type': 'Country', name: 'Ethiopia' },
   additionalProperty: [
-    ...(p.purity ? [{ '@type': 'PropertyValue', name: 'Purity', value: p.purity }] : []),
+    ...(purity ? [{ '@type': 'PropertyValue', name: 'Purity', value: purity }] : []),
     ...(p.moq ? [{ '@type': 'PropertyValue', name: 'Minimum order quantity', value: p.moq }] : []),
     ...specFacts.map((f) => ({ '@type': 'PropertyValue', name: f.label, value: f.value })),
     ...(p.specs || []).map((s) => ({ '@type': 'PropertyValue', name: 'Key point', value: s })),
@@ -54,7 +56,7 @@ const jsonLd = graph(organizationGraph(), product, breadcrumbs([['Home', '/'], [
   category={p.category || 'Agriculture'}
   description={p.description || ''}
   title={agriTitle(p)}
-  metaDescription={clipDescription(`${p.name} from Ethiopia${p.purity ? `, ${p.purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}. ${p.description || ''}`)}
+  metaDescription={clipDescription(`${p.name} from Ethiopia${purity ? `, ${purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}. ${p.description || ''}`)}
   image={p.image}
   facts={facts}
   points={p.specs}

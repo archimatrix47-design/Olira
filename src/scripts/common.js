@@ -161,6 +161,7 @@ export function sentLines(payload, { list = [], qty = '', files = 0, design = fa
     payload.port && ['Destination port', payload.port],
     payload.incoterm && ['Incoterm', payload.incoterm === 'Other' ? 'Another term' : payload.incoterm],
     payload.window && ['Shipment window', payload.window],
+    payload.sample && ['Sample', 'A sample first'],
     design && ['Design', 'Sent with your request'],
     files && ['Files', `${files} file${files === 1 ? '' : 's'}`],
     message && ['Message', message],
@@ -353,8 +354,9 @@ for (const form of $$('form[data-endpoint]')) {
       const vol = readVolume(data.volumeMt);
       if (vol) payload.volumeMt = vol;
       for (const k of ['port', 'incoterm', 'window']) if (String(data[k] || '').trim()) payload[k] = String(data[k]).trim();
+      if (data.sample) payload.sample = true; // "I would like a sample first" (WO-23)
     }
-    const termsText = [payload.volumeMt && `Volume: ${payload.volumeMt} MT`, payload.port && `Destination port: ${payload.port}`, payload.incoterm && `Incoterm: ${payload.incoterm}`, payload.window && `Shipment window: ${payload.window}`].filter(Boolean).join('\n');
+    const termsText = [payload.volumeMt && `Volume: ${payload.volumeMt} MT`, payload.port && `Destination port: ${payload.port}`, payload.incoterm && `Incoterm: ${payload.incoterm}`, payload.window && `Shipment window: ${payload.window}`, payload.sample && 'I would like a sample first.'].filter(Boolean).join('\n');
     if (bundle?.items?.length) payload.bundle = bundle.items;
     // read before the form and the list are emptied: what the buyer sent, for the panel and for WhatsApp or email
     const list = bundle?.items?.length ? formHooks.listLines?.() || [] : [];

@@ -4,7 +4,7 @@
 // panel does the same through packaging-data.js; no price, WO-21); for agriculture
 // the purity, minimum and specification sheet. Values are only ever set as text.
 import { specRows, pendingFacts, pendingList, pendingLine, QUOTE_FACTS } from './catalogue-panel.js';
-import { SPEC_FIELDS } from '../../lib/agri-spec.js';
+import { SPEC_FIELDS, purityOf } from '../../lib/agri-spec.js';
 import { showFits } from './pd-fits.js';
 
 const box = document.querySelector('[data-live-product]');
@@ -34,7 +34,10 @@ if (box && box.dataset.line === 'pack') {
   fetch('/api/products').then((r) => (r.ok ? r.json() : null)).then((list) => {
     const p = Array.isArray(list) && list.find((x) => x.id === box.dataset.liveProduct);
     if (!p) return;
-    if (p.purity) set('purity', p.purity);
+    // coffee shows no purity once its grade, region, crop year and process are in (WO-23)
+    const purity = purityOf(p);
+    for (const el of document.querySelectorAll('[data-row="purity"]')) el.hidden = !purity;
+    if (purity) set('purity', purity);
     if (p.moq) set('moq', p.moq);
     const sheet = document.querySelector('.specsheet-rows');
     if (!sheet) return;

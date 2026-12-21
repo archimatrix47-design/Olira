@@ -7,7 +7,7 @@ import { scrollBehavior } from '../admin/motion.js';
 import { watch, clean, touch, mayLeave } from '../admin/tools.js';
 import { agriCompleteness, completeLine } from '../../../lib/completeness.js';
 import { fillFirst } from './fill-first.js';
-import { SPEC_FIELDS } from '../../../lib/agri-spec.js';
+import { SPEC_FIELDS, exportGaps } from '../../../lib/agri-spec.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { mountFactsImport } from './facts-import.js';
 
@@ -46,6 +46,7 @@ function renderList(focusId, focusWhich) {
   const done = $('#productComplete');
   done.hidden = !items.length; done.textContent = completeLine(items, agriCompleteness);
   fillFirst($('#productFirst'), { items, check: agriCompleteness, onOpen: (p) => edit(p) });
+  exportFacts($('#productExport'));
   if (!items.length) {
     list.replaceChildren(h('li', { class: 'a-empty' }, h('strong', {}, 'No products yet'), 'Add the first product with Add product.'));
     return;
@@ -67,6 +68,26 @@ function renderList(focusId, focusWhich) {
     const target = btns && (focusWhich === 'up' ? btns[0] : focusWhich === 'down' ? btns[1] : null);
     (target && !target.disabled ? target : row?.querySelector('.a-prow-open'))?.focus();
   }
+}
+
+// The export facts an importer asks for that are still empty, sesame first (WO-23): a short
+// list, filled in only from the team's own laboratory reports and papers.
+const SHOWN = 4;
+function exportFacts(box) {
+  if (!box) return;
+  const gaps = exportGaps(items);
+  box.hidden = !gaps.length;
+  if (!gaps.length) { box.replaceChildren(); return; }
+  const more = gaps.length - SHOWN;
+  box.replaceChildren(
+    h('h3', {}, 'Export facts still missing'),
+    h('p', { class: 'a-note' }, 'What importers ask before they write, sesame first. Fill them in from your laboratory reports and papers only: a figure on the page is what a buyer holds you to.'),
+    h('ol', {}, gaps.slice(0, SHOWN).map(({ product, missing }) => h('li', {},
+      h('span', { class: 'grow' },
+        h('strong', {}, product.name),
+        h('span', {}, `Missing: ${missing.join(', ')}`)),
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Open ${product.name}`, onclick: () => edit(product) }, 'Open')))),
+    more > 0 ? h('p', { class: 'a-note' }, `And ${more} more product${more === 1 ? '' : 's'}.`) : null);
 }
 
 async function move(i, dir) {

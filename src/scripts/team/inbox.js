@@ -354,6 +354,7 @@ function renderDetail() {
     d.volume ? fact(isPack(l) ? 'Quantity' : 'Volume', d.volume) : null,
     d.incoterm ? fact('Incoterm', d.incoterm === 'Other' ? 'Another term (see the message)' : d.incoterm) : null,
     d.window ? fact('Shipment window', d.window) : null,
+    l.sample === true ? fact('Sample', 'Would like a sample first (tick box on the form)') : null,
     fact('Received', `${formatDate(l.createdAt)}, ${timeAgo(l.createdAt)}`));
 
   const parts = [
@@ -514,7 +515,7 @@ async function remove(l) {
 function csv() {
   const rows = filtered();
   if (!rows.length) return toast('There are no enquiries in this view to download.', 'error');
-  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['quoteSent', 'Quote sent'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['confirmed', 'Confirmation emailed'], ['ref', 'Reference'], ['bundle', 'Packing list']];
+  const cols = [['createdAt', 'Date'], ['status', 'Stage'], ['line', 'Business line'], ['owner', 'Handled by'], ['product', 'Product'], ['score', 'Lead score'], ['market', 'Market'], ['port', 'Destination port'], ['volume', 'Volume'], ['incoterm', 'Incoterm'], ['window', 'Shipment window'], ['sample', 'Sample'], ['contacted', 'Buyer contacted after (hours)'], ['taken', 'Taken after (hours)'], ['quote', 'Latest quote'], ['quoteSent', 'Quote sent'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['message', 'Message'], ['emailed', 'Notification emailed'], ['confirmed', 'Confirmation emailed'], ['ref', 'Reference'], ['bundle', 'Packing list']];
   // quote every cell, and neutralise a leading = + - @ so spreadsheets never run it as a formula
   const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const value = (r, k) => {
@@ -528,6 +529,7 @@ function csv() {
     if (k === 'volume') return sc.details.volume || '';
     if (k === 'incoterm') return sc.details.incoterm || '';
     if (k === 'window') return sc.details.window || '';
+    if (k === 'sample') return r.sample === true ? 'Asked for on the form' : sc.details.sample ? 'Asked for in the message' : '';
     if (k === 'ref') return referenceOf(r);
     if (k === 'bundle') return bundleText(r);
     if (k === 'quote') return r.quote ? `${r.quote.number} ${r.quote.currency} ${r.quote.total}` : '';

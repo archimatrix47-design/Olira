@@ -6,7 +6,7 @@ import { SITE, contact, products, packagingProducts, certifications, FLEXO_MAX_C
 import { agriUrl, packUrl, familyLabel, agriFaq, packFaq } from './seo';
 import { withStatus } from '../../lib/certificates.js';
 import { knownRows } from '../scripts/catalogue-panel.js'; // never a price: prices are in the quote only (WO-21)
-import { cleanSpec, specRowsOf } from '../../lib/agri-spec.js';
+import { cleanSpec, specRowsOf, purityOf } from '../../lib/agri-spec.js';
 
 const certLines = () => certifications.map((c) => withStatus(c)).filter((c) => c.status !== 'expired').map((c) =>
   `- ${c.name}${c.description ? `: ${c.description}` : ''}${c.issuer ? `. Issued by ${c.issuer}` : ''}${c.number ? `, no. ${c.number}` : ''}${c.validUntil ? `, valid until ${c.validUntil}` : ''}${c.file ? `. Certificate: ${SITE}${c.file}` : '. Copy on request'}${c.verifyUrl ? `. Check with the issuer: ${c.verifyUrl}` : ''}`);
@@ -27,7 +27,7 @@ export function llmsShort() {
 ## Agricultural exports (Olira Agro)
 
 - [Agricultural exports overview](${SITE}/agriculture/): the range, the Burayu facility and certifications
-${products.map((p) => `- [${p.name}](${SITE}${agriUrl(p)}): ${p.category || 'Agriculture'}${p.purity ? `, ${p.purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}`).join('\n')}
+${products.map((p) => `- [${p.name}](${SITE}${agriUrl(p)}): ${p.category || 'Agriculture'}${purityOf(p) ? `, ${purityOf(p)} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}`).join('\n')}
 
 ## Printed packaging (Olira Packaging)
 
@@ -50,7 +50,7 @@ export function llmsFull() {
 
 - Page: ${SITE}${agriUrl(p)}
 - Category: ${p.category || 'Agriculture'}
-- Origin: Ethiopia${p.purity ? `\n- Purity: ${p.purity}` : ''}${p.moq ? `\n- Minimum order: ${p.moq}` : ''}${specRowsOf(cleanSpec(p.spec)).map(([k, v]) => `\n- ${k}: ${v}`).join('')}
+- Origin: Ethiopia${purityOf(p) ? `\n- Purity: ${purityOf(p)}` : ''}${p.moq ? `\n- Minimum order: ${p.moq}` : ''}${specRowsOf(cleanSpec(p.spec)).map(([k, v]) => `\n- ${k}: ${v}`).join('')}
 
 ${p.description || ''}
 ${(p.specs || []).map((s) => `- ${s}`).join('\n')}`).join('\n\n');
