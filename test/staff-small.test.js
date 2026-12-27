@@ -86,3 +86,12 @@ test('SX-13: the Overview and Email delivery show no green state while the last 
   assert.match(src, /const p = mailProblem\(e\.message\); out\.replaceChildren\(h\('span', \{\}, `It did not send\. \$\{p\.text\} \$\{p\.step\}`\), details\(e\.message\)\);/);
   assert.doesNotMatch(read('src/components/admin/views/Company.astro'), /next deploy/);
 });
+
+test('SX-15: Insights opens with "Your numbers" and the month\'s target; the visits follow', () => {
+  const view = read('src/components/team/views/Insights.astro');
+  const at = (id) => view.indexOf(`id="${id}"`);
+  for (const id of ['insMine', 'insTargets', 'insKpis', 'insTrend']) assert.ok(at(id) > 0, id);
+  assert.ok(at('insMine') < at('insTargets'), 'your numbers first');
+  assert.ok(at('insTargets') < at('insKpis'), 'then the target, before the visits');
+  assert.ok(at('insKpis') < at('insTrend'));
+});
