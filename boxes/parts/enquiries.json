@@ -13,7 +13,8 @@
   ],
   "tests": [
     "test/enquiry.test.js",
-    "test/message-optional.test.js"
+    "test/message-optional.test.js",
+    "test/reply-promise.test.js"
   ],
   "uses": [
     "agri-catalogue",

@@ -317,7 +317,7 @@ for (const form of $$('form[data-endpoint]')) {
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       status.classList.add('is-ok');
-      status.textContent = body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within 24 hours.' : 'Thank you. Your request is in and our team will reply within 24 hours.';
+      status.textContent = body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within one working day.' : 'Thank you. Your request is in and our team will reply within one working day.';
       form.reset(); delete form.dataset.product; syncConsent();
       if (payload.bundle) formHooks.sent?.();
       try { window.gtag('event', 'form_submission', { form_name: 'inquiry', product: payload.product }); window.trackConversion({ product: payload.product }); } catch (err) {}
