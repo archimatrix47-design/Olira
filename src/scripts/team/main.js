@@ -83,6 +83,8 @@ function toSignIn(reason) {
 async function start() {
   try {
     const me = await api('/api/team/me');
+    // the administrator's password is not chosen yet (SX-9): the sign-in page asks for it first
+    if (me.user.mustChange) { setToken(null); toSignIn('choose'); return; }
     const role = me.user.role;
     if (role !== LINE) {
       // another role's page, for example a link from a notification email:
@@ -115,12 +117,12 @@ async function start() {
 }
 
 let expiredShown = false;
-whenSessionExpires(() => {
+whenSessionExpires((why) => {
   if (expiredShown) return;
   expiredShown = true;
   setToken(null);
   initialised.clear();
-  toSignIn('expired');
+  toSignIn(why === 'choose' ? 'choose' : 'expired');
 });
 
 function route() {

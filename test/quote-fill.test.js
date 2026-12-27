@@ -190,7 +190,9 @@ test('on the server: every version has its own number, and nothing is lost or fr
   });
   const admin = (await call('POST', '/api/admin/login', { body: { password: process.env.ADMIN_PASSWORD } })).data.token;
   await call('POST', '/api/admin/team', { token: admin, body: { member: { name: 'Hana', email: 'hana@example.com', role: 'pack', password: 'member-password-123' } } });
-  const token = (await call('POST', '/api/team/login', { body: { email: 'hana@example.com', password: 'member-password-123' } })).data.token;
+  const first = (await call('POST', '/api/team/login', { body: { email: 'hana@example.com', password: 'member-password-123' } })).data.token;
+  // an account the admin made: its own password first (SX-9; this test calls the server without fetch, so test/first-password.js cannot)
+  const token = (await call('POST', '/api/team/password', { token: first, body: { current: 'member-password-123', next: 'member-password-123-own' } })).data.token;
   await call('POST', '/api/inquiry', { body: { name: 'Sara', email: 'sara@example.com', line: 'pack', product: 'Pizza boxes', message: 'Quantity: 3000' } });
   const id = (await call('GET', '/api/team/inquiries', { token })).data.inquiries[0].id;
   const save = (quote) => call('POST', `/api/team/inquiries/${id}/quote`, { token, body: { quote } });

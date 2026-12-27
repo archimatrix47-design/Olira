@@ -3404,7 +3404,8 @@
    ],
    "tests": [
     "test/staff-session.test.js",
-    "test/first-morning.test.js"
+    "test/first-morning.test.js",
+    "test/first-password.js"
    ],
    "data": [
     "team.json"

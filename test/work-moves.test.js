@@ -3,6 +3,7 @@
 // file store, pretend sign-ins and a pretend mailer: no mail leaves this computer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './first-password.js'; // accounts made here have chosen their own password (SX-9)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

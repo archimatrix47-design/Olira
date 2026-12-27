@@ -4,6 +4,7 @@
 // buyer's confirmation, and a team reply with an attached file and a reply-to.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './first-password.js'; // accounts made here have chosen their own password (SX-9)
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';

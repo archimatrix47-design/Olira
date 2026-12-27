@@ -30,7 +30,8 @@ function showNote(text) {
   note.hidden = !text; note.textContent = text || '';
 }
 
-const startMessage = q.get('m') === 'expired' ? 'Your session has ended. Sign in again to continue.' : '';
+const CHOOSE = 'Choose your own password first: sign in with the password the administrator gave you, and this page asks you for a new one.';
+const startMessage = q.get('m') === 'expired' ? 'Your session has ended. Sign in again to continue.' : q.get('m') === 'choose' ? CHOOSE : '';
 if (q.get('m') === 'signedout') showNote('You are signed out.');
 
 /* ---------- already signed in? then this page is a pass through ---------- */
@@ -39,6 +40,7 @@ async function resume() {
     useTokenKey(TEAM_KEY);
     try {
       const me = await api('/api/team/me');
+      if (me.user.mustChange) { setToken(null); showForm(CHOOSE); return; } // SX-9: the own password first
       if (PAGE[me.user.role]) { location.replace(destination(me.user.role)); return; }
       setToken(null);
     } catch (e) {

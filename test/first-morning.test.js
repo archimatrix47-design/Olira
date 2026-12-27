@@ -60,6 +60,43 @@ test('a first password set by the administrator is changed at the first sign in,
   assert.equal((await call('GET', '/api/admin/team', a)).members.find((m) => m.id === id).mustChange, true);
 });
 
+test('on the server: until the own password is chosen, the token opens nothing but that step, for a team member and a manager alike', async () => {
+  const a = (await call('POST', '/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).token;
+  for (const [role, email, route] of [['agri', 'kebede@example.com', '/api/team/inquiries'], ['manager', 'meron@example.com', '/api/analytics']]) {
+    const first = `first-password-for-${role}`;
+    await call('POST', '/api/admin/team', a, { member: { name: `New ${role}`, email, role, password: first } });
+    const login = await call('POST', '/api/team/login', null, { email, password: first });
+    const held = await call('GET', route, login.token);
+    assert.equal(held.status, 403, `${role}: ${route} waits for the own password`);
+    assert.equal(held.code, 'choose_password');
+    assert.match(held.error, /^Choose your own password first\./);
+    for (const [method, p, body] of [['GET', '/api/team/work-week'], ['GET', '/api/team/news'], ['POST', '/api/team/new-enquiry', { name: 'A caller', line: role === 'manager' ? 'agri' : role }], ['POST', '/api/team/away', { on: false }]]) {
+      assert.equal((await call(method, p, login.token, body)).code, 'choose_password', `${role}: ${method} ${p}`);
+    }
+    // what stays open: who am I, the own-password step, and signing out
+    assert.equal((await call('GET', '/api/team/me', login.token)).status, 200);
+    const own = await call('POST', '/api/team/password', login.token, { current: first, next: `${role} chose this one` });
+    assert.equal(own.status, 200);
+    assert.equal((await call('GET', route, own.token)).status, 200, `${role}: open once it is their own`);
+    assert.equal((await call('POST', '/api/admin/logout', own.token)).status, 200);
+  }
+  // an account from before the mark (none in its record) is not touched
+  const teamFile = path.join(tmp, 'team.json');
+  await call('POST', '/api/admin/team', a, { member: { name: 'Older account', email: 'older@example.com', role: 'pack', password: 'older-account-pass' } });
+  const t2 = JSON.parse(fs.readFileSync(teamFile, 'utf8')); delete t2.members.find((m) => m.email === 'older@example.com').mustChange; fs.writeFileSync(teamFile, JSON.stringify(t2));
+  const older = await call('POST', '/api/team/login', null, { email: 'older@example.com', password: 'older-account-pass' });
+  assert.equal((await call('GET', '/api/team/inquiries', older.token)).status, 200, 'made before this batch: works as before');
+});
+
+test('the workspace sends a person whose password is not chosen yet back to the step that asks for it', () => {
+  const api = read('src/scripts/admin/api.js'), main = read('src/scripts/team/main.js'), signin = read('src/scripts/team/signin.js');
+  assert.match(api, /if \(res\.status === 403 && data\?\.code === 'choose_password'\) \{\n\s*onExpired\('choose'\);/);
+  assert.match(main, /toSignIn\(why === 'choose' \? 'choose' : 'expired'\)/);
+  assert.match(main, /if \(me\.user\.mustChange\) \{ setToken\(null\); toSignIn\('choose'\); return; \}/);
+  assert.match(signin, /q\.get\('m'\) === 'choose' \? CHOOSE/);
+  assert.match(signin, /if \(me\.user\.mustChange\) \{ setToken\(null\); showForm\(CHOOSE\); return; \}/);
+});
+
 test('the sign in page asks for an own password before the workspace opens, and keeps no session until then', () => {
   const page = read('src/pages/team/index.astro'), js = read('src/scripts/team/signin.js');
   assert.match(page, /<h1>Choose your own password<\/h1>/);

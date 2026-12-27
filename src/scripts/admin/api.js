@@ -49,6 +49,11 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     onExpired();
     throw new ApiError('Your session has ended. Sign in again.', 401);
   }
+  // the first sign-in's password is not chosen yet (SX-9): back to the step that asks for it
+  if (res.status === 403 && data?.code === 'choose_password') {
+    onExpired('choose');
+    throw new ApiError(data.error, 403);
+  }
   if (!res.ok) throw new ApiError(data?.error || `Something went wrong (${res.status}).`, res.status, typeof data?.field === 'string' ? data.field : null); // field: which one to correct
   return data;
 }

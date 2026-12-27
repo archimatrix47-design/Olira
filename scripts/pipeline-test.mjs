@@ -15,6 +15,7 @@
 // two because it runs a real build.   npm run test:pipeline
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../test/first-password.js'; // the staff accounts made here have chosen their own password (SX-9)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

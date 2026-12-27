@@ -2,6 +2,7 @@
 // only; the manager may look at either line; the admin and the public cannot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './first-password.js'; // accounts made here have chosen their own password (SX-9)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

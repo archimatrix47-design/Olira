@@ -16,7 +16,8 @@
   ],
   "tests": [
     "test/staff-session.test.js",
-    "test/first-morning.test.js"
+    "test/first-morning.test.js",
+    "test/first-password.js"
   ],
   "checkedBy": "test/workspace.test.js signs in as each role and checks what each may reach.",
   "uses": [
