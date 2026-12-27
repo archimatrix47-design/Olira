@@ -50,10 +50,12 @@ test('a file of empty HTML comments is checked in a moment, real SVG still recog
 });
 
 test('a very long email address is refused at once, not matched', async () => {
-  const email = 'a@' + 'a.'.repeat(25000) + '@';
+  // measured 27 Dec 2026: matching this address takes 3.4 s, refusing it by its length under 0.1 ms. The limit
+  // stands between the two, far enough from both that a busy computer raises no false alarm (300 ms did)
+  const email = 'a@' + 'a.'.repeat(50000) + '@';
   const [r, ms] = await timed(() => req('POST', '/api/inquiry', { body: { name: 'Long Mail', email, message: 'x' } }));
   assert.equal(r.status, 400);
-  assert.ok(ms < 300, `took ${ms.toFixed(0)} ms`);
+  assert.ok(ms < 1500, `took ${ms.toFixed(0)} ms`);
   assert.equal((await req('POST', '/api/inquiry', { body: { name: 'Fine Buyer', email: 'fine@example.com', message: 'A price for sesame, please.' } })).status !== 400, true, 'a normal address still passes');
 });
 
@@ -98,6 +100,7 @@ test('names Object already has do not pass the role and activity lookups', async
     assert.equal(r.status, 400, role);
   }
   await req('POST', '/api/admin/team', { token: admin, body: { member: { name: 'Act Manager', email: 'act.manager@example.com', role: 'manager', password: 'member-password-12' } } });
+  await req('POST', '/api/inquiry', { body: { name: 'Own Buyer', email: 'own@example.com', message: 'A price for coffee, please.' } }); // its own enquiry, whatever ran before
   const mgr = (await (await req('POST', '/api/team/login', { body: { email: 'act.manager@example.com', password: 'member-password-12' } })).json()).token;
   const list = (await (await req('GET', '/api/team/inquiries', { token: mgr })).json()).inquiries;
   assert.ok(list.length, 'an enquiry to log against');
