@@ -53,6 +53,8 @@ test('both product screens say it beside Save, and promise nothing before they k
     assert.match(html, /<p class="hint" data-pages-refresh>Search engines see this at the next update\.<\/p>\s*<div class="a-actions a-savebar">/, view);
     assert.match(fs.readFileSync(new URL(`../src/scripts/team/${js}.js`, import.meta.url), 'utf8'), /^\s+pagesRefresh\(\);$/m, js);
   }
+  // it stands outside a field, so it needs the small grey look of a hint by name
+  assert.match(fs.readFileSync(new URL('../src/styles/admin.css', import.meta.url), 'utf8'), /\.a-field \.hint, \.hint\[data-pages-refresh\] \{ font-size: \.8125rem; color: var\(--ink-2\)/);
 });
 
 test('the line follows the answer, and stays careful when there is none', async (t) => {
