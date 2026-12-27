@@ -94,7 +94,7 @@ const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError,
 const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen, makeRateLimiter, onHanded: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), mapMoved: later('request-map', 'moved', (...a) => maps.moved(...a)) });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen, makeRateLimiter, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)) });
 plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
-plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
+const { targetsFor } = plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, leads });
 const { workWeek } = plug('work-week', registerWorkWeek, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, teamAuth });
 const reminders = plug('staff-reminders', registerStaffReminders, { dataDir, readJsonFile, writeJsonFile, audit, logError, teamAuth, adminAuth, sendEmail, loadEmailConfig, workWeek });
 const maps = plug('request-map', registerRequestMap, { dataDir, repoDataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, readTeam, makeRateLimiter, seen: work.seen, handedOver: reminders.handedOver });
@@ -104,7 +104,7 @@ plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEm
 
 /* ---------- keeping an eye on the site ---------- */
 const { runHealthChecks } = plug('site-health', registerHealth, { dataDir, uploadsDir, distPath, analyticsPath, isLoginDisabled, leads, readJsonFile, teamAuth });
-const { buildLog, history } = plug('site-log', registerSiteLog, { dataDir, distPath, readJsonFile, logError, leads, aggregateAnalytics, todayKey, firstTracked, catalogue, agriProducts, listCertificates: certificates.list, runHealthChecks });
+const { buildLog, history } = plug('site-log', registerSiteLog, { dataDir, distPath, readJsonFile, logError, leads, aggregateAnalytics, todayKey, firstTracked, catalogue, agriProducts, listCertificates: certificates.list, runHealthChecks, targetsFor });
 const ai = plug('ai-access', registerAiAccess, { dataDir, readJsonFile, writeJsonFile, adminAuth, roleAuth, makeRateLimiter, audit, buildLog, history });
 plug('scorecard', registerScorecard, { dataDir, readJsonFile, writeJsonFile, logError, roleAuth, leads, workWeek, aggregateAnalytics, firstTracked });
 plug('admin-tools', registerAdminTools, { adminAuth, rateLimit, auditLogPath, dataDir, uploadsDir, distPath, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, audit, logError, healthChecks: runHealthChecks, leads, aggregateAnalytics });

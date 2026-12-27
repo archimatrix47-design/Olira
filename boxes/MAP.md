@@ -158,6 +158,7 @@ flowchart LR
   site_log --> packaging_catalogue
   site_log --> site_health
   site_log --> storage
+  site_log --> targets
   social_links --> staff_accounts
   social_links --> storage
   staff_accounts --> admin_sign_in
@@ -182,6 +183,7 @@ flowchart LR
   startup --> email
   startup --> storage
   static_site --> storage
+  targets --> lead_store
   targets --> staff_accounts
   targets --> storage
   thumbs --> storage
@@ -257,7 +259,7 @@ flowchart LR
 | **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards, work-week | 9 | 12 |
 | **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
 | **staff-reminders** | Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, site-basics, staff-accounts, staff-ui, staging, storage, work-week | 4 | 4 |
-| **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, scorecard, staff-accounts, staff-ui, storage | 2 | 5 |
+| **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, lead-store, scorecard, staff-accounts, staff-ui, storage | 2 | 5 |
 | **work-moves** | Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 6 | 1 |
 | **work-week** | The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it. | enquiry-work, request-map, staff-accounts, staff-ui, storage | 2 | 5 |
 

@@ -1993,6 +1993,7 @@
     "site-log",
     "staff-intake",
     "staff-reminders",
+    "targets",
     "work-moves"
    ],
    "plugOrder": 18,
@@ -3541,8 +3542,7 @@
     "ai-log.jsonl"
    ],
    "reads": [
-    "email-status.json",
-    "targets.json"
+    "email-status.json"
    ],
    "uses": [
     "agri-catalogue",
@@ -3621,6 +3621,11 @@
      "name": "runHealthChecks",
      "from": "site-health",
      "as": "runHealthChecks"
+    },
+    {
+     "name": "targetsFor",
+     "from": "targets",
+     "as": "targetsFor"
     }
    ],
    "offers": [
@@ -3633,8 +3638,7 @@
    "imports": [
     "ai-access",
     "site-basics",
-    "staff-ui",
-    "targets"
+    "staff-ui"
    ],
    "calls": {},
    "sends": [],
@@ -4669,6 +4673,7 @@
    "reads": [],
    "uses": [
     "enquiry-work",
+    "lead-store",
     "scorecard",
     "staff-accounts",
     "staff-ui",
@@ -4705,12 +4710,25 @@
      "as": "audit"
     },
     {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
      "name": "roleAuth",
      "from": "staff-accounts",
      "as": "roleAuth"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
     }
    ],
-   "offers": [],
+   "offers": [
+    "targetsFor",
+    "keepResults"
+   ],
    "routes": [
     "GET /api/team/targets",
     "POST /api/team/targets"

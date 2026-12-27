@@ -2,6 +2,7 @@
 // value won and buyers contacted within 24 hours. A month starts empty; beside each field stands
 // what the month before did, so a target is set from what happened. January is for measuring.
 import { $, h, api, toast, onePress } from '../../admin/api.js';
+import { staffDate } from '../../../../lib/format.js';
 import { leads, LINE_LABEL } from '../session.js';
 import { renderTargets } from '../targets.js';
 import { progress } from '../../../../lib/targets-progress.js';
@@ -28,11 +29,16 @@ export async function show() {
 async function month(key) {
   try {
     const [r, all] = await Promise.all([api(`/api/team/targets?month=${key}`), leads()]);
-    const before = shift(key, -1), past = Date.parse(`${key}-01T00:00:00Z`) - ADDIS <= Date.now();
-    const did = (k, line) => progress(all, {}, line, upTo(k));
+    const before = shift(key, -1), past = Date.parse(`${key}-01T00:00:00Z`) - ADDIS <= Date.now(), over = key < monthKey(Date.now());
+    // a month that is over says what was written down then, not what would be counted today
+    const did = (k, line) => (k === before && r.before ? r.before.lines[line] : progress(all, {}, line, upTo(k)));
     // what this month did so far, against its targets (a month still to come has nothing yet)
-    $('#tgNow').replaceChildren(...(past ? [h('div', { class: 'a-card' }, h('h2', {}, `${nameOf(key)} so far`), (() => { const box = h('div'); renderTargets(box, { targets: r.targets, leads: all, lines: ['agri', 'pack'], now: upTo(key) }); return box; })())] : []));
+    $('#tgNow').replaceChildren(...(past ? [h('div', { class: 'a-card' }, h('h2', {}, over ? `${nameOf(key)}, the result` : `${nameOf(key)} so far`),
+      over ? h('p', { class: 'a-note' }, r.result ? `Written down on ${staffDate(r.result.keptAt)}, against the targets of that month. A new target does not change it.${r.result.targets ? '' : ' The targets were changed after the month ended, so the ones that held are not known.'}` : 'The month has just ended. The result is written down tomorrow, when every enquiry is a day old.') : null,
+      (() => { const box = h('div'); renderTargets(box, { targets: r.targets, leads: all, lines: ['agri', 'pack'], now: upTo(key), kept: r.result }); return box; })())] : []));
     const form = $('#tgForm');
+    form.hidden = over; // nothing to set: the server refuses it, too
+    if (over) { form.replaceChildren(); return; }
     const field = (line, [k, label]) => {
       const id = `tg2-${line}-${k}`, input = h('input', { class: 'input', id, name: `${line}.${k}`, inputmode: 'numeric', autocomplete: 'off', placeholder: 'No target' });
       input.value = r.own ? r.targets?.[line]?.[k] ?? '' : '';

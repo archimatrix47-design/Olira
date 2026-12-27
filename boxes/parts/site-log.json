@@ -28,7 +28,6 @@
     "ai-log.jsonl"
   ],
   "reads": [
-    "email-status.json",
-    "targets.json"
+    "email-status.json"
   ]
 }

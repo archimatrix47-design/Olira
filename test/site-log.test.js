@@ -14,14 +14,14 @@ const DAY = 86400000;
 const day = (n) => dayKey(Date.now() - n * DAY);
 const addis = (key, time) => new Date(`${key}T${time}:00+03:00`).toISOString();
 
-function site({ days, inquiries, history }) {
+function site({ days, inquiries, history, targetsFor }) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'olira-history-'));
   const file = path.join(dataDir, 'ai-log.jsonl');
   if (history) fs.writeFileSync(file, history);
   const app = { post() {}, get() {} }, pass = () => () => {}, errors = [];
   const shared = { dataDir, catalogue: () => [{ id: 'pk_pizza', name: 'Pizza boxes' }], agriProducts: () => [], leads: { all: async () => inquiries, status: async () => ({ ok: true }) }, logError: (where, e) => errors.push(`${where}: ${e.message}`) };
   const counts = registerAnalytics(app, { ...shared, readJsonFile: () => ({ days }), writeJsonFile: () => true, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass });
-  const log = registerSiteLog(app, { ...shared, ...counts, distPath: dataDir, readJsonFile: () => null, listCertificates: () => [], runHealthChecks: () => ({ failing: [] }) });
+  const log = registerSiteLog(app, { ...shared, ...counts, distPath: dataDir, readJsonFile: () => null, listCertificates: () => [], runHealthChecks: () => ({ failing: [] }), targetsFor });
   return { log, file, errors, text: () => fs.readFileSync(file, 'utf8') };
 }
 
@@ -73,4 +73,11 @@ test('the log gives one enquiry total, from the list, not from the visitor count
   assert.equal(log.traffic.totals.enquiries, 2);
   assert.equal(log.traffic.totals.enquiriesPer100Visitors, 100);
   assert.equal(log.traffic.daily.reduce((n, d) => n + d.enquiries, 0), 2);
+});
+
+test('the log holds this month\'s own targets, as the dashboard does, not the ones for every month (WO-18)', async () => {
+  const asked = [], s = site({ days: {}, inquiries: [], targetsFor: (month) => { asked.push(month); return { agri: { enquiries: 20, contacted: 90 }, pack: {} }; } });
+  const log = await s.log.buildLog({ days: 30 });
+  assert.deepEqual(asked, [dayKey().slice(0, 7)]);
+  assert.deepEqual([log.targets.agriculture.enquiries.target, log.targets.agriculture.contactedWithin24HoursPercent.target, log.targets.packaging], [20, 90, undefined]);
 });

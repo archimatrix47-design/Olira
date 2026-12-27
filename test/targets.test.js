@@ -6,7 +6,8 @@ import './first-password.js'; // accounts made here have chosen their own passwo
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cleanTargets } from '../lib/targets.js';
+import { cleanTargets, registerTargets, thisMonth } from '../lib/targets.js';
+import { fakePage } from './fake-page.js';
 import { progress, monthOf } from '../lib/targets-progress.js';
 
 for (const key of ['NODE_ENV', 'PORT', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM_NAME', 'RECIPIENT_EMAIL', 'CORS_ORIGINS', 'SITE_URL']) process.env[key] = '';
@@ -60,20 +61,21 @@ test('the manager sets the targets; each team reads its own line; nobody else', 
 });
 
 test('targets month by month: each month its own, empty until set; a team reads its line of the month (WO-29)', async () => {
+  // far ahead: the targets of a month that is over cannot be changed (WO-18)
   const mgr = await member('manager', 'mgr.tm@example.com'), agri = await member('agri', 'agri.tm@example.com');
   const feb = { agri: { enquiries: 20, quotes: 8, wonValue: 50000, currency: 'USD', contacted: 90 }, pack: { enquiries: 30 } };
-  assert.equal((await req('POST', '/api/team/targets', { token: agri, body: { month: '2027-02', targets: feb } })).status, 403);
-  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-13', targets: feb } })).status, 400, 'a real month');
-  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-02', targets: { agri: { contacted: 120 } } } })).status, 400, 'a share up to 100');
-  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2027-02', targets: feb } })).status, 200);
-  const got = await (await req('GET', '/api/team/targets?month=2027-02', { token: mgr })).json();
+  assert.equal((await req('POST', '/api/team/targets', { token: agri, body: { month: '2098-02', targets: feb } })).status, 403);
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2098-13', targets: feb } })).status, 400, 'a real month');
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2098-02', targets: { agri: { contacted: 120 } } } })).status, 400, 'a share up to 100');
+  assert.equal((await req('POST', '/api/team/targets', { token: mgr, body: { month: '2098-02', targets: feb } })).status, 200);
+  const got = await (await req('GET', '/api/team/targets?month=2098-02', { token: mgr })).json();
   assert.equal(got.own, true);
   assert.equal(got.targets.agri.contacted, 90);
-  assert.ok(got.months.includes('2027-02'));
-  const jan = await (await req('GET', '/api/team/targets?month=2027-01', { token: mgr })).json();
+  assert.ok(got.months.includes('2098-02'));
+  const jan = await (await req('GET', '/api/team/targets?month=2098-01', { token: mgr })).json();
   assert.equal(jan.own, false, 'January has none of its own');
   assert.notEqual(jan.targets.agri.contacted, 90, 'and does not borrow February\'s');
-  const team = await (await req('GET', '/api/team/targets?month=2027-02', { token: agri })).json();
+  const team = await (await req('GET', '/api/team/targets?month=2098-02', { token: agri })).json();
   assert.deepEqual(Object.keys(team.targets), ['agri']);
   assert.equal(team.targets.agri.enquiries, 20);
   assert.equal(team.months, undefined, 'the list of months is the manager\'s');
@@ -120,4 +122,62 @@ test('the month of the targets is the one in Addis Ababa, whatever the zone of t
   const m = monthOf(Date.parse('2026-12-31T22:30:00Z'));
   assert.deepEqual([m.name, new Date(m.start).toISOString()], ['January 2027', '2026-12-31T21:00:00.000Z']);
   assert.equal(monthOf(Date.parse('2026-12-31T20:30:00Z')).name, 'December 2026');
+});
+
+/** The targets box alone, with a clock and a store of its own. */
+function box(file, leads) {
+  const routes = {}, state = { file };
+  const made = registerTargets({ get: (p, ...h) => { routes[`GET ${p}`] = h.at(-1); }, post: (p, ...h) => { routes[`POST ${p}`] = h.at(-1); } },
+    { dataDir: '/x', readJsonFile: (f, d) => (state.file ? structuredClone(state.file) : d), writeJsonFile: (f, d) => { state.file = structuredClone(d); return true; }, audit() {}, roleAuth: () => () => {}, leads: { all: async () => leads } });
+  return { ...made, state, call: async (key, r) => { const out = { status: 200 }; await routes[key]({ query: {}, user: { id: 'm', role: 'manager' }, ...r }, { set() {}, status(c) { out.status = c; return this; }, json(b) { out.body = b; } }); return out; } };
+}
+
+test('last month\'s targets and result are written down once and never worked out again with a new target (WO-18)', async () => {
+  const at = (day, h = 9) => new Date(Date.UTC(2026, 10, day, h)).toISOString(); // November 2026
+  const leads = [
+    { line: 'agri', createdAt: at(3), status: 'won', quote: { currency: 'USD', total: 40000, at: at(4), sent: { at: at(4) } }, history: [{ status: 'won', at: at(20) }], activity: [{ type: 'call', at: at(3, 12) }] },
+    { line: 'agri', createdAt: at(30, 20), status: 'contacted', activity: [{ type: 'call', at: new Date(Date.UTC(2026, 11, 1, 9)).toISOString() }] },
+    { line: 'agri', createdAt: new Date(Date.UTC(2026, 11, 1, 5)).toISOString(), status: 'new' },
+  ];
+  const b = box({ agri: { enquiries: 4, quotes: 1, wonValue: 50000, currency: 'USD', contacted: 50 }, pack: {}, updatedAt: '2026-10-20T08:00:00Z', by: 'm' }, leads);
+  assert.equal(await b.keepResults(Date.parse('2026-12-01T10:00:00Z')), 2, 'on the first day of a month the last one is still too young to judge: only the two before it');
+  assert.equal(b.state.file.results['2026-11'], undefined);
+  assert.equal(await b.keepResults(Date.parse('2026-12-02T10:00:00Z')), 1);
+  const kept = b.state.file.results['2026-11'];
+  assert.deepEqual([kept.lines.agri.enquiries.done, kept.lines.agri.enquiries.target, kept.lines.agri.quotes.done, kept.lines.agri.wonValue.done, kept.lines.agri.contacted.done, kept.lines.agri.contacted.of], [2, 4, 1, 40000, 100, 2], 'counted to the last moment of the month, its last day judged too');
+  assert.equal(kept.targets.agri.enquiries, 4);
+  // a new target, and an enquiry that changes later, leave it as it was
+  assert.equal((await b.call('POST /api/team/targets', { body: { targets: { agri: { enquiries: 1 }, pack: {} } } })).status, 200);
+  leads[0].status = 'lost'; leads.pop();
+  assert.equal(await b.keepResults(Date.parse('2026-12-20T10:00:00Z')), 0);
+  assert.deepEqual(b.state.file.results['2026-11'], kept);
+  // the targets for every month were changed after the month ended: which ones held is not known, and that is said
+  const late = box({ agri: { enquiries: 9 }, pack: {}, updatedAt: '2026-12-01T08:00:00Z' }, leads);
+  await late.keepResults(Date.parse('2026-12-02T10:00:00Z'));
+  assert.deepEqual([late.state.file.results['2026-11'].targets, late.state.file.results['2026-11'].lines.agri.enquiries.target], [null, null]);
+});
+
+test('the targets of a month that is over cannot be changed, and a new target for every month leaves the old one with it', async () => {
+  const last = thisMonth(Date.parse(`${thisMonth()}-01T00:00:00Z`) - 86400000 * 3), b = box({ agri: { enquiries: 7 }, pack: {}, updatedAt: '2026-01-05T08:00:00Z', by: 'm' }, []);
+  const r = await b.call('POST /api/team/targets', { body: { month: last, targets: { agri: { enquiries: 1 }, pack: {} } } });
+  assert.equal(r.status, 409); assert.match(r.body.error, /is over\. Its targets and its result stay as they were\./);
+  await b.call('POST /api/team/targets', { body: { targets: { agri: { enquiries: 12 }, pack: {} } } });
+  assert.deepEqual([b.targetsFor(last).agri.enquiries, b.targetsFor(thisMonth()).agri.enquiries], [7, 12]);
+  for (const month of [[thisMonth()], { a: 1 }, 5]) assert.equal((await b.call('POST /api/team/targets', { body: { month, targets: {} } })).status, 400);
+});
+
+test('the Targets screen shows the kept result of a month that is over, and nothing to fill in', async () => {
+  const last = thisMonth(Date.parse(`${thisMonth()}-01T00:00:00Z`) - 86400000 * 3), row = (done, target) => ({ done, target, share: null, expected: null, onPace: true });
+  const line = { parts: { all: 11, website: 11, other: 0 }, enquiries: row(11, 20), quotes: row(3, 3), wonValue: { ...row(500, null), currency: 'USD', won: 1, otherCurrency: 0, withoutValue: 0 }, contacted: { ...row(72, 80), of: 11 } };
+  const page = fakePage({ '/api/team/targets': { targets: { agri: { enquiries: 999 }, pack: {} }, own: true, months: [], result: { keptAt: '2026-12-02T10:00:00Z', targets: { agri: {} }, lines: { agri: line, pack: line } }, before: null }, '/api/team/inquiries': { inquiries: [] } });
+  const { session } = await import('../src/scripts/team/session.js');
+  Object.assign(session, { user: { id: 'm' }, oversees: true, line: 'manager', members: [] });
+  page.set('#tgMonth', last);
+  await (await import('../src/scripts/team/manager/targets-screen.js')).show();
+  const text = page.text('#tgNow');
+  assert.match(text, /, the result Written down on 2 Dec 2026, against the targets of that month\. A new target does not change it\./);
+  assert.match(text, /Enquiries received 11 of 20 .*Below the target/); assert.match(text, /Quotes sent 3 of 3 .*Reached/); assert.match(text, /500 USD, no target set/);
+  assert.doesNotMatch(text, /999/, 'never against today\'s target');
+  assert.equal(page.text('#tgForm'), '');
+  assert.equal(page.text('#toasts'), '');
 });
