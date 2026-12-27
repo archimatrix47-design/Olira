@@ -11,17 +11,22 @@
     "src/components/admin/views/Certifications.astro",
     "src/components/site/CertList.astro",
     "src/scripts/certs.js",
-    "src/scripts/cert-ask.js"
+    "src/scripts/cert-ask.js",
+    "lib/cert-claims.js",
+    "src/scripts/cert-claims.js",
+    "src/scripts/team/unlisted-certs.js"
   ],
   "tests": [
     "test/certificates.test.js",
-    "test/cert-ask.test.js"
+    "test/cert-ask.test.js",
+    "test/cert-claims.test.js"
   ],
   "uses": [
     "admin-panel",
     "admin-sign-in",
     "email",
     "image-upload",
+    "packaging-catalogue",
     "site-basics",
     "site-data",
     "site-shell",

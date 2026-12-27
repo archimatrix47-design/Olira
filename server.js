@@ -74,13 +74,13 @@ const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails } = plug('sta
 /* ---------- what the admin looks after ---------- */
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });
 plug('search-verification', registerSearchVerification, { rateLimit, adminAuth, audit, loadIntegrationsConfig, saveIntegrationsConfig });
-const certificates = plug('certificates', registerCertificates, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, sendEmail, loadEmailConfig, managerEmails });
+const certificates = plug('certificates', registerCertificates, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, roleAuth, sendEmail, loadEmailConfig, managerEmails, productsByLine: later('packaging-catalogue', 'catalogue', () => ({ agri: agriProducts(), pack: catalogue().filter((p) => p.site !== false) })) });
 const { readBranding } = plug('branding', registerBranding, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, adminAuth });
 
 /* ---------- catalogues and contact links ---------- */
-const { agriProducts } = plug('agri-catalogue', registerAgriProducts, { dataDir, productImagesDir, readJsonFile, writeJsonFile, audit, roleAuth });
+const { agriProducts } = plug('agri-catalogue', registerAgriProducts, { dataDir, productImagesDir, readJsonFile, writeJsonFile, audit, roleAuth, listedNames: certificates.listedNames });
 const { view3dOn } = plug('packaging-3d', registerPackaging3d, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
-const { catalogue } = plug('packaging-catalogue', registerPackaging, { dataDir, repoDataDir, uploadsDir, publicDirs, readJsonFile, writeJsonFile, audit, logError, roleAuth, view3dOn });
+const { catalogue } = plug('packaging-catalogue', registerPackaging, { dataDir, repoDataDir, uploadsDir, publicDirs, readJsonFile, writeJsonFile, audit, logError, roleAuth, view3dOn, listedNames: certificates.listedNames });
 plug('thumbs', registerThumbs, { dataDir, uploadsDir, publicDirs, logError });
 plug('partners', registerPartners, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, roleAuth });
 const { readSocialLinks } = plug('social-links', registerSocialLinks, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });

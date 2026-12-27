@@ -10,6 +10,7 @@ import { DEFAULT_QUAD, convex, cornerEditor } from '../admin/corners.js';
 import { watch, clean, touch, mayLeave } from '../admin/tools.js';
 import { packCompleteness, completeLine } from '../../../lib/completeness.js';
 import { fillFirst } from './fill-first.js';
+import { unlistedCerts } from './unlisted-certs.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { has3d, needsDepth } from '../../../lib/box-styles.js';
 
@@ -46,6 +47,7 @@ function renderList(focusId, which) {
   const done = $('#packComplete');
   done.hidden = !items.length; done.textContent = completeLine(items, packCompleteness);
   fillFirst($('#packFirst'), { items, check: packCompleteness, onOpen: (p) => edit(p) });
+  unlistedCerts($('#packCerts'), (id) => { const p = items.find((x) => x.id === id); if (p) edit(p); });
   if (!items.length) {
     list.replaceChildren(h('li', { class: 'a-empty' }, h('strong', {}, 'No packaging products yet'), 'Add the first product with the form.'));
     return;

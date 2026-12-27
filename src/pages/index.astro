@@ -71,7 +71,7 @@ const jsonLd = graph(organizationGraph(socialLinks.map((l) => l.url)), {
       <div class="wrap">
         <h2 class="proof-title" id="proofTitle">Since {SINCE}, from our own facility in Burayu</h2>
         <dl class="proof-facts">
-          {FACILITY_FACTS.map((f) => <div class="proof-fact"><dt>{f.label}</dt><dd class="v">{f.value}</dd><dd class="d">{f.note}</dd></div>)}
+          {FACILITY_FACTS.map((f) => <div class="proof-fact" data-cert-claim={f.claim}><dt>{f.label}</dt><dd class="v">{f.value}</dd><dd class="d">{f.note}</dd></div>)}
         </dl>
         <div class="acts center">
           <a class="act" href="/agriculture/#specTitle">The facility and certificates</a>

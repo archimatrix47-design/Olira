@@ -10,6 +10,7 @@ import CertList from './CertList.astro';
 import QuoteBar from './QuoteBar.astro';
 import { thumbUrl, thumbSrcset } from '../../../lib/thumb-url.js';
 import { standHTML } from '../../scripts/catalogue-panel.js';
+import { certsNamed } from '../../../lib/cert-claims.js';
 
 // key: refreshed from the live catalogue (pd-live.js); hero: shown beside the photo; hidden: not set yet
 export interface Fact { label: string; value: string; note?: string; key?: string; hero?: boolean; hidden?: boolean }
@@ -108,7 +109,7 @@ const section = agri
           {p.points?.length ? (
             <div class="certs pd-points">
               <h3>Key points</h3>
-              <ul>{p.points.map((s) => <li><b>{s}</b><span></span></li>)}</ul>
+              <ul>{p.points.map((s) => <li data-cert-claim={certsNamed(s).join('|') || null}><b>{s}</b><span></span></li>)}</ul>
             </div>
           ) : null}
           {agri && <CertList id="pdCerts" askHref={p.quoteHref} />}

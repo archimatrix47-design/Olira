@@ -305,6 +305,24 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   assert.ok(home.includes('Pipeline Partner') && home.includes(T.partnerLogo), 'the partner logo is on the home page');
 });
 
+test('9b. build with an ended certificate: its name is in no page, FAQ, search data or guide', { timeout: 600_000 }, () => {
+  const file = path.join(DATA, 'certifications.json'), before = fs.readFileSync(file, 'utf8');
+  const out = path.join(path.dirname(DIST), 'dist-ended'), named = /ISO[\s/-]*22000/i;
+  const publicFiles = (dir) => fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|txt|xml)$/.test(f) && !/^(admin|admin-integrations|team)[\\/]/.test(f));
+  assert.ok(publicFiles(DIST).filter((f) => named.test(fs.readFileSync(path.join(DIST, f), 'utf8'))).length >= 5, 'the check can see it: with the certificate listed, the name is in several files of the first build');
+  try {
+    fs.writeFileSync(file, JSON.stringify(JSON.parse(before).map((c) => (named.test(c.name) ? { ...c, validUntil: '2025-06-30' } : c))));
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'astro', 'astro.js'), 'build'], { cwd: ROOT, env: { ...process.env, ...ENV, ASTRO_OUT_DIR: out }, encoding: 'utf8', timeout: 540_000 });
+    assert.equal(r.status, 0, `build failed:\n${(r.stderr || r.stdout || '').slice(-2000)}`);
+    const files = publicFiles(out);
+    assert.ok(files.length >= 28, 'every page was built');
+    for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(out, f), 'utf8'), named, `${f} still names the ended certificate`);
+    // the rest of the facts and the other certificates stay
+    assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /Sesame processed per day in Burayu/);
+    assert.match(fs.readFileSync(path.join(out, 'agriculture', 'index.html'), 'utf8'), /GMP Certified/);
+  } finally { fs.writeFileSync(file, before); fs.rmSync(out, { recursive: true, force: true }); }
+});
+
 test('10. serving the new build: its own script policy without a restart', async () => {
   const r = await req('GET', T.boxPath);
   assert.equal(r.status, 200);

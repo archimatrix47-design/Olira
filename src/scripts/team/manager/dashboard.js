@@ -35,7 +35,7 @@ async function load() {
   const days = store.getDays();
   view().setAttribute('aria-busy', 'true');
   try {
-    const [a, inbox, prods, bags, certs, tg] = await Promise.all([store.analytics(days), store.inquiries(), store.products().catch(() => []), store.packaging().catch(() => null), getJSON('/api/certifications').catch(() => null), api('/api/team/targets').catch(() => null)]);
+    const [a, inbox, prods, bags, certs, tg, unlisted] = await Promise.all([store.analytics(days), store.inquiries(), store.products().catch(() => []), store.packaging().catch(() => null), getJSON('/api/certifications').catch(() => null), api('/api/team/targets').catch(() => null), api('/api/certifications/unlisted').catch(() => null)]);
     const leads = Array.isArray(inbox?.inquiries) ? inbox.inquiries : [];
     seen(inbox?.at); // "anything new?" asks from here (WO-12)
     freshness(view(), a, days);
@@ -47,7 +47,7 @@ async function load() {
     renderTrend(a, leads);
     renderFacts(a, leads, days);
     renderFunnels(a);
-    renderAttention(a, leads, prods, days, bags, certs);
+    renderAttention(a, leads, prods, days, bags, certs, unlisted);
   } catch (e) {
     if (e.status !== 401) toast(e.message, 'error');
   } finally {
@@ -207,7 +207,7 @@ function renderFunnels(a) {
 
 const onSite = (bags) => (bags || []).filter((p) => p.site !== false);
 
-function renderAttention(a, leads, prods, days, bags, certs) {
+function renderAttention(a, leads, prods, days, bags, certs, unlisted) {
   const items = [];
   const add = (level, title, text, href, action) => items.push({ level, title, text, href, action });
   // not taken within the time the working week gives each line to accept (WO-11), not a fixed 4 hours
@@ -246,7 +246,7 @@ function renderAttention(a, leads, prods, days, bags, certs) {
       '#products', 'See products');
   }
   // certificates are the proof importers check: the manager hears about gaps first
-  for (const c of certAlerts(certs, { forManager: true })) add(c.level, c.title, c.text, null, null);
+  for (const c of certAlerts(certs, { forManager: true, unlisted })) add(c.level, c.title, c.text, null, null);
   const stopped = a.events?.bundle_below_min || 0;
   if (stopped >= 3) add('medium', `A minimum order stopped visitors ${int(stopped)} times`, 'They tried to send a packing list below the minimum order for a product. Agree with the packaging team whether the minimums still suit the business.', '#products', 'See products');
   const warned = a.events?.studio_logo_warn || 0, fixed = a.events?.studio_logo_fix || 0;

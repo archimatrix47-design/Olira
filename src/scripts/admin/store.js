@@ -40,12 +40,12 @@ export const packaging = () => cached('packaging', () => api('/api/packaging-pro
 export const packagingPriced = () => cached('packaging:priced', () => api('/api/packaging-products?scope=all').then((l) => l.filter((p) => p.site !== false)));
 export const setup = () => cached('setup', async () => {
   const safe = (p) => p.catch(() => null);
-  const [certs, email, integrations, branding, social, contacts, status, team] = await Promise.all([
+  const [certs, email, integrations, branding, social, contacts, status, team, unlisted] = await Promise.all([
     safe(api('/api/certifications?scope=all')), safe(api('/api/email-config')), safe(api('/api/integrations')),
     safe(api('/api/branding')), safe(api('/api/social-links')), safe(api('/api/contact-details')),
-    safe(api('/api/admin/site-status')), safe(api('/api/admin/team')),
+    safe(api('/api/admin/site-status')), safe(api('/api/admin/team')), safe(api('/api/certifications/unlisted')),
   ]);
-  return { certs, email, integrations, branding, social, contacts, status, team };
+  return { certs, email, integrations, branding, social, contacts, status, team, unlisted };
 });
 
 /** A period picker bound to the URL; calls onChange(days). */

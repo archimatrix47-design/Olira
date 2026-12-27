@@ -2,8 +2,10 @@
 // the page): refreshed from the live API, so a certificate uploaded or renewed
 // in the admin shows without a rebuild, and one that has just expired comes off.
 // "Copy on request" fills in the enquiry form.
-import { $$, h, getJSON, prefill } from './common.js';
+import { $$, h, prefill } from './common.js';
 import { askFor, certRequest } from './cert-ask.js';
+import { certifications } from './cert-claims.js';
+import { inWords } from '../../lib/cert-claims.js';
 
 const fmt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -24,13 +26,14 @@ function item(c, askHref) {
 
 const lists = $$('[data-certs] ul');
 if (lists.length) {
-  getJSON('/api/certifications').then((all) => {
+  certifications().then((all) => {
     if (!Array.isArray(all)) return;
     const shown = all.filter((c) => c.status !== 'expired' && c.status !== 'hidden'); // SX-14
     for (const ul of lists) {
       ul.replaceChildren(...shown.map((c) => item(c, ul.dataset.askHref || '#contact')));
       ul.closest('[data-certs]').hidden = shown.length === 0;
     }
+    for (const q of $$('[data-faq-certs]')) { if (shown.length) q.querySelector('p').textContent = `${inWords(shown.map((c) => c.name))}.`; else q.remove(); }
   });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-ask-cert]');

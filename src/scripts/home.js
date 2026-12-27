@@ -6,6 +6,7 @@
 import { $, $$, getJSON, track } from './common.js';
 import { marquee } from './marquee.js';
 import './lineup.js';
+import './cert-claims.js'; // "Food safety, ISO 22000" only while that certificate stands
 
 // Partner logos: the list the marketing teams keep, moving right to left.
 // Built into the page, then refreshed from the live list, so a logo added in a

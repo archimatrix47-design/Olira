@@ -443,6 +443,11 @@
      "name": "roleAuth",
      "from": "staff-accounts",
      "as": "roleAuth"
+    },
+    {
+     "name": "listedNames",
+     "from": "certificates",
+     "as": "listedNames"
     }
    ],
    "offers": [
@@ -830,11 +835,15 @@
     "src/components/admin/views/Certifications.astro",
     "src/components/site/CertList.astro",
     "src/scripts/certs.js",
-    "src/scripts/cert-ask.js"
+    "src/scripts/cert-ask.js",
+    "lib/cert-claims.js",
+    "src/scripts/cert-claims.js",
+    "src/scripts/team/unlisted-certs.js"
    ],
    "tests": [
     "test/certificates.test.js",
-    "test/cert-ask.test.js"
+    "test/cert-ask.test.js",
+    "test/cert-claims.test.js"
    ],
    "data": [
     "certifications.json",
@@ -846,6 +855,7 @@
     "admin-sign-in",
     "email",
     "image-upload",
+    "packaging-catalogue",
     "site-basics",
     "site-data",
     "site-shell",
@@ -858,9 +868,12 @@
     "agri-catalogue",
     "ai-access",
     "enquiry-work",
+    "home-page",
     "manager-reports",
+    "packaging-catalogue",
     "product-pages",
     "seo",
+    "site-data",
     "site-log",
     "staff-ui",
     "startup"
@@ -903,6 +916,11 @@
      "as": "adminAuth"
     },
     {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
      "name": "sendEmail",
      "from": "email",
      "as": "sendEmail"
@@ -916,16 +934,24 @@
      "name": "managerEmails",
      "from": "staff-accounts",
      "as": "managerEmails"
+    },
+    {
+     "name": "productsByLine",
+     "from": "packaging-catalogue",
+     "as": "catalogue",
+     "late": true
     }
    ],
    "offers": [
     "list",
+    "listedNames",
     "attachmentFor",
     "checkReminders",
     "startReminders"
    ],
    "routes": [
     "GET /api/certifications",
+    "GET /api/certifications/unlisted",
     "POST /api/certifications",
     "POST /api/certifications/file",
     "DELETE /api/certifications/:id"
@@ -1789,6 +1815,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "certificates",
     "home-panels",
     "partners",
     "seo",
@@ -1803,6 +1830,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "certificates",
     "home-panels",
     "seo",
     "site-data",
@@ -2056,7 +2084,8 @@
    ],
    "calls": {
     "certificates": [
-     "/api/certifications"
+     "/api/certifications",
+     "/api/certifications/unlisted"
     ],
     "targets": [
      "/api/team/targets"
@@ -2381,6 +2410,7 @@
    "uses": [
     "agri-catalogue",
     "analytics",
+    "certificates",
     "contact",
     "enquiries",
     "facts-spreadsheet",
@@ -2401,6 +2431,7 @@
    ],
    "usedBy": [
     "analytics",
+    "certificates",
     "enquiries",
     "enquiry-work",
     "facts-spreadsheet",
@@ -2465,6 +2496,11 @@
      "name": "view3dOn",
      "from": "packaging-3d",
      "as": "view3dOn"
+    },
+    {
+     "name": "listedNames",
+     "from": "certificates",
+     "as": "listedNames"
     }
    ],
    "offers": [
@@ -2485,6 +2521,7 @@
    "imports": [
     "agri-catalogue",
     "analytics",
+    "certificates",
     "contact",
     "enquiries",
     "facts-spreadsheet",
@@ -3176,6 +3213,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "certificates",
     "packaging-3d",
     "packaging-catalogue",
     "social-links",
@@ -3199,6 +3237,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "certificates",
     "packaging-3d",
     "packaging-catalogue",
     "social-links",
@@ -4052,7 +4091,8 @@
      "/api/branding"
     ],
     "certificates": [
-     "/api/certifications"
+     "/api/certifications",
+     "/api/certifications/unlisted"
     ],
     "contact": [
      "/api/contact-details"

@@ -10,6 +10,7 @@ import { fillFirst } from './fill-first.js';
 import { SPEC_FIELDS, exportGaps } from '../../../lib/agri-spec.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { mountFactsImport } from './facts-import.js';
+import { unlistedCerts } from './unlisted-certs.js';
 
 let items = [];
 let editingId = null;
@@ -32,7 +33,7 @@ export async function show() {
 
 async function load() {
   try {
-    items = await api('/api/products');
+    items = await api('/api/products?scope=team'); // as typed: the public list leaves out words about a certificate that ended
     if (!Array.isArray(items)) items = [];
     renderList();
   } catch (e) { toast(e.message, 'error'); }
@@ -47,6 +48,7 @@ function renderList(focusId, focusWhich) {
   done.hidden = !items.length; done.textContent = completeLine(items, agriCompleteness);
   fillFirst($('#productFirst'), { items, check: agriCompleteness, onOpen: (p) => edit(p) });
   exportFacts($('#productExport'));
+  unlistedCerts($('#productCerts'), (id) => { const p = items.find((x) => x.id === id); if (p) edit(p); });
   if (!items.length) {
     list.replaceChildren(h('li', { class: 'a-empty' }, h('strong', {}, 'No products yet'), 'Add the first product with Add product.'));
     return;
