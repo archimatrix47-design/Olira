@@ -142,6 +142,7 @@ flowchart LR
   site_health --> admin_sign_in
   site_health --> analytics
   site_health --> lead_store
+  site_health --> staff_accounts
   site_health --> storage
   site_log --> agri_catalogue
   site_log --> analytics
@@ -223,10 +224,10 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, site-data, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
+| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
 | **facts-spreadsheet** | The catalogue facts as a spreadsheet: download, fill in, import with a preview, saved whole or not at all. | agri-catalogue, packaging-catalogue, staff-ui | 0 | 2 |
 | **packaging-3d** | A packaging product in 3D at its own measurements: it folds, opens and lays flat, wears the visitor's logo or artwork, and shows on the website only when both the packaging team and the manager have switched it on. | packaging-catalogue, staff-accounts, staff-ui, storage | 3 | 8 |
-| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, site-data, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
+| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
 | **partners** | The partner logos on the home page, looked after by the marketing teams. | image-upload, staff-accounts, staff-ui, storage | 3 | 3 |
 | **product-pages** | The product card, grid, details panel and page that both catalogues share, and the facts each one shows. | certificates, enquiries, mockup-studio, packaging-3d, packaging-catalogue, site-data, site-shell, thumbs | 0 | 6 |
 | **social-links** | The social pages and WhatsApp link. The public list leaves the WhatsApp number out. | staff-accounts, staff-ui, storage | 3 | 5 |
@@ -259,7 +260,7 @@ flowchart LR
 | **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
 | **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, request-map, site-shell, staff-accounts, staff-reminders, staff-ui, targets, work-moves, work-week | 0 | 9 |
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
-| **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, storage | 1 | 1 |
+| **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, staff-accounts, staff-ui, storage | 2 | 2 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |
 
 ## What visitors see

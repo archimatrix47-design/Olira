@@ -11,6 +11,7 @@ import { SPEC_FIELDS, exportGaps } from '../../../lib/agri-spec.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { mountFactsImport } from './facts-import.js';
 import { unlistedCerts } from './unlisted-certs.js';
+import { pagesRefresh } from './pages-refresh.js';
 
 let items = [];
 let editingId = null;
@@ -28,6 +29,7 @@ export async function show() {
       onSaved: load,
     });
   }
+  pagesRefresh();
   await load();
 }
 

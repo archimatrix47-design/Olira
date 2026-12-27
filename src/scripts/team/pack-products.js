@@ -11,6 +11,7 @@ import { watch, clean, touch, mayLeave } from '../admin/tools.js';
 import { packCompleteness, completeLine } from '../../../lib/completeness.js';
 import { fillFirst } from './fill-first.js';
 import { unlistedCerts } from './unlisted-certs.js';
+import { pagesRefresh } from './pages-refresh.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { has3d, needsDepth } from '../../../lib/box-styles.js';
 
@@ -22,6 +23,7 @@ const field = (name) => form().elements.namedItem(name);
 
 export async function show() {
   if (!bound) { bound = true; bind(); }
+  pagesRefresh();
   try {
     items = await api('/api/packaging-products?scope=all');
     if (!Array.isArray(items)) items = [];

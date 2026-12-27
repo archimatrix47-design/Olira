@@ -278,7 +278,10 @@ engines, AI assistants, `llms.txt` and the sitemap read the built pages. The 04:
 rebuilds them from the same data folder as the deploy, into `~/olira/dist-next`, and only a complete
 build replaces `~/olira/dist`: a failed build leaves the site as it was, and cron mails the
 last lines of `~/olira/tmp/nightly-build.log`. It skips the night when nothing the pages are
-made of has changed. To run it by hand (Terminal):
+made of has changed and no certificate has ended since. Each good run notes the time in
+`~/olira-data/nightly-status.json`: while that is less than two days old, the teams' product
+screens say "Search engines see this from tomorrow", otherwise "at the next update". To run it
+by hand (Terminal):
 
 ```bash
 NIGHTLY_FORCE=1 /bin/sh ~/olira/scripts/nightly-build.sh

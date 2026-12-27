@@ -29,6 +29,7 @@
     "targets.json",
     "team.json",
     "confirmations.json",
-    "backup-status.json"
+    "backup-status.json",
+    "nightly-status.json"
   ]
 }

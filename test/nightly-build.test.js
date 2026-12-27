@@ -76,6 +76,39 @@ test('the nightly build rebuilds the live pages when the data changed, and only 
   } finally { fs.rmSync(a.home, { recursive: true, force: true }); }
 });
 
+test('a certificate that has ended changes the pages the night after, without a save (WO-15)', { skip }, () => {
+  const a = app();
+  const on = (day) => a.run({ NIGHTLY_TODAY: day });
+  const certs = (list, space) => fs.writeFileSync(path.join(a.data, 'certifications.json'), JSON.stringify(list, null, space));
+  try {
+    for (const space of [2, 0]) { // as the server writes it, and all on one line
+      certs([{ name: 'ISO 22000', validFrom: '2020-01-01', validUntil: '2026-12-26' }, { name: 'GMP', validUntil: null }, { name: 'HACCP', validUntil: '2028-01-01' }], space);
+      assert.match(on('2026-12-25').stdout, /rebuilt/);
+      assert.match(on('2026-12-26').stdout, /nothing changed/, 'its last day still counts');
+      assert.match(on('2026-12-27').stdout, /rebuilt/, 'the next night its name leaves the pages');
+      assert.match(on('2026-12-28').stdout, /nothing changed/, 'once is enough');
+    }
+  } finally { fs.rmSync(a.home, { recursive: true, force: true }); }
+});
+
+test('every good run says when, for the product screens; a failed one leaves the last note', { skip }, () => {
+  const a = app();
+  const note = path.join(a.data, 'nightly-status.json'), at = () => Date.parse(JSON.parse(fs.readFileSync(note, 'utf8')).at);
+  try {
+    assert.equal(a.run().status, 0);
+    assert.ok(Math.abs(Date.now() - at()) < 60000, 'after a build');
+    fs.rmSync(note);
+    assert.match(a.run().stdout, /nothing changed/);
+    assert.ok(Math.abs(Date.now() - at()) < 60000, 'and on a night without news');
+    assert.deepEqual(fs.readdirSync(a.data).filter((f) => f.startsWith('.nightly')), []);
+    fs.writeFileSync(note, '{"at":"2026-01-01T00:00:00Z"}');
+    fs.writeFileSync(path.join(a.data, 'products.json'), '["pulses"]');
+    fs.writeFileSync(path.join(a.data, 'fail'), '');
+    assert.notEqual(a.run().status, 0);
+    assert.equal(at(), Date.parse('2026-01-01T00:00:00Z'), 'the pages did not follow, so the note does not say so');
+  } finally { fs.rmSync(a.home, { recursive: true, force: true }); }
+});
+
 test('a build that fails keeps the old pages, says why, and the next night tries again', { skip }, () => {
   const a = app();
   try {
