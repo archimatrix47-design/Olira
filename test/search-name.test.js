@@ -37,7 +37,7 @@ test.before(async () => {
 test.after(() => server?.close());
 const req = (method, p, { token: t, body } = {}) => fetch(base + p, { method, headers: { 'User-Agent': 'Mozilla/5.0 Chrome/140', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
 const save = async (product) => { const r = await req('POST', '/api/products', { token, body: { product } }); return { status: r.status, ...(await r.json()) }; };
-const P = { id: 'b9-sesame', name: 'B9 Natural Sesame', category: 'Sesame', description: 'A test product.' };
+const P = { id: 'b9-natural-sesame', name: 'B9 Natural Sesame', category: 'Sesame', description: 'A test product.' };
 
 test('every product page has its own title, 60 characters at most', () => {
   const titles = [...EXPORTS.map(agriTitle), ...PACK.map((p) => packTitle(p.name))];
@@ -65,13 +65,14 @@ test('only the title and the search text use it: the page keeps the product\'s n
 });
 
 test('the team saves it: one line, short, its own, and kept by a form that leaves it out', async () => {
-  let r = await save({ ...P, searchName: '  White\nHumera   sesame ' });
+  let r = await save({ ...P, id: undefined, searchName: '  White\nHumera   sesame ' });
+  assert.equal(r.product.id, P.id, 'a new product gets its id from its name');
   assert.equal(r.product.searchName, 'White Humera sesame');
   r = await save({ ...P, description: 'Changed.' });
   assert.equal(r.product.searchName, 'White Humera sesame', 'kept');
   r = await save({ ...P, searchName: 'x'.repeat(SEARCH_NAME_MAX + 1) });
   assert.equal(r.status, 400); assert.equal(r.field, 'searchName');
-  r = await save({ ...P, id: 'b9-other', name: 'B9 Other', searchName: 'white humera sesame' });
+  r = await save({ ...P, id: undefined, name: 'B9 Other', searchName: 'white humera sesame' });
   assert.equal(r.status, 400, 'two pages with one title would compete'); assert.match(r.error, /B9 Natural Sesame already uses that name/);
   r = await save({ ...P, searchName: '' });
   assert.ok(!('searchName' in r.product), 'cleared, and no empty field left behind');

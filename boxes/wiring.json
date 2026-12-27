@@ -688,6 +688,11 @@
      "as": "dataDir"
     },
     {
+     "name": "distPath",
+     "from": "storage",
+     "as": "distPath"
+    },
+    {
      "name": "readJsonFile",
      "from": "storage",
      "as": "readJsonFile"
@@ -1275,6 +1280,7 @@
     "scripts/gen-contours.mjs",
     "scripts/indexnow.mjs",
     "scripts/nightly-build.sh",
+    "scripts/pages-lock.sh",
     "scripts/precompress.mjs",
     "scripts/restart-app.sh",
     "scripts/uptime-check.sh"
@@ -5065,6 +5071,7 @@
     "test/white-hat-2.test.js",
     "test/white-hat-3.test.js",
     "test/white-hat-4.test.js",
+    "test/white-hat-5.test.js",
     "test/white-hat.test.js"
    ],
    "data": [],

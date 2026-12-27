@@ -20,7 +20,7 @@ function counts(days = {}) {
   const app = { post: (p, ...h) => { routes[`POST ${p}`] = h.at(-1); }, get: (p, ...h) => { routes[`GET ${p}`] = h.at(-1); } };
   const pass = () => (req, res, next) => next?.();
   const saved = [];
-  const box = registerAnalytics(app, { dataDir: 'nowhere', readJsonFile: () => file, writeJsonFile: (p, v) => { saved.push(JSON.stringify(v)); return true; }, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass, catalogue: () => [], agriProducts: () => [], logError: () => {}, leads: { all: async () => [] } });
+  const box = registerAnalytics(app, { dataDir: 'nowhere', distPath: 'nowhere', readJsonFile: () => file, writeJsonFile: (p, v) => { saved.push(JSON.stringify(v)); return true; }, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass, catalogue: () => [], agriProducts: () => [], logError: () => {}, leads: { all: async () => [] } });
   const request = (who, body, headers = {}) => ({ headers: { 'user-agent': `Mozilla/5.0 (Windows NT 10.0) Chrome/140 visitor-${who}`, host: 'oliraagroindustry.com', ...headers }, body, query: {}, ip: '127.0.0.1', socket: {} });
   const seen = (who, body, headers) => routes['POST /api/track'](request(who, body, headers), { status() { return this; }, end() {}, headersSent: false });
   return { days, saved, seen, came: (who, headers) => box.cameFrom(request(who, {}, headers)), day: () => days[dayKey()], total: () => box.aggregateAnalytics(7, 0) };

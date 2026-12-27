@@ -23,6 +23,7 @@ if (fs.existsSync(path.join(data, 'fail'))) { console.error('pretend build error
 fs.writeFileSync(path.join(out, 'index.html'), 'built from ' + fs.readFileSync(path.join(data, 'products.json'), 'utf8') + ' for ' + process.env.SITE_ENV);
 fs.writeFileSync(path.join(out, 'sitemap.xml'), '<urlset/>');
 fs.writeFileSync(path.join(out, '404.html'), 'not found');
+if (!fs.existsSync(path.join(data, 'no-styles'))) { fs.mkdirSync(path.join(out, '_astro')); fs.writeFileSync(path.join(out, '_astro/site.css'), 'x'); }
 fs.appendFileSync(path.join(data, '..', 'builds.txt'), 'x');
 `;
 
@@ -53,7 +54,7 @@ test('the nightly build rebuilds the live pages when the data changed, and only 
     assert.equal(a.page(), 'built from ["sesame"] for production');
     assert.ok(fs.existsSync(path.join(a.dir, 'dist/index.html.br')), 'compressed like a deploy');
     assert.equal(a.count('indexnow.txt'), 1, 'search engines are told');
-    for (const left of ['dist-next', 'dist-old', 'tmp/nightly-build.lock']) assert.equal(fs.existsSync(path.join(a.dir, left)), false, `no ${left} left behind`);
+    for (const left of ['dist-next', 'dist-old', 'tmp/pages-build.lock']) assert.equal(fs.existsSync(path.join(a.dir, left)), false, `no ${left} left behind`);
 
     const again = a.run();
     assert.equal(again.status, 0, again.stderr);
@@ -131,11 +132,11 @@ test('a build that fails keeps the old pages, says why, and the next night tries
 test('one at a time: a second run stops, a lock from a run cut off hours ago is cleared', { skip }, () => {
   const a = app();
   try {
-    const lock = path.join(a.dir, 'tmp/nightly-build.lock');
+    const lock = path.join(a.dir, 'tmp/pages-build.lock');
     fs.mkdirSync(lock, { recursive: true });
     const busy = a.run();
     assert.notEqual(busy.status, 0);
-    assert.match(busy.stderr, /another nightly build is still running; this one stops/);
+    assert.match(busy.stderr, /another nightly build or a deploy is still running; this one stops/);
     assert.equal(a.page(), 'the pages of the last deploy');
     assert.ok(fs.existsSync(lock), "the other run's lock is left alone");
     const old = new Date(Date.now() - 4 * 3600000);

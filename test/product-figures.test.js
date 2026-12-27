@@ -24,7 +24,7 @@ function counts({ days = {}, inquiries = [], readable = true } = {}) {
   const app = { post: (p, ...h) => { routes[`POST ${p}`] = h.at(-1); }, get: (p, ...h) => { routes[`GET ${p}`] = h.at(-1); } };
   const pass = () => (req, res, next) => next?.();
   const box = registerAnalytics(app, {
-    dataDir: 'nowhere', readJsonFile: () => file, writeJsonFile: () => true, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass,
+    dataDir: 'nowhere', distPath: 'nowhere', readJsonFile: () => file, writeJsonFile: () => true, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass,
     catalogue: () => PACK, agriProducts: () => AGRI, logError: () => {}, leads: { all: async () => { if (!readable) throw new Error('the store is away'); return inquiries; } },
   });
   const request = (o) => ({ headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/140', host: 'localhost', ...o.headers }, body: o.body || {}, query: o.query || {}, user: o.user, ip: '127.0.0.1', socket: { remoteAddress: '127.0.0.1' }, connection: { remoteAddress: '127.0.0.1' }, get() { return ''; } });
@@ -262,3 +262,14 @@ async function screens({ a, own = null, leads = [], days = 30 }) {
   assert.equal(page.text('#toasts'), '', 'no screen reported an error');
   return page;
 }
+
+test('the visitors chart keeps the name of its dots inside the card', async () => {
+  fakePage();
+  const { trendChart } = await import('../src/scripts/admin/charts.js');
+  const flat = (e) => [e, ...e.children.flatMap(flat)];
+  const svg = trendChart({ dates: ['2026-12-26', '2026-12-27'], current: [1, 2], previous: [0, 1], marks: [1, 0], label: 'x', markLabel: 'website enquiries', width: 660 });
+  const name = flat(svg).find((e) => e.textContent === 'Website enquiries');
+  const [, , , height] = svg.getAttribute('viewBox').split(' ').map(Number);
+  assert.equal(name.getAttribute('text-anchor'), 'start', 'it runs to the right, under the dots, not out of the card on the left');
+  assert.ok(Number(name.getAttribute('x')) >= 0 && Number(name.getAttribute('y')) < height - 4);
+});

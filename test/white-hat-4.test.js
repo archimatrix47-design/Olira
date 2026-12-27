@@ -118,7 +118,7 @@ test('SEC-17: a deploy whose build fails, or is not complete, leaves the pages a
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'olira-build-')), dir = path.join(home, 'olira'), bin = path.join(home, 'bin');
   for (const d of [path.join(dir, 'dist'), bin]) fs.mkdirSync(d, { recursive: true });
   // a pretend npm: writes the pages, as Astro does, then does what BUILD says
-  fs.writeFileSync(path.join(bin, 'npm'), '#!/bin/sh\nmkdir -p "$ASTRO_OUT_DIR"\necho new > "$ASTRO_OUT_DIR/index.html"\n[ "$BUILD" = breaks ] && exit 1\n[ "$BUILD" = half ] && exit 0\necho x > "$ASTRO_OUT_DIR/404.html"\necho x > "$ASTRO_OUT_DIR/sitemap.xml"\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'npm'), '#!/bin/sh\nmkdir -p "$ASTRO_OUT_DIR"\necho new > "$ASTRO_OUT_DIR/index.html"\n[ "$BUILD" = breaks ] && exit 1\n[ "$BUILD" = half ] && exit 0\necho x > "$ASTRO_OUT_DIR/404.html"\necho x > "$ASTRO_OUT_DIR/sitemap.xml"\nmkdir -p "$ASTRO_OUT_DIR/_astro"\necho x > "$ASTRO_OUT_DIR/_astro/site.css"\n', { mode: 0o755 });
   const page = () => fs.readFileSync(path.join(dir, 'dist/index.html'), 'utf8').trim(), left = () => fs.readdirSync(dir).sort();
   const run = (BUILD) => spawnSync(SH, ['-c', 'PATH="$(cd "$1" && pwd):$PATH"; export PATH; exec sh "$2" "$3"', 'sh', bin, path.resolve('scripts/build-pages.sh'), dir], { encoding: 'utf8', env: { ...process.env, BUILD } });
   try {
@@ -203,12 +203,12 @@ test('SEC-20: the same request handed to and fro writes to each person once, and
   assert.ok(mailsTo('hana') > 0);
 });
 
-test('SEC-20: moving a request there and back writes to each team once', async () => {
+test('SEC-20: moving a request there and back writes to each team three times an hour at most', async () => {
   const before = smtp.mails.length;
-  for (let i = 0; i < 8; i++) { const r = await call('POST', `/api/team/inquiries/${MOVED.id}/move`, tok.ruth, { to: i % 2 ? 'pack' : 'agri', map: 'aside' }); assert.equal(r.http, 200, r.text); }
+  for (let i = 0; i < 10; i++) { const r = await call('POST', `/api/team/inquiries/${MOVED.id}/move`, tok.ruth, { to: i % 2 ? 'pack' : 'agri', map: 'aside' }); assert.equal(r.http, 200, r.text); }
   await settle();
   const sent = smtp.mails.slice(before).filter((m) => /Moved to/.test(JSON.stringify(m)));
-  assert.ok(sent.length >= 2, 'both teams hear of it');
+  assert.equal(sent.length, 6, 'three to each team (one a team until 27 December 2026: SEC-24)');
   const once = smtp.mails.length;
   await call('POST', `/api/team/inquiries/${MOVED.id}/move`, tok.ruth, { to: 'agri', map: 'aside' }); await settle();
   assert.equal(smtp.mails.length, once, 'and not again');

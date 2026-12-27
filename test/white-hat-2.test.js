@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
+import { clientIp } from '../lib/site-basics.js';
 
 for (const key of ['NODE_ENV', 'PORT', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM_NAME', 'RECIPIENT_EMAIL', 'CORS_ORIGINS', 'SITE_URL']) process.env[key] = '';
 process.env.NODE_ENV = 'test';
@@ -117,7 +118,7 @@ test('SEC-10: a day that does not exist is refused in words, never a server erro
 test('SEC-11: a sign-out reaches every copy of the server on the same folder, and none forgets the other\'s', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'olira-two-'));
   const copy = async () => {
-    const box = express(); box.use(express.json()); box.get('/ip', (req, res) => res.json({ ip: req.ip }));
+    const box = express(); box.use(express.json()); box.get('/ip', (req, res) => res.json({ ip: clientIp(req) }));
     const auth = registerAdminAuth(box, { dataDir: dir, writeJsonFile: (f, v) => { fs.writeFileSync(f, JSON.stringify(v)); return true; }, audit: () => {}, logError: () => {}, makeRateLimiter: () => (_q, _r, next) => next() });
     const s = await new Promise((r) => { const x = box.listen(0, () => r(x)); });
     copies.push(s);

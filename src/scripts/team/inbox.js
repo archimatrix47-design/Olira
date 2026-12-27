@@ -414,6 +414,12 @@ async function takeOver(l) {
   try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/take-over`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`It is yours now, while ${l.assignee.name} is away.`); }
   catch (e) { toast(e.message, 'error'); if (e.status === 409) load(true); }
 }
+// whether the email about it went out, as the server says (SEC-24)
+const MOVE_TOLD = {
+  sent: () => ', and they were told by email.',
+  often: () => '. They had three emails about it in the last hour, so no new one went out.',
+  none: (team) => `. The email to them did not go out: tell the ${team} team yourself.`,
+};
 /** "Move to packaging": the other team's To accept, with everything on it. */
 async function moveLine(l, to) {
   const ok = await confirmDialog({ title: `Move to ${LINE_NAME[to]}?`, body: `${l.map ? `Its map is put aside, because the ${LINE_NAME[to]} steps are different: they start, and what was done stays in the timeline. ` : ''}It lands in the ${LINE_NAME[to]} team's To accept with its files, notes, reference and arrival time, and that team is told by email.${boss() ? '' : ' It leaves your inbox.'}`, confirm: `Move to ${LINE_NAME[to]}` });
@@ -422,7 +428,7 @@ async function moveLine(l, to) {
     const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/move`, { method: 'POST', body: { to, ...(l.map && { map: 'aside' }) } });
     if (r.inquiry) replace(r.inquiry);
     else gone(l.id);
-    toast(`Moved to ${LINE_NAME[to]}. It is in the ${LINE_NAME[to]} team's To accept.`);
+    toast(`Moved to ${LINE_NAME[to]}. It is in the ${LINE_NAME[to]} team's To accept${MOVE_TOLD[r.told]?.(LINE_NAME[to]) || '.'}`, r.told === 'none' ? 'error' : undefined);
   } catch (e) { toast(e.message, 'error'); if (e.data?.inquiry) replace(e.data.inquiry); } // a map that started in the meantime: asked again, with it
 }
 

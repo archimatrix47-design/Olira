@@ -2,16 +2,15 @@
 // specification sheet from this one list, so the two can never differ. They are
 // the site's original copy; change them here, and only to facts the company can
 // show (CLAUDE.md: claims must be true).
-import { listedCerts, certifications } from './site-data';
+import { listedCerts } from './site-data';
 import { holds, certsNamed } from '../../lib/cert-claims.js';
-import { onWebsite } from '../../lib/certificates.js';
 
 export const SINCE = 2008;
 
 /** claim: the certificates a fact names ("ISO 22000|GMP"), for the page to take it off the day one ends (src/scripts/cert-claims.js). */
 export interface Fact { label: string; value: string; note: string; claim?: string }
 // the food-safety fact names only what is listed now (WO-15): with all three certificates, the original line
-const organic = certifications.some((c) => onWebsite(c) && /\borganic\b/i.test(c.name));
+const organic = listedCerts.has('Organic');
 const options = [listedCerts.has('GMP') && 'GMP', organic && 'organic options'].filter(Boolean).join(' and ');
 const FACTS: Fact[] = [
   { label: 'Established', value: String(SINCE), note: 'Founded by two agronomists with 50+ years combined' },

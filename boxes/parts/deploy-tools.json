@@ -11,6 +11,7 @@
     "scripts/gen-contours.mjs",
     "scripts/indexnow.mjs",
     "scripts/nightly-build.sh",
+    "scripts/pages-lock.sh",
     "scripts/precompress.mjs",
     "scripts/restart-app.sh",
     "scripts/uptime-check.sh"
