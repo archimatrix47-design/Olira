@@ -12,10 +12,18 @@
     <div class="a-card a-group">
       <h2>Phone and email</h2>
         <div class="a-field">
-          <label for="cPhones">Phone numbers</label>
-          <textarea class="input" id="cPhones" name="phones" aria-describedby="cPhonesHint" style="min-height:96px"></textarea>
-          <p class="hint" id="cPhonesHint">One per line. The first is the main sales number, also used for WhatsApp unless the marketing teams set a WhatsApp link in their Contact links. The second is shown as the office line.</p>
+          <label for="cPhoneMain">Main sales number</label>
+          <input class="input" id="cPhoneMain" name="phoneMain" type="tel" inputmode="tel" autocomplete="off" aria-describedby="cPhoneMainSeen cPhoneMainHint">
+          <p class="a-phone-seen" id="cPhoneMainSeen" aria-live="polite"></p>
+          <p class="hint" id="cPhoneMainHint">Every Call button on the website dials it, and WhatsApp uses it unless the marketing teams set a WhatsApp link in their Contact links. With the country code (+251 and 9 digits), or the local way starting with 0.</p>
         </div>
+        <div class="a-field">
+          <label for="cPhoneOffice">Office line (optional)</label>
+          <input class="input" id="cPhoneOffice" name="phoneOffice" type="tel" inputmode="tel" autocomplete="off" aria-describedby="cPhoneOfficeSeen cPhoneOfficeHint">
+          <p class="a-phone-seen" id="cPhoneOfficeSeen" aria-live="polite"></p>
+          <p class="hint" id="cPhoneOfficeHint">Shown under the main number when a visitor presses Call.</p>
+        </div>
+        <p class="hint" id="cPhonesMore" hidden></p>
         <div class="a-field">
           <label for="cEmails">Email addresses</label>
           <textarea class="input" id="cEmails" name="emails" aria-describedby="cEmailsHint" style="min-height:96px"></textarea>
@@ -40,6 +48,10 @@
         <div class="a-field"><label for="fLat">Latitude</label><input class="input" id="fLat" name="factory.lat" inputmode="decimal" placeholder="9.0366"></div>
         <div class="a-field"><label for="fLng">Longitude</label><input class="input" id="fLng" name="factory.lng" inputmode="decimal" placeholder="38.6364"></div>
       <p class="a-note">The coordinates are printed on the home page. New coordinates appear after the next deploy; phone, email and addresses update straight away.</p>
+    </div>
+    <div class="a-test-result is-ok a-company-saved" id="companySaved" role="status" hidden>
+      <p id="companySavedText"></p>
+      <div class="a-actions"><a class="btn btn-secondary" href="/" target="_blank" rel="noopener">Try it on the website</a><button class="btn btn-secondary" type="button" id="companyUndo">Undo</button></div>
     </div>
     <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-primary" type="submit">Save company details</button></div>
   </form>

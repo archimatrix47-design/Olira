@@ -6,6 +6,7 @@
   "plugged": true,
   "files": [
     "lib/contact.js",
+    "lib/company-phone.js",
     "src/scripts/admin/company.js",
     "src/components/admin/views/Company.astro",
     "src/components/site/ContactFab.astro",
@@ -16,7 +17,8 @@
     "src/scripts/whatsapp-text.js"
   ],
   "tests": [
-    "test/contact-text.test.js"
+    "test/contact-text.test.js",
+    "test/company-phone.test.js"
   ],
   "checkedBy": "test/api.test.js checks numbers never appear in public responses.",
   "uses": [
@@ -31,7 +33,8 @@
     "web-guards"
   ],
   "data": [
-    "contact-details.json"
+    "contact-details.json",
+    "contact-details-undo.json"
   ],
   "reads": []
 }
