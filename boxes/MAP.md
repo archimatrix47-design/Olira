@@ -243,7 +243,7 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 6 |
+| **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, ai-worker, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 6 |
 | **admin-tools** | The admin activity log, a test email, the site health card and the overview counts. | admin-sign-in, analytics, email, lead-store, site-health, staff-ui, staging, storage, web-guards | 7 | 4 |
 | **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
 | **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, packaging-catalogue, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 5 | 10 |
@@ -268,7 +268,7 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | admin-sign-in, agri-catalogue, ai-access, certificates, enquiries, enquiry-work, lead-store, packaging-catalogue, product-pages, request-map, site-basics, staff-accounts, staff-ui, storage, web-guards, work-week | 10 | 10 |
+| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | admin-sign-in, agri-catalogue, ai-access, certificates, enquiries, enquiry-work, lead-store, packaging-catalogue, product-pages, request-map, site-basics, staff-accounts, staff-ui, storage, web-guards, work-week | 10 | 14 |
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |

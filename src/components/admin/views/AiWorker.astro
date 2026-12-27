@@ -1,0 +1,63 @@
+---
+// Admin screen: the AI worker (WO-37): the fence. Filled in by scripts/admin/ai-worker.js.
+---
+<section class="a-view" data-view="aiworker" aria-labelledby="h-aiworker" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-aiworker">AI worker</h1>
+      <p>You decide what it can reach. The manager decides, inside that, what it does.</p>
+    </div>
+    <div class="a-head-tools">
+      <span class="a-status" id="awState" aria-live="polite">Checking</span>
+      <button class="btn btn-danger-quiet a-aw-stop" type="button" id="awStop" hidden>Stop everything now</button>
+      <button class="btn btn-primary" type="button" id="awStart" hidden>Start</button>
+    </div>
+  </div>
+  <p class="a-note a-aw-says" id="awSays"></p>
+  <div class="a-aw">
+    <div class="a-card t-aw-card">
+      <h2 id="h-aw-see">What it may see</h2>
+      <p class="hint">Whoever runs the connected tool can read what you switch on here. It gets it only inside a job, one enquiry at a time.</p>
+      <ul class="a-rows a-aw-sees" id="awSees" aria-labelledby="h-aw-see"></ul>
+      <p class="hint">Names are recognised as well as a program can do it. A name written in an unusual way can get through. Bank details and the tax number are never in a job.</p>
+    </div>
+    <div class="a-aw-side">
+      <div class="a-card t-aw-card">
+        <h2 id="h-aw-keys">Connected</h2>
+        <ul class="a-rows" id="awKeys" aria-labelledby="h-aw-keys"></ul>
+        <form class="a-ai-new" id="awKeyForm" novalidate>
+          <div class="a-field"><label for="awKeyName">Connect one</label><input class="input" id="awKeyName" name="name" maxlength="40" placeholder="Name of the tool" autocomplete="off"></div>
+          <button class="btn btn-secondary" type="submit">Make its key</button>
+        </form>
+        <div class="a-ai-key" id="awKeyShown" hidden>
+          <p><strong>Copy this key now. It is shown only this once.</strong></p>
+          <div class="a-ai-keyrow"><input class="input" id="awKeyValue" readonly aria-label="The new key"><button class="btn btn-primary" type="button" id="awKeyCopy">Copy</button></div>
+          <p class="hint">It fetches jobs and hands in proposals, and is refused everywhere else on the website.</p>
+          <div class="a-actions"><button class="btn btn-secondary" type="button" id="awKeyDone">I have copied it</button></div>
+        </div>
+      </div>
+      <div class="a-card t-aw-card">
+        <h2 id="h-aw-most">The highest level</h2>
+        <p class="hint">The manager can choose up to here. Whatever reaches a client waits for a person's yes in any case.</p>
+        <div class="a-seg" role="radiogroup" aria-labelledby="h-aw-most" id="awMost"></div>
+      </div>
+      <form class="a-card t-aw-card" id="awLimits" novalidate>
+        <h2>Limits</h2>
+        <div class="a-two" id="awLimitFields"></div>
+        <p class="hint" id="awUsed"></p>
+        <div class="a-actions"><button class="btn btn-secondary" type="submit">Save the limits</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="a-card t-aw-card">
+    <h2 id="h-aw-changes">Who changed what</h2>
+    <ul class="a-rows" id="awChanges" aria-labelledby="h-aw-changes"></ul>
+    <details class="a-ai-setup" id="awEarlier" hidden><summary>Earlier changes</summary><ul class="a-rows" id="awChangesOld"></ul></details>
+    <details class="a-ai-setup"><summary>What it was given and what it handed in</summary><ul class="a-rows" id="awLog"></ul></details>
+  </div>
+  <div class="a-card t-aw-card">
+    <h2>It can never</h2>
+    <ul class="t-aw-never" id="awNever"></ul>
+    <p class="hint">This is written in the website's code. No setting changes it. "AI access" is something else: those keys read figures only, and have their own switch.</p>
+  </div>
+</section>

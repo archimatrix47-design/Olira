@@ -1,0 +1,45 @@
+---
+// Manager: the AI worker (WO-37). Filled in by scripts/team/manager/ai-worker.js.
+---
+<section class="a-view" data-view="aiworker" aria-labelledby="h-aiworker" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-aiworker">AI worker</h1>
+      <p id="awState" aria-live="polite">Reading how it stands.</p>
+    </div>
+    <div class="a-head-tools"><button class="btn btn-secondary" type="button" id="awPause" hidden>Pause</button></div>
+  </div>
+  <div class="t-aw">
+    <div class="t-aw-main">
+      <div class="a-card t-aw-card">
+        <h2 id="h-aw-waiting">Waiting for a yes</h2>
+        <ul class="a-rows t-aw-list" id="awWaiting" aria-labelledby="h-aw-waiting"></ul>
+        <p class="a-note" id="awSuggested" hidden></p>
+      </div>
+      <div class="a-card t-aw-card" id="awSummaryCard" hidden>
+        <h2>This morning in numbers</h2>
+        <div id="awSummaries"></div>
+      </div>
+      <div class="a-card t-aw-card">
+        <h2 id="h-aw-today">Today</h2>
+        <ul class="a-rows t-aw-list" id="awToday" aria-labelledby="h-aw-today"></ul>
+      </div>
+    </div>
+    <div class="t-aw-side">
+      <div class="a-card t-aw-card">
+        <h2 id="h-aw-tasks">What it may do</h2>
+        <div class="a-seg" role="radiogroup" aria-label="Business line">
+          <label><input type="radio" name="awLine" value="pack" checked><span>Packaging</span></label>
+          <label><input type="radio" name="awLine" value="agri"><span>Exports</span></label>
+        </div>
+        <ul class="a-rows t-aw-tasks" id="awTasks" aria-labelledby="h-aw-tasks"></ul>
+        <details class="t-aw-means"><summary>What the four levels mean</summary><dl id="awLevels"></dl></details>
+      </div>
+      <div class="a-card t-aw-card">
+        <h2>It can never</h2>
+        <ul class="t-aw-never" id="awNever"></ul>
+        <p class="a-note">This is written in the website's code. No setting changes it.</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
+import { describeEvent } from '../lib/admin-tools.js';
 
 const asked = [];
 const answer = (body) => (url) => { asked.push(String(url)); return body; };
@@ -84,4 +85,11 @@ test('what the program notes by itself is not contact with the buyer', () => {
   const last = (x) => summarise(groupBuyers([x])[0]).last;
   assert.equal(last(l), Date.parse(l.createdAt));
   assert.equal(last({ ...l, activity: [{ type: 'note', at: '2026-12-20T08:00:00.000Z' }] }), Date.parse('2026-12-20T08:00:00.000Z'));
+});
+
+test('the admin reads every change of the AI worker in words, under Activity', () => {
+  const words = (e) => describeEvent({ at: '2026-12-27T08:00:00.000Z', ...e }).text;
+  assert.match(words({ event: 'ai_worker_stopped' }), /stopped: its keys open nothing/);
+  assert.match(words({ event: 'ai_worker_level', by: 'Selam', task: 'Draft the first answer', line: 'Packaging', level: 'Ask first' }), /set the AI worker's "Draft the first answer", Packaging, to Ask first/);
+  for (const event of ['ai_worker_started', 'ai_worker_paused', 'ai_worker_resumed', 'ai_worker_fence', 'ai_worker_key_made', 'ai_worker_key_removed']) assert.doesNotMatch(words({ event, by: 'x', what: 'y', name: 'z' }), /ai_worker|undefined/, event);
 });

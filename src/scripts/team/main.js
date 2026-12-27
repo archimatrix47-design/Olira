@@ -40,6 +40,7 @@ if (LINE === 'manager') {
     traffic: (opts) => import('./manager/traffic.js').then((m) => m.show(opts)),
     products: (opts) => import('./manager/products.js').then((m) => m.show(opts)),
     ask: (opts) => import('./manager/ask.js').then((m) => m.show(opts)),
+    aiworker: () => import('./manager/ai-worker.js').then((m) => m.show()),
     view3d: () => import('./package-3d.js').then((m) => m.show()),
     workweek: () => import('./manager/work-week.js').then((m) => m.show()),
     targets: () => import('./manager/targets-screen.js').then((m) => m.show()),

@@ -14,6 +14,10 @@
     "lib/ai-jobs.js",
     "lib/ai-worker.js",
     "src/scripts/team/ai-box.js",
+    "src/scripts/team/manager/ai-worker.js",
+    "src/components/team/views/AiWorker.astro",
+    "src/scripts/admin/ai-worker.js",
+    "src/components/admin/views/AiWorker.astro",
     "src/styles/ai-worker.css"
   ],
   "tests": [

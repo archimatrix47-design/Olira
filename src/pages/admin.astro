@@ -8,6 +8,7 @@ import '../styles/ambient.css';
 import '../styles/site.css';
 import '../styles/admin.css';
 import '../styles/admin-insights.css';
+import '../styles/ai-worker.css';
 import '../styles/staff-theme.css'; // the staff look: monochrome, brand on the header (load last)
 import ThemeButton from '../components/site/ThemeButton.astro';
 import InterFont from '../components/site/InterFont.astro';
@@ -18,6 +19,7 @@ import Logo from '../components/admin/views/Logo.astro';
 import StaffAccounts from '../components/admin/views/StaffAccounts.astro';
 import Email from '../components/admin/views/Email.astro';
 import AiAccess from '../components/admin/views/AiAccess.astro';
+import AiWorker from '../components/admin/views/AiWorker.astro';
 import Activity from '../components/admin/views/Activity.astro';
 import Marketing from '../components/admin/views/Marketing.astro';
 import Password from '../components/admin/views/Password.astro';
@@ -35,10 +37,11 @@ const icon: Record<string, string> = {
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2M12 16.5h.01"/>',
   ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
+  aiworker: '<rect x="4" y="8" width="16" height="12" rx="2.5"/><path d="M12 8V4.5M9 4.5h6M9 13h.01M15 13h.01M9.5 16.5h5"/>',
 };
 const nav = [
   { label: 'Website', items: [['overview', 'Overview'], ['company', 'Company details'], ['certifications', 'Certifications'], ['logo', 'Logo']] },
-  { label: 'Settings', items: [['team', 'Staff accounts'], ['email', 'Email delivery'], ['marketing', 'Marketing tags'], ['ai', 'AI access'], ['security', 'Password'], ['activity', 'Activity']] },
+  { label: 'Settings', items: [['team', 'Staff accounts'], ['email', 'Email delivery'], ['marketing', 'Marketing tags'], ['ai', 'AI access'], ['aiworker', 'AI worker'], ['security', 'Password'], ['activity', 'Activity']] },
   { label: 'You', items: [['help', 'Help']] },
 ];
 const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[name]}</svg>`;
@@ -124,6 +127,7 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
 
     <!-- AI ACCESS: reader accounts, the switch, the local model (lib/ai-access.js); never the data -->
     <AiAccess />
+    <AiWorker />
 
     <!-- ACTIVITY -->
     <Activity />

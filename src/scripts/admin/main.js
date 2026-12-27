@@ -13,6 +13,7 @@ import { showSecurity } from './password.js';
 import * as team from './team.js';
 import * as activity from './activity.js';
 import * as ai from './ai.js';
+import * as aiWorker from './ai-worker.js';
 import { initShell, watch } from './tools.js';
 
 const VIEWS = {
@@ -26,6 +27,7 @@ const VIEWS = {
   security: showSecurity,
   activity: activity.show,
   ai: ai.show,
+  aiworker: aiWorker.show,
   help: () => {}, // the guide is plain text in the page (SX-9)
 };
 const initialised = new Set();

@@ -28,7 +28,7 @@ function render() {
   state.textContent = data.enabled ? 'On' : 'Off';
   state.classList.toggle('on', data.enabled); state.classList.toggle('off', !data.enabled);
   $('#aiEnabled').checked = data.enabled;
-  const active = data.keys.filter((k) => !k.removedAt);
+  const active = data.keys.filter((k) => !k.removedAt && k.purpose !== 'worker'); // the AI worker's keys are on its own page
   $('#aiKeys').replaceChildren(active.length
     ? h('table', { class: 'a-table a-ai-table' },
       h('caption', { class: 'sr-only' }, 'Reader accounts'),

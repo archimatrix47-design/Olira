@@ -73,6 +73,7 @@
     "admin-sign-in",
     "admin-tools",
     "ai-access",
+    "ai-worker",
     "branding",
     "certificates",
     "contact",
@@ -100,6 +101,7 @@
     "admin-sign-in",
     "admin-tools",
     "ai-access",
+    "ai-worker",
     "branding",
     "certificates",
     "contact",
@@ -650,6 +652,10 @@
     "lib/ai-jobs.js",
     "lib/ai-worker.js",
     "src/scripts/team/ai-box.js",
+    "src/scripts/team/manager/ai-worker.js",
+    "src/components/team/views/AiWorker.astro",
+    "src/scripts/admin/ai-worker.js",
+    "src/components/admin/views/AiWorker.astro",
     "src/styles/ai-worker.css"
    ],
    "tests": [
@@ -683,6 +689,7 @@
     "work-week"
    ],
    "usedBy": [
+    "admin-panel",
     "enquiry-work",
     "team-workspace"
    ],
@@ -793,7 +800,7 @@
     "POST /api/team/inquiries/:id/drafts/:draft/undo",
     "GET /api/team/manager/ai-worker",
     "POST /api/team/manager/ai-worker",
-    "POST /api/team/manager/ai-worker/summary/:draft/no",
+    "POST /api/team/manager/ai-worker/no/:draft",
     "GET /api/admin/ai-worker",
     "POST /api/admin/ai-worker"
    ],
@@ -810,6 +817,10 @@
     "work-week"
    ],
    "calls": {
+    "ai-access": [
+     "/api/admin/ai-access/keys",
+     "/api/admin/ai-access/keys/:x"
+    ],
     "enquiry-work": [
      "/api/team/inquiries/:x"
     ]
