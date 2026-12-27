@@ -153,7 +153,7 @@ test('a product page opened from a search is one open, and past days are filled 
 
 test('the pages are built at the addresses the counts look for', () => {
   const seo = fs.readFileSync(new URL('../src/lib/seo.ts', import.meta.url), 'utf8');
-  assert.match(seo, /import \{ slugify, agriSlug, packSlug \} from '\.\.\/\.\.\/lib\/product-paths\.js'/);
+  assert.match(seo, /import \{ agriSlug, packSlug \} from '\.\.\/\.\.\/lib\/product-paths\.js'/);
   assert.doesNotMatch(seo, /const (slugify|agriSlug|packSlug)/, 'one rule, not two');
 });
 

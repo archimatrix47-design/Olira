@@ -1,6 +1,5 @@
 // Follow-ups (what is waiting on the team) and Quotes (every saved quote).
 import { $, h, api, toast, formatDate, timeAgo } from '../admin/api.js';
-import { hours } from '../../../lib/format.js';
 import { session, leads, putLead, OPEN, followupPlan, isMine, stageName, lineOf, LINE_LABEL, memberName, awayDay } from './session.js';
 import { dueOf, dueText, groupOf } from '../../../lib/follow-rules.js';
 import { stepsDue } from '../../../lib/map-rules.js';

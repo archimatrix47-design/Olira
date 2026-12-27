@@ -6,7 +6,7 @@ import { $, h, api, toast } from '../admin/api.js';
 import * as store from '../admin/store.js';
 import { kpiCard, contactCard } from '../admin/widgets.js';
 import { trendChart, tableFor, sparkline, barList, deltaChip, empty } from '../admin/charts.js';
-import { int, decimal, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
+import { int, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
 import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency, withoutValue, noValueNote } from '../../../lib/lead-rules.js';
 import { renderEnquirySources, renderCampaigns, renderLinkMaker, sourcesNote } from './sources.js';
 import { leads, session } from './session.js';

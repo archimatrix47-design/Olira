@@ -107,7 +107,7 @@ const social = read<Record<string, string>>('social-links.json', {});
 // built into the pages may contain them, so scrapers reading the HTML find
 // none. The icons in ReachIcons.astro fetch them on click from
 // POST /api/contact/reveal.
-export function telegramLabel(url: string) {
+function telegramLabel(url: string) {
   const m = url.match(/(?:t|telegram)\.me\/([A-Za-z0-9_]{4,})/);
   return m ? `@${m[1]}` : 'Open Telegram';
 }

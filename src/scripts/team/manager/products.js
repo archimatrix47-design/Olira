@@ -4,7 +4,7 @@
 import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { sparkline, deltaChip, empty } from '../../admin/charts.js';
-import { int, decimal, delta, per100, NO_DATA } from '../../../../lib/format.js';
+import { int, delta, per100, NO_DATA } from '../../../../lib/format.js';
 import { inPeriod, packDemand } from '../../../../lib/lead-rules.js';
 import { inStudio, hasPhotoMockup } from '../../../../lib/catalogue-facts.js';
 import { agriCompleteness, packCompleteness } from '../../../../lib/completeness.js';

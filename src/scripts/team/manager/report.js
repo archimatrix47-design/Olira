@@ -9,7 +9,7 @@ import { int, pct, hours, delta, staffDate, NO_DATA } from '../../../../lib/form
 import { weekSpan, monthSpan, lastDays, before, readSpan, daysText } from '../../../../lib/periods.js';
 import { periodFigures, moneyText } from '../../../../lib/period-figures.js';
 import { VALUES_NOTE } from '../../../../lib/vat.js';
-import { fromWebsite, sourceOf, SOURCE_LABEL, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
+import { sourceOf, SOURCE_LABEL, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand, whyLost, whyLostByProduct } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
 

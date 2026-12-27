@@ -28,7 +28,7 @@ function missingIn(j) {
 const ASK = { product: 'which product you need', quantity: 'how many you need', size: 'the size', print: 'how many colours are printed', port: 'the destination port', incoterm: 'the terms you prefer, for example FOB Djibouti', window: 'when you need it' };
 
 /** The fixed rules: an answer in the form of the job, or { skip: true }. */
-export function answerFor(j) {
+function answerFor(j) {
   const f = j.facts, text = wordsOf(j);
   switch (j.task) {
     case 'sort': return { answer: { kind: has(text, 'complain|broken|damaged|wrong') ? 'complaint' : has(text, 'sample') || f.sample ? 'sample' : has(text, 'price|quote|cost|how much') || f.pieces || f.tons ? 'price' : has(text, 'order') ? 'order' : 'question', missing: missingIn(j) } };

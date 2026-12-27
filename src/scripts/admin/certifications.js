@@ -13,7 +13,7 @@ let editingCert = null;
 const certForm = () => $('#certForm');
 const certField = (n) => certForm().elements.namedItem(n);
 
-export const CERT_STATUS = {
+const CERT_STATUS = {
   valid: ['On the website, with the certificate', 'ok'],
   expiring: ['Expires soon', 'warn'],
   expired: ['Expired, taken off the website', 'warn'],

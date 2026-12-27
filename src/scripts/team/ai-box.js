@@ -22,7 +22,7 @@ const PRESS = {
   'first-answer': { label: 'Send it', path: 'reply', body: (d) => ({ subject: d.subject, body: d.body, copyMe: true }), done: 'Email sent.' },
   'follow-up': { label: 'Set the next step', path: 'next-step', body: (d) => ({ text: d.text, on: d.on }), done: 'Next step saved.' },
 };
-export const USE = { sort: 'Use this draft', 'first-answer': 'Use this draft', quote: 'Use this draft', 'follow-up': 'Use this draft', documents: 'Open the map' };
+const USE = { sort: 'Use this draft', 'first-answer': 'Use this draft', quote: 'Use this draft', 'follow-up': 'Use this draft', documents: 'Open the map' };
 
 /** What it wrote, as text only. */
 export function draftText(d) {

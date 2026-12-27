@@ -27,7 +27,7 @@ export async function closing(l, status) {
   return outcome && { ...body, outcome };
 }
 
-export const askOutcome = (l, status) => (status === 'lost' ? askLost(l) : askWon(l));
+const askOutcome = (l, status) => (status === 'lost' ? askLost(l) : askWon(l));
 
 function askLost(l) {
   const was = outcomeOf(l), note = h('input', { class: 'input', id: 'lostNote', name: 'note', maxlength: '300', autocomplete: 'off' });

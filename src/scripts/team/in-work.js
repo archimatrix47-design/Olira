@@ -3,7 +3,7 @@
 // opens the map. What is late and what is next comes from lib/map-rules.js, as everywhere.
 import { $, $$, h, toast } from '../admin/api.js';
 import { session, leads, LINE_LABEL, memberName } from './session.js';
-import { missingText, inWork, dueThisWeek, notYetPaid, wonWithoutMap, progressOf, stateOf, isReady, isClosed, nextText, keeperOf } from '../../../lib/map-rules.js';
+import { missingText, inWork, dueThisWeek, notYetPaid, wonWithoutMap, progressOf, isReady, nextText, keeperOf } from '../../../lib/map-rules.js';
 import { dueText, groupOf } from '../../../lib/follow-rules.js';
 import { lineOfLead } from '../../../lib/lead-rules.js';
 import { askedFor } from './map-tab.js';

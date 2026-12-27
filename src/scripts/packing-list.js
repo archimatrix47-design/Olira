@@ -295,7 +295,7 @@ formHooks.listLines = () => lines.map((l) => {
   return { what: [p.name, size, l.colours === '' || l.colours == null ? '' : colourLabel(l.colours).toLowerCase()].filter(Boolean).join(', '), qty: q ? fmt(q) : '' };
 });
 /** The same as plain text, for a WhatsApp message or an email written by the buyer; '' without a list. */
-export const listText = () => formHooks.listLines().map((l) => `- ${l.what}${l.qty ? `: ${l.qty}` : ''}`).join('\n');
+const listText = () => formHooks.listLines().map((l) => `- ${l.what}${l.qty ? `: ${l.qty}` : ''}`).join('\n');
 formHooks.listText = listText;
 chatAbout.list = listText; // WhatsApp opens with the list in the message
 formHooks.bundleProblem = () => {

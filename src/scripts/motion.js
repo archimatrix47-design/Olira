@@ -6,7 +6,7 @@
 // Page entrances are CSS (sheet.css, "motion"): they start on load, finish in
 // under a second and never wait for a scroll, so a printout, a screenshot or a
 // search engine always sees the whole page. With reduced motion nothing moves.
-export const motionOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // eases: decelerate and settle without overshoot, and an accelerating fall
 const SETTLE = 'cubic-bezier(.22,1,.36,1)';

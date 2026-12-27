@@ -105,7 +105,7 @@ export function notesOf(data, line) {
 /* ---------- the table, on the screen and on paper ---------- */
 
 const month = (key) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
-export function scoreTable(data, line, { links = false } = {}) {
+function scoreTable(data, line, { links = false } = {}) {
   const head = data.columns.map((c) => {
     const name = data.by === 'month' ? month(c.from) : `${c.from.slice(0, 7) === c.to.slice(0, 7) ? Number(c.from.slice(8)) : shortDate(c.from)} to ${shortDate(c.to)}`;
     const words = [name, c.soFar ? h('small', {}, 'so far') : null].filter(Boolean);

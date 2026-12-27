@@ -11,7 +11,7 @@ const box = document.querySelector('[data-live-product]');
 const set = (key, value) => { for (const dd of document.querySelectorAll(`[data-fact="${key}"]`)) if (dd.textContent !== value) dd.textContent = value; };
 
 /** Packaging: hide the minimum and lead time rows not set yet, and name them, with the price, in one line. */
-export function showPending(pending, doc = document) {
+function showPending(pending, doc = document) {
   for (const key of Object.keys(QUOTE_FACTS)) for (const el of doc.querySelectorAll(`[data-row="${key}"]`)) el.hidden = pending.includes(key);
   const line = doc.querySelector('[data-pending-line]'), row = doc.querySelector('[data-pending-row]'), list = doc.querySelector('[data-pending-list]');
   if (line) { line.textContent = pendingLine(pending); line.hidden = !pending.length; }

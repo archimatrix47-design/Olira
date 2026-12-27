@@ -3742,7 +3742,6 @@
     "targets",
     "tax-and-bank",
     "web-guards",
-    "work-moves",
     "work-week"
    ],
    "plugOrder": null,
@@ -5522,7 +5521,6 @@
     "lead-store",
     "notices",
     "request-map",
-    "site-basics",
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
@@ -5643,7 +5641,6 @@
     "enquiry-work",
     "notices",
     "request-map",
-    "site-basics",
     "staff-ui"
    ],
    "calls": {},

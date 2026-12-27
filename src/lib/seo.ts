@@ -10,7 +10,7 @@ import { capital, counted, exportAnswers, packAnswers } from './faq-facts.js'; /
 
 // only what buyers can see on the pages: not expired, not kept hidden until its paper arrives (SX-14)
 const shownCerts = () => certifications.filter((c: any) => onWebsite(c));
-import { slugify, agriSlug, packSlug } from '../../lib/product-paths.js'; // shared with the server's visitor counts
+import { agriSlug, packSlug } from '../../lib/product-paths.js'; // shared with the server's visitor counts
 import { EU_COFFEE, isCoffee } from '../scripts/eu-coffee.js';
 
 export const ORG_ID = `${SITE}/#organization`;
@@ -18,7 +18,7 @@ export const SITE_ID = `${SITE}/#website`;
 export const AGRO_ID = `${SITE}/agriculture/#brand`;
 export const PACK_ID = `${SITE}/packaging/#brand`;
 
-export { slugify, agriSlug, packSlug };
+export { agriSlug, packSlug };
 export const agriUrl = (p: { id: string; name: string }) => `/agriculture/${agriSlug(p)}/`;
 export const packUrl = (p: { id: string; name: string }) => `/packaging/${packSlug(p)}/`;
 

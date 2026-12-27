@@ -4,7 +4,7 @@ import { reveal } from './reach.js';
 import { withText } from './whatsapp-text.js';
 import { codeKeeper } from './send-code.js';
 import { SOCIAL_PAGES } from '../../lib/social.js';
-export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const $ = (sel, r = document) => r.querySelector(sel);
 export const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
 export const h = (tag, attrs = {}, text) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
@@ -30,7 +30,7 @@ document.addEventListener('click', (e) => {
    one into the other (cross-document view transitions; elsewhere, a plain page
    change). Only one element on a page may hold the name at a time. */
 const VT_PHOTO = 'product-photo';
-export function photoSource(a) {
+function photoSource(a) {
   if (a.dataset.vtPhoto === 'detail') return a.closest('.flow-detail')?.querySelector('.detail-media') || null;
   return a.querySelector('.pd-card-img');
 }
@@ -139,7 +139,7 @@ export function prefill(msg) { formHooks.again?.(); const m = $('#message'); if 
 export const formHooks = {};
 
 /** "What you sent", in the buyer's own words: [label, value] lines for the panel after sending. */
-export function sentLines(payload, { list = [], qty = '', files = 0, design = false, message = '' } = {}) {
+function sentLines(payload, { list = [], qty = '', files = 0, design = false, message = '' } = {}) {
   const product = payload.product === 'Other' ? 'Something else' : payload.product;
   const named = product && !/^(Packaging|Agricultural products)$/i.test(product);
   return [
@@ -195,7 +195,7 @@ const PHONE = /^\+?[\d\s()-]{7,20}$/;
 
 /** Volume in metric tons as the buyer typed it ("1,200", "2.5", "500 MT"): a plain
     number string, '' when empty, or null when it is not a usable number. */
-export function readVolume(v) {
+function readVolume(v) {
   const s = String(v || '').replace(/\s+/g, '').replace(/mt$/i, '');
   if (!s) return '';
   const t = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');

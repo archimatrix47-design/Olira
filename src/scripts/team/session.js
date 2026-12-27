@@ -50,7 +50,7 @@ export const memberName = (id) => session.members.find((m) => m.id === id)?.name
 /** "12 January" */
 export { awayDay };
 /** What a person holds: open, and late by the working week (the manager's view of all enquiries). */
-export function loadOf(id, list) {
+function loadOf(id, list) {
   const open = list.filter((l) => l.assignee?.id === id && OPEN.includes(l.status)).length;
   const late = followupsOf(list).filter((d) => d.owner === id).length;
   return { open, late };

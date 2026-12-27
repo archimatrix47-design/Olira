@@ -15,11 +15,11 @@ import { forHtml as esc } from '../../lib/text.js';
 const OPEN_ICON = '<svg class="pg-go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 
 /** How wide a card's photo is drawn: two columns on a phone, three on a tablet, four from 1024 px. */
-export const CARD_SIZES = '(max-width: 699px) 46vw, (max-width: 1023px) 31vw, 280px';
+const CARD_SIZES = '(max-width: 699px) 46vw, (max-width: 1023px) 31vw, 280px';
 /** Cards in the first row on a wide screen: their photos load at once, the rest when scrolled to. */
 export const EAGER = 4;
 /** How wide the details window draws its photo: the full width on a phone, its left column elsewhere. */
-export const DETAIL_SIZES = '(max-width: 760px) calc(100vw - 24px), 450px';
+const DETAIL_SIZES = '(max-width: 760px) calc(100vw - 24px), 450px';
 
 /** What a card shows: a change to any of it means the card is rebuilt, otherwise it is kept (and its print). */
 export const itemKey = (p) => JSON.stringify([p.id, p.name, p.sub || '', p.image || '', p.cutout ? 1 : 0, p.print || null, p.note || '', p.in3d ? 1 : 0]);

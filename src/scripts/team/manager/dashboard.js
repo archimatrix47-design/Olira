@@ -6,7 +6,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { trendChart, funnel, tableFor, empty, barList, stackBar } from '../../admin/charts.js';
 import { kpiCard, contactCard, freshness } from '../../admin/widgets.js';
-import { int, pct, decimal, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
+import { int, pct, duration, hours, delta, per100, believable, NO_DATA, shortDate, longDate, dayKey, WEEKDAYS, hourLabel, CHANNEL_NAMES, languageName, pageName } from '../../../../lib/format.js';
 import { fromWebsite, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { inPeriod, lineOfLead, ageHours, scoreOf, stageWaitsByLine, ageBands, addressSeemsWrong, unsentOf, closedUnanswered } from '../../../../lib/lead-rules.js';
 import { referenceOf } from '../../../../lib/enquiry.js';

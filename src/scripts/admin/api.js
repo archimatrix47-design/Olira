@@ -28,7 +28,7 @@ export const readStoredToken = (key) => { try { return localStorage.getItem(key)
 let onExpired = () => {};
 export const whenSessionExpires = (fn) => { onExpired = fn; };
 
-export class ApiError extends Error { constructor(msg, status, field, data) { super(msg); this.status = status; if (field) this.field = field; if (data) this.data = data; } } // data: what the server sent with its refusal
+class ApiError extends Error { constructor(msg, status, field, data) { super(msg); this.status = status; if (field) this.field = field; if (data) this.data = data; } } // data: what the server sent with its refusal
 
 export async function api(path, { method = 'GET', body, form } = {}) {
   const headers = {};
@@ -149,4 +149,3 @@ export function timeAgo(iso) {
   const n = Math.floor(s / div);
   return `${n} ${name}${n === 1 ? '' : 's'} ago`;
 }
-export const nf = new Intl.NumberFormat();

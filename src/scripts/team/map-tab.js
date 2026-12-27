@@ -279,7 +279,7 @@ function fitPage(sheet, page) {
   for (let i = 0; i < 6; i++) { const room = at(cols, z); if (room >= 1) break; z *= room * 0.995; }
 }
 /** The map on one page, black on white: the lines that are done are thick, the others thin and dashed. */
-export function printMap(l, all) {
+function printMap(l, all) {
   const sheet = $('#printSheet'), board = mapBoard(l, clientBox(l, all, session.user?.id), { week: session.week });
   const page = h('div', { class: 'rm-print' }, h('h1', {}, mapTitle(l)), h('p', {}, headline(l.map), h('strong', {}, missingNow(l.map).length ? ` ${missingText(missingNow(l.map))}.` : '')), board, h('p', { class: 'rm-print-foot' }, `Printed ${formatDate(new Date().toISOString())}${session.user?.name ? ` by ${session.user.name}` : ''}. Thick lines: done.`));
   sheet.replaceChildren(page);

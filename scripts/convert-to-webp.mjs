@@ -12,7 +12,7 @@ const RASTER_RE = /\.(png|jpg|jpeg)$/i;
 const SKIP_DIRS = new Set(['uploads']); // already-converted by upload pipeline
 const SKIP_FILES = /^(og-(home|agriculture|packaging)\.jpg|logo-\d+\.png)$/; // read by chats, search engines and the browser's tab as they are
 
-export async function convertTreeToWebp(rootDir, opts = {}) {
+async function convertTreeToWebp(rootDir, opts = {}) {
   const { quality = 82, log = () => {} } = opts;
   const stats = { converted: 0, skipped: 0, failed: 0 };
 

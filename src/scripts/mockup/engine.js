@@ -15,7 +15,7 @@
 
 export const CANVAS_W = 1200;
 // Indicative standard sizes, width x gusset x height. Confirmed to order.
-export const SIZES = {
+const SIZES = {
   small: { label: 'Small', dims: '18 x 8 x 22 cm' },
   medium: { label: 'Medium', dims: '25 x 11 x 32 cm' },
   large: { label: 'Large', dims: '32 x 12 x 42 cm' },
@@ -49,7 +49,7 @@ export { hasPhotoMockup as usableInStudio } from '../../../lib/catalogue-facts.j
 export const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 /* ---------------- theme ---------------- */
-export function isDarkTheme() {
+function isDarkTheme() {
   const t = document.documentElement.getAttribute('data-theme');
   if (t === 'dark') return true;
   if (t === 'light') return false;
@@ -63,10 +63,10 @@ export function onThemeChange(cb) {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', check);
 }
 /** The photo to use: the dark theme photo only when there is one and the page is dark. */
-export const photoFor = (p, dark = isDarkTheme()) => (dark && p.imageDark ? p.imageDark : p.image);
+const photoFor = (p, dark = isDarkTheme()) => (dark && p.imageDark ? p.imageDark : p.image);
 
 /* ---------------- geometry ---------------- */
-export function homography(q) {
+function homography(q) {
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
   const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
   const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
@@ -84,7 +84,7 @@ export function homography(q) {
 }
 
 const imageCache = new Map();
-export function loadImage(src) {
+function loadImage(src) {
   if (!imageCache.has(src)) {
     imageCache.set(src, new Promise((resolve, reject) => {
       const img = new Image();
@@ -231,7 +231,7 @@ export function drawArt(B, d) {
 }
 
 /** Where the artwork sits on the artboard: filling it (cover) or all of it inside (contain), then scaled and moved. */
-export function artworkBox(B, d) {
+function artworkBox(B, d) {
   const img = d.artwork;
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   const base = d.fit === 'contain' ? Math.min(B.AW / iw, B.AH / ih) : Math.max(B.AW / iw, B.AH / ih);

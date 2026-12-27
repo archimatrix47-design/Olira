@@ -4,7 +4,7 @@
 // one line are enough to save; the rest can follow. The client gets no email from this.
 import { h, api, toast } from '../admin/api.js';
 import { session, leads, putLead, teamOf, LINE_LABEL, LINE_NAME } from './session.js';
-import { whoIsIt, asLead } from './buyer-groups.js';
+import { whoIsIt } from './buyer-groups.js';
 import { WAYS, PROMISES } from '../../../lib/lead-rules.js';
 import { dayKey } from '../../../lib/format.js';
 import { pressCode } from './outcome.js';
@@ -163,5 +163,3 @@ async function upload(rec, list) {
   }
   return n;
 }
-
-export { asLead };

@@ -4,9 +4,8 @@
 // larger steps). Positions are fractions of the photo, top left to bottom left.
 import { $$ } from './api.js';
 
-export const CORNERS = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
+const CORNERS = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
 export const DEFAULT_QUAD = [[0.15, 0.3], [0.85, 0.3], [0.85, 0.9], [0.15, 0.9]];
-export const defaultQuad = () => DEFAULT_QUAD.map((p) => p.slice());
 
 /** Four corners in order that make a shape which is not twisted. */
 export function convex(q) {

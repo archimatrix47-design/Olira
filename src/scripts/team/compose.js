@@ -8,7 +8,7 @@ import { detailsOf, GENERIC, unsentQuote, sentQuote, sentOf } from '../../../lib
 import { payable, mailWaitsForVat } from '../../../lib/vat.js';
 import { dayKey } from '../../../lib/format.js';
 import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
-import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
+import { money, unitFor, longDate } from '../../../lib/quote-rules.js';
 import { askedFor } from './buyer-groups.js';
 import { downloadPdf, settle, canEmail, quoteText } from './quote-send.js';
 import { session, lineOf, CLOSED } from './session.js';

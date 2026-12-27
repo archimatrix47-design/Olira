@@ -12,7 +12,7 @@ set(false);
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 /** True when a movement may animate: pointer input and no reduced-motion preference. */
-export const mayAnimate = (event) => !reduced.matches && !(event ? event.detail === 0 : keyboard);
+const mayAnimate = (event) => !reduced.matches && !(event ? event.detail === 0 : keyboard);
 /** 'smooth' for pointer users, 'auto' (instant) for keyboard users and reduced motion. */
 export const scrollBehavior = (event) => (mayAnimate(event) ? 'smooth' : 'auto');
 

@@ -60,7 +60,7 @@ function outline(text, x, y, size, weight, colour, spacing = TIGHT) {
   return `<g fill="${colour}">${paths.join('')}</g>`;
 }
 /** The name in as few lines as fit, as large as they fit: 68 px and at most three lines, smaller for a long name. */
-export function fitName(name, room, sizes = [68, 60, 52, 44, 38]) {
+function fitName(name, room, sizes = [68, 60, 52, 44, 38]) {
   for (const size of sizes) {
     const lines = [];
     for (const word of name.split(/\s+/)) {
@@ -107,7 +107,7 @@ async function jpeg(paper, layers) {
 const logo = (left = LEFT, top = 72) => ({ input: LOGO, left, top });
 
 /** One product: words on its line's paper, its picture beside them; without a picture the paper alone. */
-export async function productPicture({ line, name, picture }) {
+async function productPicture({ line, name, picture }) {
   const { name: under, paper } = LINE[line];
   const room = (picture ? PANEL : W) - LEFT - (picture ? 36 : 120);
   const beside = picture ? await placed(picture, { left: PANEL, top: 0, width: W - PANEL, height: H }) : [];

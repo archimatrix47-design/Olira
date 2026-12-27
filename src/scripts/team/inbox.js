@@ -56,7 +56,7 @@ function setCounts() {
 }
 
 /** How many filters differ from the defaults, shown on the phone's Filter button. */
-export function countFilters({ sort = 'newest', product = '', line = 'all', owner = '' } = {}) {
+function countFilters({ sort = 'newest', product = '', line = 'all', owner = '' } = {}) {
   return (sort !== 'newest') + !!product + (line !== 'all') + !!owner;
 }
 function filtersOn() {
@@ -435,7 +435,7 @@ async function moveLine(l, to) {
 }
 
 /** "Undo" after a change of stage (SX-12): back exactly as it was, if nothing else happened since. */
-export async function undo(rec, was) {
+async function undo(rec, was) {
   try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/undo`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`Back to ${stageName(was)}.`); }
   catch (e) { toast(e.message, 'error'); }
 }

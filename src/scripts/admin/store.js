@@ -3,7 +3,7 @@
 // section reads the same data for it.
 import { api } from './api.js';
 
-export const RANGES = [7, 30, 90, 365];
+const RANGES = [7, 30, 90, 365];
 const cache = new Map();
 
 export function getDays() {

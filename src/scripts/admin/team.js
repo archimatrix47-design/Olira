@@ -188,7 +188,7 @@ async function copyWelcome() {
 
 /** How many open enquiries this person holds and steps of requests they do: numbers only, the admin never sees enquiries (WO-13, SX-10, WO-39). */
 const heldCount = (id) => api(`/api/admin/team/${encodeURIComponent(id)}/held`).catch(() => null);
-export const backText = (h) => {
+const backText = (h) => {
   if (h?.open == null) return 'Any open enquiries they hold go back to To accept, and the team and the managers are told.';
   const n = h.open, k = h.steps || 0;
   return [n === 0 ? 'They hold no open enquiries.' : `${n} open ${n === 1 ? 'enquiry goes' : 'enquiries go'} back to To accept, and the team and the managers are told.`,
