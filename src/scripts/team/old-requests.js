@@ -25,7 +25,7 @@ function render(box, r, onDeleted) {
   box.hidden = !r.total;
   if (!r.total) { box.open = false; list.replaceChildren(); return; }
   const { items, years } = r, more = r.total - items.length, orders = items.some((x) => x.order);
-  $('#oldRequestsLine').textContent = `${more ? `${r.total} requests and customers` : said(items)} had their last contact more than ${years} years ago`;
+  $('#oldRequestsLine').textContent = `${more ? `${r.total} requests and customers` : said(items)} had ${r.total === 1 ? 'its' : 'their'} last contact more than ${years} years ago`;
 
   const row = (x) => h('li', {},
     h('label', { class: 't-old-tick' }, h('input', { type: 'checkbox', name: 'old', value: keyOf(x), 'aria-label': `Delete ${x.ref || x.name || 'this customer'}` })),
@@ -33,7 +33,7 @@ function render(box, r, onDeleted) {
     h('span', { class: `a-tag ${x.line}` }, LINE_LABEL[x.line]),
     h('span', { class: x.order ? 't-chip t-flag' : 't-chip' }, x.order ? 'Order' : x.kind === 'customer' ? 'Customer list' : stageName(x.status)),
     h('span', { class: 't-old-when' }, 'Last contact ', h('time', { datetime: x.last }, staffDate(x.last))));
-  const all = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, orders ? 'Tick all except the orders' : 'Tick all');
+  const all = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', hidden: items.every((x) => x.order) }, orders ? 'Tick all except the orders' : 'Tick all');
   const del = h('button', { class: 'btn btn-danger btn-sm', type: 'button' }, 'Delete');
   const ticks = () => $$('input[name="old"]', list);
   const ticked = () => { const on = new Set(ticks().filter((t) => t.checked).map((t) => t.value)); return items.filter((x) => on.has(keyOf(x))); };
@@ -56,8 +56,7 @@ function render(box, r, onDeleted) {
     if (!chosen.length) return;
     const ok = await confirmDialog({
       title: `Delete ${said(chosen)}?`,
-      body: `${chosen.length === 1 ? 'It is' : 'They are'} removed for good, with the files, quotes and maps. This cannot be undone.${won ? ` ${won === 1 ? 'One is an order' : `${won} are orders`}: be sure that the accountant no longer needs the papers.` : ''}`,
-      confirm: `Delete ${said(chosen)}`,
+      body: `${chosen.length === 1 ? 'It is' : 'They are'} removed for good, with the files, quotes and maps. This cannot be undone.${won ? ` ${chosen.length === 1 ? 'It is an order' : won === 1 ? 'One is an order' : `${won} are orders`}: be sure that the accountant no longer needs the papers.` : ''}`,
     });
     if (!ok) return;
     const done = busy(del, 'Deleting');

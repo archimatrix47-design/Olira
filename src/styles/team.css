@@ -542,10 +542,14 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-old-tick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
 .t-old-tick input { width: 18px; height: 18px; accent-color: var(--accent); }
 .t-old-ref { display: flex; align-items: center; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
+.t-old-ref:is(a) { color: var(--ink); }
 .t-old-when { color: var(--ink-2); }
 @media (max-width: 760px) {
-  .t-old-list li { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 0 8px; padding-bottom: 10px; }
-  .t-old-when { grid-column: 2 / -1; }
+  .t-old { padding-inline: 12px; }
+  .t-old-list li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 8px; padding-bottom: 10px; }
+  .t-old-list li > .t-chip { grid-area: 2 / 3; justify-self: end; }
+  .t-old-list li > .a-tag { justify-self: end; }
+  .t-old-when { grid-area: 2 / 2; font-size: .8125rem; }
 }
 
 /* WO-13: the manager ticks enquiries and hands them out at once; moving work */
