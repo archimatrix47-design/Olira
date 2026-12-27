@@ -7,7 +7,9 @@
   "files": [
     "lib/scorecard.js",
     "lib/periods.js",
-    "lib/period-figures.js"
+    "lib/period-figures.js",
+    "src/scripts/team/manager/scorecard.js",
+    "src/components/team/views/Scorecard.astro"
   ],
   "tests": [
     "test/scorecard.test.js"

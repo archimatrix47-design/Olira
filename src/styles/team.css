@@ -578,3 +578,47 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-start-foot .btn { min-height: 44px; }
 /* a company name too long for the bag: said under "Main text" (SX-8) */
 .t-name-note { margin: 6px 0 0; font-weight: 600; color: var(--ink); }
+
+/* ---------- the manager's scorecard: weeks side by side (WO-18) ---------- */
+.t-score { padding-block: 6px; }
+.t-score-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 6px; }
+.t-score-table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.t-score-table :is(th, td) { padding: 10px 0 10px 14px; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); }
+.t-score-table tbody tr:last-child > * { border-bottom: 0; }
+.t-score-table th { font-weight: 500; }
+.t-score-table thead th { font-weight: 600; white-space: nowrap; border-bottom-color: var(--line-strong); vertical-align: bottom; }
+.t-score-table thead a { display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; min-height: var(--ctl); color: inherit; }
+.t-score-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; min-width: 11.5rem; padding-left: 0; padding-right: 10px; text-align: left; background: var(--surface); }
+.t-score-table td { font-weight: 600; min-width: 6rem; }
+.t-score-table small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.t-score-table .is-quiet, .t-score-table .is-unknown, .t-score-table .is-words { font-weight: 400; }
+.t-score-table .is-quiet, .t-score-table .is-unknown { color: var(--ink-2); }
+.t-score-table .is-sub > * { padding-block: 6px; font-weight: 400; }
+.t-score-table .is-sub th { padding-left: 14px; color: var(--ink-2); }
+.t-score-notes { display: grid; gap: 4px; margin-top: 12px; }
+.t-score-notes .a-note { margin: 0; font-size: .8125rem; }
+.t-score-means dl { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(0, 1fr); gap: 8px 20px; margin: 4px 0 0; }
+.t-score-means dt { font-weight: 600; }
+.t-score-means dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .t-score-table :is(th, td):first-child { min-width: 7.5rem; max-width: 7.5rem; overflow-wrap: anywhere; box-shadow: 1px 0 0 var(--line); }
+  .t-score-means dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .t-score-means dd { margin-bottom: 10px; }
+}
+/* on one sheet of paper, black on white */
+@page score { size: A4 landscape; margin: 10mm; }
+@media print {
+  .t-score-print { page: score; break-inside: avoid; color: #000; font-size: 9pt; line-height: 1.3; }
+  .t-print .t-score-print h1 { font-size: 15pt; color: #000; }
+  .t-print .t-score-print p { margin: 3px 0 8px; }
+  .t-print .t-score-table { margin: 0 0 6px; }
+  .t-print .t-score-table :is(th, td) { position: static; min-width: 0; padding: 3px 0 3px 8px; font-size: 8.5pt; color: #000; background: #fff; border-bottom: 1px solid #ccc; }
+  .t-print .t-score-table :is(th, td):first-child { padding-left: 0; white-space: nowrap; }
+  .t-print .t-score-table .is-words { font-size: 7.5pt; }
+  .t-print .t-score-table thead th { border-bottom-color: #000; }
+  .t-print .t-score-table small { display: block; font-size: 7pt; color: #333; }
+  .t-print .t-score-table .is-sub > * { padding-block: 2px; }
+  .t-print .t-score-table .is-sub small { display: inline; margin-left: 5px; }
+  .t-print .t-score-table .is-sub th { padding-left: 10px; }
+  .t-print .t-score-print .t-score-foot { margin: 0 0 2px; font-size: 7.5pt; color: #333; }
+}

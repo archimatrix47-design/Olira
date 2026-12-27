@@ -11,9 +11,11 @@ import { spanOf, weekSpan, monthSpan, quarterSpan, yearSpan, daySpan, lastDays, 
 import { periodFigures, stageAt, quotedWaitingAt, moneyText } from '../lib/period-figures.js';
 import { buyerTimes, repeatIn } from '../lib/buyer-match.js';
 import { scorecardOf, waitingNow, registerScorecard, COLUMNS } from '../lib/scorecard.js';
+import { fakePage } from './fake-page.js';
 
-const HOUR = 3600000, DAY = 24 * HOUR;
-const addis = (day, time = '12:00') => new Date(`${day}T${time}:00+03:00`).toISOString();
+const HOUR = 3600000, DAY = 24 * HOUR, realFetch = globalThis.fetch; // fakePage puts its own in place
+let shift = 0; // whole weeks, so that the same week can stand just before today for the screens
+const addis = (day, time = '12:00') => new Date(Date.parse(`${day}T${time}:00+03:00`) + shift * DAY).toISOString();
 const NOW = Date.parse(addis('2026-12-24', '15:00')); // a Thursday
 let n = 0;
 const lead = (day, o = {}) => ({ id: `inq_${++n}`, name: `Buyer ${n}`, company: `Company ${n}`, email: `buyer${n}@example${n}.com`, phone: '', message: '', line: 'agri', product: 'Ethiopian Coffee', status: 'new', createdAt: addis(day), ...o });
@@ -129,6 +131,47 @@ test('the scorecard: eight weeks beside each other, for each line and together, 
   assert.deepEqual([m.columns[0].from, m.columns.at(-1).to, m.lines.all.at(-1).received], ['2026-05-01', '2026-12-31', 10]);
 });
 
+/** The made-up week as last week, whatever today is: { list, from, to }. */
+function asLastWeek() {
+  const last = weekSpan(Date.now(), 1);
+  shift = Math.round((last.start - weekSpan(NOW, 1).start) / DAY);
+  try { return { list: madeUpWeek(), from: last.from, to: last.to }; } finally { shift = 0; }
+}
+
+test('the Scorecard and the Report say the same about the same week, number by number', async () => {
+  const { list, from, to } = asLastWeek();
+  const page = fakePage({ '/api/team/inquiries': { inquiries: list }, '/api/team/manager/scorecard': scorecardOf(list, { visitsOf: visits(), firstTracked: '2026-01-01', waiting: { [to]: { agri: 3, pack: 1 } } }) });
+  const screen = await import('../src/scripts/team/manager/scorecard.js'), { rowsOf, notesOf } = screen;
+  (await import('../src/scripts/admin/store.js')).invalidate('');
+  page.set('input[name="scBy"]:checked', 'week'); page.set('input[name="scLine"]:checked', 'all');
+  await screen.show({ params: new URLSearchParams() });
+  const cell = Object.fromEntries(page.rows('#scTable').slice(1).map((r) => [r[0], r.at(-2)]));
+  // counted by hand above; the words are the ones on the screen
+  assert.deepEqual(cell, {
+    'Enquiries received': '5 4 website', 'Buyers contacted within 24 hours': '75% 3 of 4', 'Waiting now': '4', 'Enquiries quoted': '2 USD 40,000 ETB 120,000', 'Quote rate': '20% 1 of 5',
+    Won: '2 USD 92,500 1 without a value', 'Win rate': '67% 2 of 3', 'Most lost for': 'Minimum order too high 1 of 1', 'Quoted and waiting': '2', 'Repeat buyers': '1',
+    'Website enquiries per 100 visitors': '2 4 of 200', Direct: '0 0 of 150', 'Search engines': '2 1 of 50',
+  });
+  page.set('input[name="reportLine"]:checked', 'all');
+  page.at(`#report?from=${from}&to=${to}`);
+  await (await import('../src/scripts/team/manager/report.js')).show({ params: new URLSearchParams({ from, to }) });
+  assert.equal(page.text('#toasts'), '');
+  const kpis = page.text('#enKpis'), deals = page.text('#enDeals');
+  assert.match(kpis, /^Enquiries 5 /); assert.match(kpis, /Buyers contacted within 24 hours 75% .*3 of 4\./); assert.match(kpis, /Win rate 67% 2 won, 1 lost this period/);
+  assert.match(deals, /^Enquiries quoted 2 USD 40,000 and ETB 120,000 Quote rate 20% 1 of the 5 that arrived have been quoted since Won 2 USD 92,500, 1 without a value Quoted and waiting 2 At the end of \S+ \S+ Repeat buyers 1 /);
+  assert.match(page.text('#enLost'), /Minimum order too high 1/);
+  assert.equal(page.rows('#enVolume').length, 8, 'the seven days of that week and the heading');
+
+  // a week with nothing in it reads 0; what nobody counted reads "Not known", with the reason
+  const old = scorecardOf([], { firstTracked: null }), rows = Object.fromEntries(rowsOf(old, 'all').map((r) => [r.key, r.cells[0]]));
+  for (const k of ['received', 'quoted', 'won', 'quotedWaiting', 'repeatBuyers']) assert.deepEqual([rows[k].text, rows[k].unknown], ['0', undefined], k);
+  for (const k of ['waiting', 'per100']) assert.deepEqual([rows[k].text, rows[k].unknown], ['Not known', true], k);
+  assert.match(notesOf(old, 'all').join(' '), /late when a week ended is written down each night, from now on\..*No visitors have been counted yet/);
+  // more enquiries than visitors is no rate
+  const few = rowsOf(scorecardOf(list, { visitsOf: visits({ uniques: 2 }), firstTracked: '2026-01-01' }), 'all').find((r) => r.key === 'per100').cells.at(-2);
+  assert.deepEqual([few.text, few.small], ['Under-counted', ['4 of 2']]);
+});
+
 test('no name of a buyer or of staff leaves with it', () => {
   const list = madeUpWeek().map((l) => ({ ...l, assignee: { ...STAFF, at: l.createdAt } }));
   const text = JSON.stringify(scorecardOf(list, { now: NOW, visitsOf: visits(), firstTracked: '2026-01-01' }));
@@ -156,7 +199,7 @@ test('the manager only: a team and the admin are refused on the server', async (
   Object.assign(process.env, { NODE_ENV: 'test', DATA_DIR: tmp, UPLOADS_DIR: path.join(tmp, 'uploads'), EMAIL_CONFIG_PATH: path.join(tmp, 'email-config.json'), INTEGRATIONS_CONFIG_PATH: path.join(tmp, 'integrations-config.json'), JWT_SECRET: 'test_secret_that_is_at_least_32_chars_long', ADMIN_PASSWORD: 'test_admin_password_123', ADMIN_LOGIN_RATE_PER_MIN: '1000', GENERAL_RATE_PER_MIN: '1000' });
   const { app } = await import('../server.js');
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); }), base = `http://127.0.0.1:${server.address().port}`;
-  const call = async (p, token, body) => { const r = await fetch(base + p, { method: body ? 'POST' : 'GET', headers: { Origin: base, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
+  const call = async (p, token, body) => { const r = await realFetch(base + p, { method: body ? 'POST' : 'GET', headers: { Origin: base, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
   try {
     const admin = (await call('/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).token, url = '/api/team/manager/scorecard';
     assert.equal((await call(url)).status, 401);

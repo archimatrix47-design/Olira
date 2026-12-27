@@ -54,10 +54,16 @@ export function statusIcon(kind) {
   return svg;
 }
 
-/** Group dated items into buckets matching the period: days up to 31, else weeks, else months. */
-export function bucketsFor(days) {
+/** Group dated items into buckets matching the period: days up to 31, else weeks, else months. span: a calendar period (lib/periods.js) instead of the last `days`. */
+export function bucketsFor(days, span = null) {
   const now = new Date();
   const out = [];
+  if (span) {
+    // whole days, or steps of seven from its first day; the days still to come are left out
+    const step = (days <= 31 ? 1 : days <= 120 ? 7 : 30) * 86400000;
+    for (let t = span.start; t < Math.min(span.end, now.getTime()); t += step) out.push({ key: dayKey(t), label: shortDate(dayKey(t)), start: t, end: Math.min(t + step, span.end) });
+    return out;
+  }
   if (days <= 31) {
     for (let i = days - 1; i >= 0; i--) {
       const key = dayKey(now - i * 86400000); // the counting day, as in the visitor charts

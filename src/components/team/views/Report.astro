@@ -15,16 +15,22 @@
         <label><input type="radio" name="reportLine" value="pack"><span>Packaging</span></label>
       </div>
       <label class="a-period"><span>Period</span>
-        <select class="input" data-period>
+        <select class="input" id="reportPeriod">
           <option value="7">Last 7 days</option>
           <option value="30" selected>Last 30 days</option>
           <option value="90">Last 90 days</option>
           <option value="365">Last 12 months</option>
+          <option value="w0">This week so far</option>
+          <option value="w1">Last week</option>
+          <option value="m0">This month so far</option>
+          <option value="m1">Last month</option>
+          <option value="own" hidden></option>
         </select>
       </label>
     </div>
   </div>
   <div class="a-kpis a-kpis-5" id="enKpis" aria-label="Enquiry numbers"></div>
+  <div class="a-kpis a-kpis-5" id="enDeals" aria-label="Quotes, wins and returning buyers"></div>
   <p class="a-note t-others" id="enOthers"></p>
   <div class="a-grid12">
     <div class="a-card span-8">

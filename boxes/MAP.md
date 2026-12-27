@@ -267,9 +267,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, sources, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
 | **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, sources, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
-| **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, request-map, site-shell, staff-accounts, staff-reminders, staff-ui, targets, work-moves, work-week | 0 | 9 |
+| **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, request-map, scorecard, site-shell, staff-accounts, staff-reminders, staff-ui, targets, work-moves, work-week | 0 | 9 |
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
-| **scorecard** | The business week by week and month by month, for the manager: one count for the Scorecard, the Report and Ask the data. | analytics, enquiry-work, lead-store, staff-accounts, staff-ui, storage, work-week | 1 | 3 |
+| **scorecard** | The business week by week and month by month, for the manager: one count for the Scorecard, the Report and Ask the data. | analytics, enquiry-work, lead-store, staff-accounts, staff-ui, storage, work-week | 1 | 5 |
 | **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, staff-accounts, staff-ui, storage | 2 | 2 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |
 | **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, seo, staff-ui | 0 | 3 |
@@ -291,7 +291,7 @@ flowchart LR
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
 | **staff-ui** | What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard. | admin-sign-in, admin-tools, agri-catalogue, analytics, branding, certificates, contact, email, enquiry-work, marketing-tags, packaging-catalogue, social-links, staff-accounts | 0 | 12 |
-| **team-workspace** | The workspace page for each team and the manager: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 6 |
+| **team-workspace** | The workspace page for each team and the manager: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 6 |
 
 ## Tools
 

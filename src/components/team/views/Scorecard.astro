@@ -1,0 +1,32 @@
+---
+// Manager: the business week by week (WO-18). Filled in by scripts/team/manager/scorecard.js.
+---
+<!-- SCORECARD: the last 8 weeks or months side by side, for one line or both -->
+<section class="a-view" data-view="scorecard" aria-labelledby="h-scorecard" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-scorecard">Scorecard</h1>
+      <p>The last eight weeks or months, side by side. A week runs from Monday to Sunday, Addis Ababa time. Press one to open it in the Report.</p>
+    </div>
+    <div class="a-head-tools">
+      <div class="a-seg" role="radiogroup" aria-label="Business line">
+        <label><input type="radio" name="scLine" value="all" checked><span>Both lines</span></label>
+        <label><input type="radio" name="scLine" value="agri"><span>Agriculture</span></label>
+        <label><input type="radio" name="scLine" value="pack"><span>Packaging</span></label>
+      </div>
+      <div class="a-seg" role="radiogroup" aria-label="By week or by month">
+        <label><input type="radio" name="scBy" value="week" checked><span>Weeks</span></label>
+        <label><input type="radio" name="scBy" value="month"><span>Months</span></label>
+      </div>
+      <button class="btn btn-secondary" type="button" id="scPrint" disabled>Print</button>
+    </div>
+  </div>
+  <div class="a-card t-score">
+    <div class="t-score-scroll" id="scTable" tabindex="0" role="region" aria-label="Scorecard"></div>
+  </div>
+  <div class="t-score-notes" id="scNotes"></div>
+  <details class="v-table t-score-means">
+    <summary>What each row means</summary>
+    <dl id="scMeans"></dl>
+  </details>
+</section>

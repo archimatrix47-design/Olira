@@ -31,6 +31,7 @@ if (LINE === 'manager') {
     dashboard: (opts) => import('./manager/dashboard.js').then((m) => m.show(opts)),
     pipeline: (opts) => import('./manager/pipeline.js').then((m) => m.show(opts)),
     people: (opts) => import('./manager/people.js').then((m) => m.show(opts)),
+    scorecard: (opts) => import('./manager/scorecard.js').then((m) => m.show(opts)),
     report: (opts) => import('./manager/report.js').then((m) => m.show(opts)),
     traffic: (opts) => import('./manager/traffic.js').then((m) => m.show(opts)),
     products: (opts) => import('./manager/products.js').then((m) => m.show(opts)),

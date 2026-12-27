@@ -5,7 +5,9 @@ import { $, $$, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { columns, barList, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
-import { int, pct, hours, delta, NO_DATA } from '../../../../lib/format.js';
+import { int, pct, hours, delta, staffDate, NO_DATA } from '../../../../lib/format.js';
+import { weekSpan, monthSpan, lastDays, before, readSpan, daysText } from '../../../../lib/periods.js';
+import { periodFigures, moneyText } from '../../../../lib/period-figures.js';
 import { fromWebsite, sourceOf, SOURCE_LABEL, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand, whyLost, whyLostByProduct } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
@@ -15,13 +17,34 @@ let bound = false;
 const view = () => $('[data-view="report"]');
 const line = () => $('input[name="reportLine"]:checked').value;
 
+/* The period: the last 7, 30, 90 or 365 days (kept from screen to screen), a week or a month as the
+   business counts them, or the days a link gave: the Scorecard and Ask the data open the Report for
+   exactly the days they counted (WO-18). */
+const CALENDAR = { w0: () => weekSpan(), w1: () => weekSpan(Date.now(), 1), m0: () => monthSpan(), m1: () => monthSpan(Date.now(), 1) };
+let own = null; // { from, to } while a week, a month or a link's days are chosen
+const period = () => (own && readSpan(own.from, own.to).span) || lastDays(store.getDays());
+function choosePeriod(select) {
+  const now = own && Object.keys(CALENDAR).find((k) => { const s = CALENDAR[k](); return s.from === own.from && s.to === own.to; });
+  const linked = select.querySelector('option[value="own"]');
+  if (linked) { linked.hidden = !own || !!now; if (own && !now) linked.textContent = daysText(own); }
+  select.value = own ? now || 'own' : String(store.getDays());
+}
+
 export async function show({ params } = {}) {
   if (!bound) {
     bound = true;
     $$('input[name="reportLine"]').forEach((r) => r.addEventListener('change', () => { render(); writeUrl(); }));
+    $('#reportPeriod').addEventListener('change', (e) => {
+      const v = e.currentTarget.value;
+      if (v === 'own') return;
+      own = CALENDAR[v] ? CALENDAR[v]() : null;
+      if (!own) store.setDays(Number(v));
+      choosePeriod($('#reportPeriod')); render(); writeUrl();
+    });
   }
-  store.periodSelect(view().querySelector('[data-period]'), () => { render(); writeUrl(); });
-  view().querySelector('[data-period]').value = String(store.getDays());
+  const asked = readSpan(params?.get('from'), params?.get('to'));
+  own = asked.span ? { from: asked.span.from, to: asked.span.to } : null;
+  choosePeriod($('#reportPeriod'));
   const ln = params?.get('line');
   $(`input[name="reportLine"][value="${ln === 'agri' || ln === 'pack' ? ln : 'all'}"]`).checked = true;
   view().setAttribute('aria-busy', 'true');
@@ -34,29 +57,41 @@ export async function show({ params } = {}) {
 }
 
 function writeUrl() {
-  const p = new URLSearchParams({ days: String(store.getDays()) });
+  const p = new URLSearchParams(own ? { from: own.from, to: own.to } : { days: String(store.getDays()) });
   if (line() !== 'all') p.set('line', line());
   history.replaceState(null, '', `#report?${p}`);
 }
 
 function render() {
-  const days = store.getDays(), ln = line();
+  const p = period(), days = p.days, ln = line();
   const all = ln === 'all' ? everything : everything.filter((l) => lineOfLead(l) === ln);
   const both = ln === 'all';
-  const cur = inPeriod(all, days), prev = inPeriod(all, days, days);
+  // a week that is not over is compared with nothing: three days are not a week
+  const was = p.soFar ? null : before(p), than = (now, then) => (was ? delta(now, then) : null);
+  const cur = inPeriod(all, days, 0, p.until), prev = was ? inPeriod(all, was.days, 0, was.until) : [];
   // by the day they were closed, whenever they arrived: a deal takes weeks
-  const won = closedIn(all, 'won', days).length, gone = closedIn(all, 'lost', days), lost = gone.length;
+  const won = closedIn(all, 'won', days, 0, p.until).length, gone = closedIn(all, 'lost', days, 0, p.until), lost = gone.length;
   const winRate = won + lost ? (won / (won + lost)) * 100 : null;
   const avg = (list) => (list.length ? list.reduce((n, l) => n + scoreOf(l).score, 0) / list.length : null);
   const avgScore = avg(cur), prevAvg = avg(prev);
   const open = all.filter((l) => OPEN.includes(l.status)).length;
 
   $('#enKpis').replaceChildren(
-    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: delta(cur.length, prev.length), context: `${twoPartsText(twoParts(cur))}${both ? `. Agriculture ${cur.filter((l) => lineOfLead(l) === 'agri').length}, packaging ${cur.filter((l) => lineOfLead(l) === 'pack').length}` : ''}` }),
+    kpiCard({ label: 'Enquiries', value: int(cur.length), delta: than(cur.length, prev.length), context: `${twoPartsText(twoParts(cur))}${both ? `. Agriculture ${cur.filter((l) => lineOfLead(l) === 'agri').length}, packaging ${cur.filter((l) => lineOfLead(l) === 'pack').length}` : ''}` }),
     kpiCard({ label: 'Open pipeline', value: int(open), context: `${all.filter((l) => l.status === 'new').length} new, ${all.filter((l) => l.status === 'quoted').length} quoted, across all time` }),
     contactCard(cur, prev),
     kpiCard({ label: 'Win rate', value: winRate == null ? NO_DATA : pct(winRate, 0), context: won + lost ? `${won} won, ${lost} lost this period` : 'Mark enquiries Won or Lost to measure it' }),
-    kpiCard({ label: 'Average lead score', value: avgScore == null ? NO_DATA : String(Math.round(avgScore)), delta: avgScore == null || prevAvg == null ? null : delta(avgScore, prevAvg), context: 'Out of 100, from the details buyers give' }),
+    kpiCard({ label: 'Average lead score', value: avgScore == null ? NO_DATA : String(Math.round(avgScore)), delta: avgScore == null || prevAvg == null ? null : than(avgScore, prevAvg), context: 'Out of 100, from the details buyers give' }),
+  );
+  // what the Scorecard and Ask the data say about the same days, counted by the same rules (lib/period-figures.js)
+  const f = periodFigures(all, p), noValue = (n) => (n ? `${int(n)} without a value` : '');
+  const money = (sums, missing, none) => [moneyText(sums), noValue(missing)].filter(Boolean).join(', ') || none;
+  $('#enDeals').replaceChildren(
+    kpiCard({ label: 'Enquiries quoted', value: int(f.quoted), context: money(f.quotedValue, f.quotedWithoutValue, 'By the day the first quote was sent') }),
+    kpiCard({ label: 'Quote rate', value: f.quoteRate.share == null ? NO_DATA : pct(f.quoteRate.share * 100, 0), context: f.quoteRate.of ? `${int(f.quoteRate.quoted)} of the ${int(f.quoteRate.of)} that arrived have been quoted since` : 'No enquiries in this period' }),
+    kpiCard({ label: 'Won', value: int(f.won), context: money(f.wonValue, f.wonWithoutValue, 'By the day it was marked Won') }),
+    kpiCard({ label: 'Quoted and waiting', value: int(f.quotedWaiting), context: p.soFar || p.rolling ? 'Now, across all time' : `At the end of ${staffDate(p.until, { year: false })}` }),
+    kpiCard({ label: 'Repeat buyers', value: int(f.repeatBuyers), context: 'Wrote in this period, and before it' }),
   );
   // from which day clients who did not use the website are in these figures, and how this period's came (WO-14)
   $('#enOthers').textContent = `${othersNote(othersSince(everything))} Enquiries per 100 visitors and "contacted within 24 hours" count website enquiries only.`;
@@ -65,7 +100,7 @@ function render() {
   $('#enWays').replaceChildren(barList(Object.entries(ways).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: SOURCE_LABEL[k], value: v })), { emptyText: 'No enquiries in this period.' }));
 
   // volume over time, by business line
-  const buckets = bucketsFor(days).map((b) => {
+  const buckets = bucketsFor(days, p.rolling ? null : p).map((b) => {
     const inB = all.filter((l) => { const t = Date.parse(l.createdAt); return t >= b.start && t < b.end; });
     return { label: b.label, values: both ? [inB.filter((l) => lineOfLead(l) === 'agri').length, inB.filter((l) => lineOfLead(l) === 'pack').length] : [inB.length] };
   });

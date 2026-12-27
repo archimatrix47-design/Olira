@@ -2075,6 +2075,7 @@
     "packaging-3d",
     "product-pages",
     "request-map",
+    "scorecard",
     "site-shell",
     "staff-accounts",
     "staff-reminders",
@@ -2101,6 +2102,7 @@
     "packaging-3d",
     "product-pages",
     "request-map",
+    "scorecard",
     "site-shell",
     "staff-accounts",
     "staff-reminders",
@@ -3100,7 +3102,9 @@
    "files": [
     "lib/scorecard.js",
     "lib/periods.js",
-    "lib/period-figures.js"
+    "lib/period-figures.js",
+    "src/scripts/team/manager/scorecard.js",
+    "src/components/team/views/Scorecard.astro"
    ],
    "tests": [
     "test/scorecard.test.js"
@@ -3119,7 +3123,9 @@
     "work-week"
    ],
    "usedBy": [
-    "targets"
+    "manager-reports",
+    "targets",
+    "team-workspace"
    ],
    "plugOrder": 34,
    "receives": [
@@ -4747,6 +4753,7 @@
     "packaging-catalogue",
     "partners",
     "request-map",
+    "scorecard",
     "site-shell",
     "social-links",
     "staff-accounts",
@@ -4772,6 +4779,7 @@
     "packaging-catalogue",
     "partners",
     "request-map",
+    "scorecard",
     "site-shell",
     "social-links",
     "staff-accounts",
