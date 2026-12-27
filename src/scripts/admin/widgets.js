@@ -1,7 +1,7 @@
 // Small shared pieces for the insight views.
 import { h } from './api.js';
 import { sparkline, deltaChip } from './charts.js';
-import { NO_DATA, longDate, shortDate, pct, delta, dayKey, dayStart } from '../../../lib/format.js';
+import { NO_DATA, longDate, shortDate, pct, delta, dayKey, dayStart, staffDate, staffTime, MONTHS } from '../../../lib/format.js';
 import { contactFigure, contactNote } from '../../../lib/lead-rules.js';
 
 /** KPI card: label, value, delta and sparkline, context (dataviz.md §5). */
@@ -31,7 +31,7 @@ export function freshness(view, a, days) {
   const el = view.querySelector('[data-freshness]');
   if (!el) return;
   const parts = [`Last ${days === 365 ? '12 months' : `${days} days`}, compared with the ${days === 365 ? '12 months' : `${days} days`} before.`];
-  parts.push(`Updated ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}.`);
+  parts.push(`Updated ${staffTime(Date.now())}.`);
   if (a?.firstTracked) {
     const start = dayKey(Date.now() - (days - 1) * 86400000);
     if (a.firstTracked > start) parts.push(`Sources, engagement, markets and actions have been recorded since ${longDate(a.firstTracked)}, so earlier days show visits only.`);
@@ -67,13 +67,13 @@ export function bucketsFor(days) {
     const weeks = Math.ceil(days / 7);
     for (let w = weeks - 1; w >= 0; w--) {
       const end = now.getTime() - w * 7 * 86400000, start = end - 7 * 86400000;
-      out.push({ key: `w${w}`, label: new Date(start + 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), start, end });
+      out.push({ key: `w${w}`, label: staffDate(start + 86400000, { year: false }), start, end });
     }
   } else {
     for (let m = 11; m >= 0; m--) {
       const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
       const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      out.push({ key: `m${m}`, label: d.toLocaleDateString(undefined, { month: 'short' }), start: d.getTime(), end: end.getTime() });
+      out.push({ key: `m${m}`, label: MONTHS[d.getMonth()], start: d.getTime(), end: end.getTime() });
     }
   }
   return out;

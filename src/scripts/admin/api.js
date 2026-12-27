@@ -1,6 +1,8 @@
 // Shared admin helpers: authenticated API calls, toasts, confirm dialog.
 // Everything visitor- or admin-supplied is written with textContent, never as
 // HTML, because enquiries contain text typed by strangers.
+import { staffDate } from '../../../lib/format.js';
+
 export const $ = (sel, r = document) => r.querySelector(sel);
 export const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
 export function h(tag, attrs = {}, ...children) {
@@ -129,8 +131,8 @@ export async function uploadImage(file, productId) {
   return api('/api/upload/product-image', { method: 'POST', form: fd });
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-export const formatDate = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : dateFmt.format(d); };
+// "25 Jul 2026, 12:16": the staff tools' one date style, whatever the browser's language (lib/format.js)
+export const formatDate = (iso) => staffDate(iso, { time: true });
 export function timeAgo(iso) {
   const s = (Date.now() - new Date(iso)) / 1000;
   if (!Number.isFinite(s)) return '';

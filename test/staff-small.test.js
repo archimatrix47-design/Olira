@@ -102,3 +102,26 @@ test('SX-16: on a phone the Edit and Remove buttons of a staff account sit below
   assert.match(css, /\.a-team-rows \.grow > span \{ overflow-wrap: anywhere; \}/);
   assert.match(css, /\.a-team-rows li \{ align-items: flex-start; flex-wrap: wrap; \}/, 'the row may wrap');
 });
+
+// One date style across the staff tools (main session, batch 7) -------------------------------
+import { staffDate, staffTime, shortDate, longDate } from '../lib/format.js';
+import { dueText } from '../lib/follow-rules.js';
+
+test('one date style across the staff tools: day before month, Sep not Sept, the 24-hour clock, Addis Ababa time', async () => {
+  const arrived = '2026-07-25T09:16:00Z', late = '2026-09-04T14:30:00Z'; // 12:16 and 17:30 in Addis Ababa
+  assert.equal(staffDate(arrived, { time: true }), '25 Jul 2026, 12:16');
+  assert.equal(staffTime(late), '17:30');
+  assert.equal(staffDate(late, { weekday: true, year: false }), 'Fri 4 Sep');
+  assert.equal(shortDate('2026-09-04'), '4 Sep');
+  assert.equal(longDate('2026-09-04'), 'Fri 4 Sep 2026');
+  assert.equal(staffDate('not a date'), '');
+  assert.equal(dueText({ due: Date.parse(late), group: 'late' }, Date.parse('2026-09-07T06:00:00Z')), 'Late since Fri 4 Sep, 17:30');
+  // the browser's language never changes it: no locale-dependent formatter is left in the staff tools
+  const files = ['src/scripts/admin/api.js', 'src/scripts/admin/activity.js', 'src/scripts/admin/setup.js', 'src/scripts/admin/cert-alerts.js', 'src/scripts/admin/certifications.js', 'src/scripts/admin/widgets.js', 'src/scripts/team/inbox.js', 'src/scripts/team/quote.js', 'src/scripts/team/package-3d.js', 'lib/follow-rules.js', 'lib/format.js'];
+  for (const f of files) assert.doesNotMatch(read(f), /toLocale(Date|Time)?String\((undefined)?\)|toLocale(Date|Time)String\(undefined|DateTimeFormat\(undefined|month: 'short'/, f);
+  // Follow-ups: "Arrived" goes through the same style once a month has passed
+  fakePage({});
+  const { formatDate, timeAgo } = await import('../src/scripts/admin/api.js');
+  assert.equal(formatDate(arrived), '25 Jul 2026, 12:16');
+  assert.equal(timeAgo('2026-01-05T06:00:00Z'), '5 Jan 2026, 09:00');
+});

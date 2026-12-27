@@ -4,6 +4,7 @@
 // with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast, onePress, confirmDialog } from '../admin/api.js';
 import { bigJump } from '../../../lib/catalogue-facts.js';
+import { staffDate } from '../../../lib/format.js';
 import { session, lineOf, CLOSED, stageName } from './session.js';
 import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
@@ -53,7 +54,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   const pack = lineOf(l) === 'pack';
   const q = draft || defaults(l);
   const wrap = h('details', { class: 't-quote', 'data-quote': '', open: draft || !l.quote ? null : null });
-  const summary = h('summary', {}, l.quote ? `Quote ${l.quote.number}, ${money(l.quote.currency, l.quote.total)}, saved ${new Date(l.quote.at).toLocaleDateString()}` : 'Build a quote');
+  const summary = h('summary', {}, l.quote ? `Quote ${l.quote.number}, ${money(l.quote.currency, l.quote.total)}, saved ${staffDate(l.quote.at)}` : 'Build a quote');
   const listId = `names-${l.id}`;
   const datalist = h('datalist', { id: listId });
   products(lineOf(l)).then((list) => {

@@ -4,7 +4,7 @@
 import { $, h, api, toast, timeAgo, formatDate } from './api.js';
 import * as store from './store.js';
 import { statusIcon } from './widgets.js';
-import { int } from '../../../lib/format.js';
+import { int, staffDate } from '../../../lib/format.js';
 import { certAlerts, certHealth } from './cert-alerts.js';
 import { inStudio } from '../../../lib/catalogue-facts.js';
 import { mailProblem } from '../../../lib/mail-words.js';
@@ -95,9 +95,8 @@ const CHECK_NAME = {
   analyticsParseable: 'the visitor statistics file is damaged',
   enquiryStore: 'the enquiry database is not answering (new website enquiries wait on the server and move in when it is back)',
 };
-const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }), hourFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-/** "20 December, 03:15", in the time of the person reading. */
-const backupTime = (iso) => `${dayFmt.format(new Date(iso))}, ${hourFmt.format(new Date(iso))}`;
+/** "20 Dec 2026, 03:15", Addis Ababa time: the staff tools' one date style (lib/format.js). */
+const backupTime = (iso) => staffDate(iso, { time: true });
 const bytes = (n) => (n == null ? 'Unknown' : n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function renderSite(site) {

@@ -12,7 +12,7 @@ import { nextOf } from './lists.js';
 import { waitingForUs } from '../../../lib/follow-rules.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered, firstContactAt } from '../../../lib/lead-rules.js';
-import { hours, int, pct, dayKey } from '../../../lib/format.js';
+import { hours, int, pct, dayKey, staffDate } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
@@ -540,7 +540,7 @@ function nextStepLine(l) {
   if (!OPEN.includes(l.status)) return null;
   const btn = (text, onclick) => h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick }, text);
   if (!s?.on) return h('div', { class: 't-next-step is-empty' }, btn('Set a next step', () => setNextStep(l)));
-  const day = new Date(`${s.on}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const day = staffDate(`${s.on}T09:00:00Z`, { weekday: true, year: false }); // "Tue 4 Aug", the one date style
   return h('div', { class: 't-next-step' }, h('p', {}, h('strong', {}, 'Next step: '), `${s.text || 'Get back to the client'}, by ${day}${s.by?.name ? ` (${s.by.id === session.user?.id ? 'you' : s.by.name})` : ''}.`),
     h('div', { class: 'a-actions' }, btn('Done', () => stepPost(l, { done: true }, 'Done. It is off Follow-ups.')), btn('Change', () => setNextStep(l))));
 }

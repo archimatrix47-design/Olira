@@ -6,11 +6,12 @@
 //   GET/POST /api/team/packaging-3d, GET /api/packaging-products?scope=all
 import { $, api, toast } from '../admin/api.js';
 import { has3d, measuredSizes, needsDepth, BOX_STYLES } from '../../../lib/box-styles.js';
+import { staffDate } from '../../../lib/format.js';
 
 let bound = false, data = null, products = [], viewer = null, previewing = null;
 const say = (msg) => { const s = $('#v3Live'); s.textContent = ''; setTimeout(() => { s.textContent = msg; }, 50); };
 const NAMES = { team: 'Packaging team', manager: 'Manager' };
-const when = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+const when = (iso) => staffDate(iso, { time: true }); // the staff tools' one date style
 
 export async function show() {
   if (!bound) { bound = true; bind(); }

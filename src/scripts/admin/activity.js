@@ -3,11 +3,13 @@
 // grouped by day. Read from the server's audit log (lib/admin-tools.js); the
 // text is written by the server, so it is only ever shown as text here.
 import { $, $$, h, api, toast } from './api.js';
+import { staffTime } from '../../../lib/format.js';
 
 let bound = false;
 const KIND = { signin: 'Sign-in', change: 'Change', problem: 'Problem' };
-const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+// the staff tools' one date style: day before month, the 24-hour clock, Addis Ababa time (lib/format.js)
+const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Addis_Ababa' });
+const time = { format: (d) => staffTime(d) };
 
 export async function show() {
   if (!bound) {

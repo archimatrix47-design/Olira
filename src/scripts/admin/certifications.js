@@ -2,6 +2,7 @@
 import { $, h, api, toast, save, confirmDialog } from './api.js';
 import { mayLeave, touch } from './tools.js';
 import { fail } from './form-help.js';
+import { staffDate } from '../../../lib/format.js';
 
 /* ---------- certifications, with proof ---------- */
 // Each certification carries the certificate itself (lib/certificates.js). The
@@ -19,7 +20,7 @@ export const CERT_STATUS = {
   'no-proof': ['No certificate uploaded', 'warn'],
   hidden: ['Hidden until its certificate is uploaded', 'warn'],
 };
-const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const fmtDate = (d) => (d ? staffDate(`${d}T09:00:00Z`) : ''); // "4 Sep 2026", the staff tools' one date style
 
 export async function showCertifications() {
   if (!certBound) {

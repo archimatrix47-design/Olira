@@ -209,7 +209,7 @@ test('the counting day runs from midnight to midnight in Addis Ababa', async (t)
   assert.equal(a.series.at(-1).date, '2026-12-21'); assert.equal(a.series.at(-1).views, 1);
   const page = await screens({ a, leads: inquiries, days: 7 });
   const last = (sel) => page.rows(sel).at(-1);
-  assert.deepEqual([last('#ovTrend')[0], last('#ovTrend').at(-1)], [new Date('2026-12-21T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), '1'], 'the dashboard chart');
+  assert.deepEqual([last('#ovTrend')[0], last('#ovTrend').at(-1)], ['21 Dec', '1'], 'the dashboard chart, in the staff tools\' one date style (batch 7)');
   const { bucketsFor } = await import('../src/scripts/admin/widgets.js');
   const b = bucketsFor(7).at(-1);
   assert.deepEqual([b.key, b.start <= early && early < b.end], ['2026-12-21', true], 'and the Report chart');

@@ -2,8 +2,10 @@
 // the manager's dashboard. The admin fixes them (Certifications); the manager
 // sees the same facts and is told who to ask. Statuses come from the server
 // (lib/certificates.js): valid, expiring, expired, no-proof, hidden (SX-14).
+import { staffDate } from '../../../lib/format.js';
+
 const names = (list) => list.map((c) => c.name).join(', ');
-const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmt = (d) => staffDate(`${d}T09:00:00Z`); // "4 Sep 2026", the staff tools' one date style
 
 /** [{ level, title, text }] for the certifications that need someone. */
 export function certAlerts(certs, { forManager = false } = {}) {
