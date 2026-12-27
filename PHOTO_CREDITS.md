@@ -1,13 +1,8 @@
 # Photo credits
 
-The packaging photographs are from Pexels, used under the Pexels License
-(free commercial use and modification, no attribution required; do not sell
-unaltered copies or redistribute them as stock photos).
-https://www.pexels.com/license/
-
-| File | Photographer | Source |
-|---|---|---|
-| `public/images/packaging/packaging-hero-*` | Hanafi Mellek | https://www.pexels.com/photo/32166686/ |
+Where the packaging pictures in `public/images/packaging/` come from. The last
+photograph from Pexels, the old packaging header by Hanafi Mellek
+(https://www.pexels.com/photo/32166686/), was removed on 27 December 2026.
 
 The bags in the mockup studio are the packaging products managed in the admin
 (Website, Packaging products). Each has a photo on a plain white background,
@@ -50,8 +45,6 @@ put through the same photo standard as the photos above.
 | File (products/ and cutouts/) | Mockup |
 |---|---|
 | `foil-gusseted-bag-v2.webp` | https://mockups-design.com/packaging/metallic-gusseted-food-bag-mockup/ |
-| `zip-foil-pouch-v2.webp` | https://mockups-design.com/packaging/self-zip-foil-bag-mockup-metallic/ |
-| `block-bottom-bag-v2.webp` | https://mockups-design.com/packaging/kraft-paper-bag-mockup-2/ |
 | `kraft-stand-up-pouch-v2.webp` | https://mockups-design.com/packaging/kraft-paper-flat-bottom-pouch-mockup/ |
 | `medical-sachet-v2.webp` | https://mockups-design.com/packaging/matt-sachet-mockup/ |
 | `medicine-box-v2.webp` | https://mockups-design.com/packaging/clean-packaging-box-mockup-110x70x30mm/ |

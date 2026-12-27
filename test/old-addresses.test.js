@@ -19,7 +19,7 @@ process.env.INTEGRATIONS_CONFIG_PATH = path.join(tmp, 'integrations-config.json'
 process.env.JWT_SECRET = 'test_secret_that_is_at_least_32_chars_long';
 process.env.ADMIN_PASSWORD = 'test_admin_password_123';
 
-const { MOVED, GONE } = await import('../lib/old-addresses.js');
+const { MOVED, GONE, PICTURES } = await import('../lib/old-addresses.js');
 const { app } = await import('../server.js');
 let server, port;
 test.before(async () => { await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); }); port = server.address().port; });
@@ -54,6 +54,16 @@ test('every old address moves for good to its new page in one step, with and wit
     assert.equal(r.to, to, url);
   }
   assert.equal((await ask('/our-farm/', 'HEAD')).status, 301, 'a search engine that only asks for the headers');
+});
+
+test('the old share picture leads to the new one, which is there', async () => {
+  assert.deepEqual(PICTURES, { '/og-image.png': '/og-home.jpg', '/og-image.webp': '/og-home.jpg' });
+  for (const [from, to] of Object.entries(PICTURES)) {
+    const r = await ask(`${from}?v=2`);
+    assert.equal(r.status, 301, from); assert.equal(r.to, to, 'and nothing of the visitor\'s address goes along');
+    assert.ok(fs.existsSync(path.join(ROOT, 'public', to)), `public${to}`);
+    assert.equal(fs.existsSync(path.join(ROOT, 'public', from)), false, `${from}: the old file is gone`);
+  }
 });
 
 test('the old placeholder pages are gone for good, with the normal not-found page', async () => {

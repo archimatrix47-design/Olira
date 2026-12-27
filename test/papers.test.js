@@ -61,3 +61,33 @@ test('every setting the site reads is written down, with the default it really h
   assert.deepEqual([...new Set(silent)], [], 'named in .env.example or CPANEL_DEPLOY.md');
   assert.deepEqual([...new Set(wrong)], [], '.env.example gives the default of the code');
 });
+
+/** Pictures in public/ that nothing names, by their whole name or put together from pieces. */
+function unnamed(files, words, { stills = [], masters = [] } = {}) {
+  return files.filter((f) => {
+    const name = path.basename(f), base = name.replace(/\.\w+$/, '');
+    if (f.startsWith('public/images/lineup/')) return !stills.some((id) => base === `${id}-olira` || base === `${id}-brand`); // PackLineup.astro puts the name together
+    if (/^public\/products\/photos\/.+\.jpg$/.test(f)) return !masters.includes(`${base}.webp`);                              // what the .webp beside it is made from
+    return !words.includes(name);
+  });
+}
+const pictures = under('public', /\.(webp|avif|png|jpe?g|svg|gif)$/i).filter((f) => !f.startsWith('public/uploads/')); // uploads belong to the data, not to the code
+const sources = [...under('src'), ...under('src', /\.(json|css)$/), ...under('lib'), ...under('scripts'), ...under('data', /^(products|packaging-products|branding|certifications|partners)\.json$/)].map(read).join('\n');
+
+test('every picture in public/ is used by a page, a script or the catalogue', () => {
+  const stills = Object.keys(JSON.parse(read('src/lib/lineup-renders.json')).items), masters = pictures.filter((f) => /photos\/.+\.webp$/.test(f)).map((f) => path.basename(f));
+  assert.ok(pictures.length > 30 && stills.length === 4, 'the pictures and the line-up were read');
+  assert.deepEqual(unnamed(pictures, sources, { stills, masters }), []);
+  assert.deepEqual(unnamed(['public/images/packaging/packaging-hero-720.webp', 'public/images/lineup/pk_gone-olira.webp', 'public/logo.png'], sources, { stills, masters }).length, 2, 'the check sees a picture nobody names');
+});
+
+test('every picture the catalogue and the pages name is there', () => {
+  const missing = [...new Set(sources.replace(/"imageWas":\s*\[[^\]]*\]/g, '').match(/\/(?:images\/packaging\/(?:products|cutouts)|products\/photos)\/[\w-]+\.\w+/g))].filter((f) => !fs.existsSync(path.join(ROOT, 'public', f)));
+  assert.deepEqual(missing, []);
+});
+
+test('PHOTO_CREDITS.md names the packaging photos that are there, and no others', () => {
+  const page = read('PHOTO_CREDITS.md'), have = new Set(pictures.filter((f) => f.startsWith('public/images/packaging/')).map((f) => path.basename(f)));
+  assert.deepEqual([...page.matchAll(/^\| `([\w-]+\.webp)`/gm)].map((m) => m[1]).filter((f) => !have.has(f)), [], 'named, but gone');
+  assert.deepEqual([...have].filter((f) => !page.includes(f)), [], 'there, but not named');
+});
