@@ -135,8 +135,8 @@ test('"Start here": four steps that tick themselves off, for a new team member o
 
 test('Help in the menu opens a guide true to today\'s tools: every button it names exists', () => {
   const ws = read('src/components/team/Workspace.astro'), admin = read('src/pages/admin.astro');
-  assert.equal((ws.match(/\['account', 'My account'\], \['help', 'Help'\]/g) || []).length, 2, 'the teams and the manager');
-  assert.match(ws, /<Help manager=\{manager\} \/>/);
+  assert.equal((ws.match(/\['account', 'My account'\], \['help', 'Help'\]/g) || []).length, 3, 'the teams, the manager and the accountant (WO-30)');
+  assert.match(ws, /<Help manager=\{manager\} accountant=\{accountant\} \/>/);
   assert.match(admin, /\{ label: 'You', items: \[\['help', 'Help'\]\] \}/);
   assert.match(read('src/scripts/team/main.js'), /help: \(\) => \{\},/);
   assert.match(read('src/scripts/admin/main.js'), /help: \(\) => \{\},/);

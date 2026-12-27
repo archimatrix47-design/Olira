@@ -293,7 +293,7 @@ flowchart LR
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
 | **staff-ui** | What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard. | admin-sign-in, admin-tools, agri-catalogue, analytics, branding, certificates, contact, email, enquiry-work, marketing-tags, packaging-catalogue, social-links, staff-accounts | 0 | 12 |
-| **team-workspace** | The workspace page for each team and the manager: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 6 |
+| **team-workspace** | The workspace page for each team, the manager and the accountant: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 7 |
 
 ## Tools
 

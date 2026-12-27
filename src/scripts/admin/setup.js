@@ -208,6 +208,7 @@ function renderAccounts(team) {
     fact('Managers', people.filter((m) => m.role === 'manager').length, 'manager'),
     fact('Agriculture team', people.filter((m) => m.role === 'agri').length, 'agri'),
     fact('Packaging team', people.filter((m) => m.role === 'pack').length, 'pack'),
+    ...(people.some((m) => m.role === 'accountant') ? [fact('Accountant', people.filter((m) => m.role === 'accountant').length, 'accountant')] : []), // only a company that has one
     h('div', {}, h('dt', {}, 'Switched off'), h('dd', {}, int((team.members || []).length - people.length), h('small', {}, h('a', { href: '#team' }, 'Manage staff accounts')))),
   );
 }

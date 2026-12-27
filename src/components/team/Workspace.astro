@@ -1,6 +1,6 @@
 ---
 // Staff workspace, one page per role: the agriculture and packaging marketing
-// teams, and the manager. Each view is picked from the URL hash. A team member
+// teams, the manager, and the accountant (WO-30), who works no enquiries. Each view is picked from the URL hash. A team member
 // sees only their line's enquiries and edits their line's catalogue; the
 // manager sees every enquiry in both lines and the numbers. The server enforces
 // all of it on every request.
@@ -41,13 +41,14 @@ import Patterns from './views/Patterns.astro';
 import Targets from './views/Targets.astro';
 import Help from './views/Help.astro';
 
-interface Props { line: 'agri' | 'pack' | 'manager' }
+interface Props { line: 'agri' | 'pack' | 'manager' | 'accountant' }
 const { line } = Astro.props;
 const pack = line === 'pack';
 const manager = line === 'manager';
-const team = !manager;
-const teamName = manager ? 'Manager' : pack ? 'Packaging' : 'Agriculture';
-const home = manager ? '/team/manager/' : `/team/${pack ? 'packaging' : 'agriculture'}/`;
+const accountant = line === 'accountant';
+const team = !manager && !accountant;
+const teamName = manager ? 'Manager' : accountant ? 'Accountant' : pack ? 'Packaging' : 'Agriculture';
+const home = manager || accountant ? `/team/${line}/` : `/team/${pack ? 'packaging' : 'agriculture'}/`;
 // one expression: Astro moves text beside an expression out of <title>
 const title = `${teamName} workspace, Olira`;
 const PERIODS: [number, string][] = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months']];
@@ -84,6 +85,8 @@ const nav: { label: string, items: string[][] }[] = manager ? [
   { label: 'Sales', items: [['buyers', 'Buyers'], ['quotes', 'Quotes'], ['people', 'Team performance'], ['scorecard', 'Scorecard'], ['report', 'Report']] },
   { label: 'Website', items: [['traffic', 'Traffic'], ['products', 'Products'], ['view3d', '3D view'], ['ask', 'Ask the data']] },
   { label: 'Rules', items: [['workweek', 'Working week'], ['patterns', 'Steps of a request'], ['targets', 'Targets']] },
+  { label: 'You', items: [['account', 'My account'], ['help', 'Help']] },
+] : accountant ? [
   { label: 'You', items: [['account', 'My account'], ['help', 'Help']] },
 ] : [
   { label: 'Sales', items: [['inbox', 'Inbox'], ['followups', 'Follow-ups'], ['work', 'Requests in work'], ['quotes', 'Quotes'], ['buyers', 'Buyers'], ...(pack ? [['mockups', 'Mockups']] : [])] },
@@ -143,8 +146,10 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
   <main id="teamMain" tabindex="-1">
     <a class="a-back" href="#menu">All sections</a>
     <!-- WO-12: new enquiries since the list was loaded; pressing it loads them (scripts/team/news.js) -->
-    <button class="t-news" type="button" id="newsBar" aria-live="polite" hidden></button>
+    {!accountant && <button class="t-news" type="button" id="newsBar" aria-live="polite" hidden></button>}
     {manager && <Dashboard />}
+    {!accountant && (
+    <Fragment>
     <!-- INBOX: for the manager, every enquiry in both lines -->
     <Inbox manager={manager} pack={pack} team={team} />
 
@@ -163,6 +168,8 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
     <Buyers manager={manager} pack={pack} />
 
     <Quotes />
+    </Fragment>
+    )}
 
     {manager && (
       <Fragment>
@@ -207,10 +214,10 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
     )}
 
     <!-- ACCOUNT -->
-    <Account />
+    <Account accountant={accountant} />
 
     <!-- HELP: the one-page guide for the first hour (SX-9) -->
-    <Help manager={manager} />
+    <Help manager={manager} accountant={accountant} />
   </main>
 </div>
 

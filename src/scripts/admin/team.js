@@ -1,5 +1,5 @@
-// Staff accounts: the marketing teams (agriculture, packaging) and the
-// managers. Each signs in at /team/ with their own email and password, and the
+// Staff accounts: the marketing teams (agriculture, packaging), the
+// managers and the accountant. Each signs in at /team/ with their own email and password, and the
 // role decides which workspace opens.
 import { $, h, api, toast, confirmDialog, busy, timeAgo } from './api.js';
 import { mayLeave } from './tools.js';
@@ -8,8 +8,8 @@ let members = [];
 let editingId = null;
 let bound = false;
 const form = () => $('#teamForm');
-const TEAM = { agri: 'Agriculture team', pack: 'Packaging team', manager: 'Manager' };
-const ORDER = { manager: 0, agri: 1, pack: 2 };
+const TEAM = { agri: 'Agriculture team', pack: 'Packaging team', manager: 'Manager', accountant: 'Accountant' };
+const ORDER = { manager: 0, agri: 1, pack: 2, accountant: 3 };
 
 export async function show() {
   if (!bound) { bound = true; bind(); }
@@ -25,7 +25,7 @@ function renderList() {
   const ul = $('#teamList');
   const count = (role) => members.filter((m) => m.role === role && m.active).length;
   const n = (k) => `${count(k)} ${k === 'manager' ? (count(k) === 1 ? 'manager' : 'managers') : `in ${k === 'agri' ? 'agriculture' : 'packaging'}`}`;
-  $('#teamSummary').textContent = members.length ? `Active: ${n('manager')}, ${n('agri')}, ${n('pack')}.` : '';
+  $('#teamSummary').textContent = members.length ? `Active: ${n('manager')}, ${n('agri')}, ${n('pack')}${count('accountant') ? `, ${count('accountant')} ${count('accountant') === 1 ? 'accountant' : 'accountants'}` : ''}.` : '';
   if (!members.length) {
     ul.replaceChildren(h('li', { class: 'a-empty', style: 'display:block' }, h('strong', {}, 'No staff accounts yet'), 'Add the marketing teams and a manager. Enquiries are worked in their workspaces, not here.'));
     return;
@@ -115,7 +115,7 @@ async function submit(e) {
   const fail = (el, msg) => { toast(msg, 'error'); el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); el.focus(); };
   if (!member.name) return fail(f.elements.name, 'Give the person a name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(member.email)) return fail(f.elements.email, 'Enter their work email address. Buyers\' replies go to it.');
-  if (!member.role) return fail(f.querySelector('input[name=role]'), 'Choose the Agriculture team, the Packaging team or Manager.');
+  if (!member.role) return fail(f.querySelector('input[name=role]'), 'Choose the Agriculture team, the Packaging team, Manager or Accountant.');
   if (!editingId && member.password.length < 12) return fail(f.elements.password, 'Set a first password of at least 12 characters.');
   if (editingId && member.password && member.password.length < 12) return fail(f.elements.password, 'The new password needs at least 12 characters.');
   // switching off or moving someone to another team: first how many open enquiries go back (WO-13, SX-10)
@@ -123,7 +123,7 @@ async function submit(e) {
   const leaving = was && ((was.active && !member.active) ? 'off' : was.role !== member.role ? 'moved' : null);
   if (leaving) {
     const held = await heldCount(was.id);
-    const ok = await confirmDialog({ title: leaving === 'off' ? `Switch off ${was.name}?` : `Move ${was.name} to the ${TEAM[member.role]}?`, body: `${backText(held)} ${leaving === 'off' ? 'They are signed out and cannot sign in until the account is switched on again.' : 'They are signed out and sign in again to the other workspace.'}`, confirm: leaving === 'off' ? 'Switch off' : 'Move' });
+    const ok = await confirmDialog({ title: leaving === 'off' ? `Switch off ${was.name}?` : member.role === 'accountant' ? `Make ${was.name} the accountant?` : `Move ${was.name} to the ${TEAM[member.role]}?`, body: `${backText(held)} ${leaving === 'off' ? 'They are signed out and cannot sign in until the account is switched on again.' : 'They are signed out and sign in again to the other workspace.'}`, confirm: leaving === 'off' ? 'Switch off' : 'Move' });
     if (!ok) return;
   }
   const done = busy($('#teamSave'));

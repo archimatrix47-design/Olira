@@ -1,11 +1,13 @@
 ---
 // Workspace screen: account. Filled in by scripts/team/account.js.
+interface Props { accountant?: boolean } // works no enquiries: no emails about them, no stand-in (WO-30)
+const { accountant = false } = Astro.props;
 ---
 <section class="a-view" data-view="account" aria-labelledby="h-account" hidden>
   <div class="a-head">
     <div>
       <h1 id="h-account">My account</h1>
-      <p>Buyers' replies to the emails you send from here go to your work email. The site administrator creates accounts and can reset your password.</p>
+      <p>{!accountant && "Buyers' replies to the emails you send from here go to your work email. "}The site administrator creates accounts and can reset your password.</p>
     </div>
   </div>
   <div class="a-settings">
@@ -22,6 +24,8 @@
       </div>
       <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-primary" type="submit">Change password</button></div>
     </form>
+    {!accountant && (
+    <Fragment>
     <div class="a-card a-group">
       <h2>Emails from the workspace</h2>
       <label class="a-check"><input type="checkbox" id="morningEmail"><span>A morning email at 08:00, Monday to Saturday, when something is late or due today</span></label>
@@ -36,5 +40,7 @@
       </div>
       <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-ghost" type="button" id="awayBack" hidden>I am back</button><button class="btn btn-primary" type="submit">Save</button></div>
     </form>
+    </Fragment>
+    )}
   </div>
 </section>

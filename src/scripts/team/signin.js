@@ -1,11 +1,11 @@
-// The single sign in for the staff workspaces: the two marketing teams and the
-// managers. The server returns the account's role, set by the administrator,
+// The single sign in for the staff workspaces: the two marketing teams, the
+// managers and the accountant. The server returns the account's role, set by the administrator,
 // and that decides which workspace opens. Nobody has to know which link to pick.
 import '../common.js'; // theme toggle and the live logo
 import '../admin/motion.js'; // keyboard or pointer, for motion decisions
 import { $, api, useTokenKey, setToken, readStoredToken } from '../admin/api.js';
 
-const PAGE = { agri: '/team/agriculture/', pack: '/team/packaging/', manager: '/team/manager/' };
+const PAGE = { agri: '/team/agriculture/', pack: '/team/packaging/', manager: '/team/manager/', accountant: '/team/accountant/' };
 const TEAM_KEY = 'teamToken';
 
 const form = $('#teamLoginForm'), busy = $('#signinBusy'), err = $('#tLoginError');

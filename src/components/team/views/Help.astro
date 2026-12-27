@@ -2,17 +2,25 @@
 // Workspace screen: Help, the one-page guide for the first hour (SX-9, Part 7 of the staff review,
 // made true to the tools as they are). Plain text: no script fills it. When a tool changes, change
 // the line that names it (test/first-morning.test.js checks that the buttons named here exist).
-interface Props { manager: boolean }
-const { manager } = Astro.props;
+interface Props { manager: boolean, accountant?: boolean }
+const { manager, accountant = false } = Astro.props;
 ---
 <section class="a-view t-help" data-view="help" aria-labelledby="h-help" hidden>
   <div class="a-head">
     <div>
       <h1 id="h-help">Help</h1>
-      <p>One page for your first hour, and for later. Questions about an enquiry: ask your manager. Signing in or a password: ask the site administrator.</p>
+      <p>One page for your first hour, and for later. {!accountant && 'Questions about an enquiry: ask your manager. '}Signing in or a password: ask the site administrator.</p>
     </div>
   </div>
-  {manager ? (
+  {accountant ? (
+    <div class="a-card">
+      <h2>The accountant</h2>
+      <ol class="t-help-steps">
+        <li>Sign in at <b>/team/</b> with your work email and the password you were given. The first time, you choose your own password; change it later in <b>My account</b>.</li>
+        <li>You see no enquiries and no buyers: those are for the teams and the manager.</li>
+      </ol>
+    </div>
+  ) : manager ? (
     <div class="a-card">
       <h2>The manager</h2>
       <ol class="t-help-steps">

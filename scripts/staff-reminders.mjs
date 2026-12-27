@@ -20,6 +20,7 @@ import { registerEmail } from '../lib/email.js';
 import { createLeadStore } from '../lib/lead-store.js';
 import { weekOf } from '../lib/working-time.js';
 import { isStaging } from '../lib/staging.js';
+import { worksEnquiries } from '../lib/staff-accounts.js';
 import { readSettings, runReminders, noteRun, SENT_FILE } from '../lib/staff-reminders.js';
 
 dotenv.config();
@@ -63,7 +64,7 @@ try {
     if (loud.length) warn('no mail account is set up where this job can see it, so no reminder went out. Admin, Email delivery: type the mail account\'s password and press Save; the job reads it from that saved file. (Told once a day.)');
   } else {
     const list = await leads.all();
-    const members = (readJsonFile(path.join(dataDir, 'team.json'), { members: [] })?.members) || [];
+    const members = ((readJsonFile(path.join(dataDir, 'team.json'), { members: [] })?.members) || []).filter(worksEnquiries); // never the accountant (WO-30)
     const week = weekOf(readJsonFile(path.join(dataDir, 'work-week.json'), null));
     // a failing address is mailed by cron once a day; the log has every run's line
     const tell = (x) => warn(`could not send to ${x.failure.to.join(', ')}: ${x.failure.error} (tried again every quarter of an hour; told once a day)`);

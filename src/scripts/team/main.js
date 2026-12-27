@@ -1,6 +1,6 @@
 // Workspace entry: session and the section router. Signing in happens once at
 // /team/, which opens the workspace the account's role belongs to: the
-// agriculture team, the packaging team, or the manager. The administrator's
+// agriculture team, the packaging team, the manager, or the accountant. The administrator's
 // session does not open a workspace; the admin panel is for running the site.
 import '../common.js'; // theme toggle and the live logo
 import '../admin/motion.js'; // keyboard or pointer, for motion decisions
@@ -15,17 +15,20 @@ import { session, loadAway } from './session.js';
 import { weekOf } from '../../../lib/working-time.js';
 import { initShell, watch } from '../admin/tools.js';
 
-const LINE = document.body.dataset.line;               // 'agri' | 'pack' | 'manager'
-const PAGE = { agri: '/team/agriculture/', pack: '/team/packaging/', manager: '/team/manager/' };
+const LINE = document.body.dataset.line;               // 'agri' | 'pack' | 'manager' | 'accountant'
+const PAGE = { agri: '/team/agriculture/', pack: '/team/packaging/', manager: '/team/manager/', accountant: '/team/accountant/' };
+const ACCOUNTS = LINE === 'accountant';                // the accountant works no enquiries: none of what follows them starts (WO-30)
 const VIEWS = {
+  account: account.show,
+  help: () => {}, // the guide is plain text in the page (SX-9)
+};
+if (!ACCOUNTS) Object.assign(VIEWS, {
   inbox: inbox.show,
   followups: lists.showFollowups,
   quotes: lists.showQuotes,
-  account: account.show,
-  help: () => {}, // the guide is plain text in the page (SX-9)
   work: (opts) => import('./in-work.js').then((m) => m.show(opts)),
   buyers: (opts) => import('./buyers.js').then((m) => m.show(opts)),
-};
+});
 if (LINE === 'manager') {
   Object.assign(VIEWS, {
     dashboard: (opts) => import('./manager/dashboard.js').then((m) => m.show(opts)),
@@ -41,7 +44,7 @@ if (LINE === 'manager') {
     targets: () => import('./manager/targets-screen.js').then((m) => m.show()),
     patterns: (opts) => import('./manager/patterns.js').then((m) => m.show(opts)),
   });
-} else {
+} else if (!ACCOUNTS) {
   VIEWS.social = () => import('./social.js').then((m) => m.show());
   VIEWS.insights = () => import('./insights.js').then((m) => m.show());
   VIEWS.partners = () => import('./partners.js').then((m) => m.show());
@@ -53,7 +56,7 @@ if (LINE === 'pack') {
   VIEWS.minimums = () => import('./minimums.js').then((m) => m.show());
   VIEWS.view3d = () => import('./package-3d.js').then((m) => m.show());
 }
-const HOME = LINE === 'manager' ? 'dashboard' : 'inbox';
+const HOME = LINE === 'manager' ? 'dashboard' : ACCOUNTS ? 'account' : 'inbox';
 
 const login = $('#teamLogin'), panel = $('#teamPanel'), signOut = $('#teamSignOut');
 const initialised = new Set();
@@ -100,15 +103,18 @@ async function start() {
     }
     Object.assign(session, { user: me.user, members: me.members, line: LINE, oversees: role === 'manager' });
     draftsFor(me.user.id); // what this person was writing on this device comes back (SX-2)
-    // the working week the follow-ups count with (WO-11); the owner's hours until the manager saves one
-    session.week = weekOf((await api('/api/team/work-week').catch(() => null))?.week);
-    await loadAway(); // who is away, and who stands in (WO-13)
+    if (!ACCOUNTS) {
+      // the working week the follow-ups count with (WO-11); the owner's hours until the manager saves one
+      session.week = weekOf((await api('/api/team/work-week').catch(() => null))?.week);
+      await loadAway(); // who is away, and who stands in (WO-13)
+    }
     const chip = $('#teamUser');
     chip.textContent = me.user.name;
     chip.hidden = false;
     signOut.hidden = false;
     login.hidden = true; panel.hidden = false;
     route();
+    if (ACCOUNTS) return;
     inbox.refreshCounts();
     startNews(); // new enquiries appear without a reload (WO-12)
   } catch (e) {

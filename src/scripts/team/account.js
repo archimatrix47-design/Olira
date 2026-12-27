@@ -8,13 +8,13 @@ export function show() {
   const u = session.user;
   $('#accountProfile').replaceChildren(
     ...[['Name', u.name], ['Email', u.email || 'Not set'], ['Role', u.roleLabel]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
-  showAway();
-  showMorning();
+  const works = !!$('#accountAwayForm'); // the accountant holds no enquiry: no stand-in and no morning email (WO-30)
+  if (works) { showAway(); showMorning(); }
   const form = $('#accountPassForm');
   if (bound) return;
   bound = true;
-  bindAway();
-  $('#morningEmail').addEventListener('change', async (e) => {
+  if (works) bindAway();
+  if (works) $('#morningEmail').addEventListener('change', async (e) => {
     const on = e.target.checked;
     try { await api('/api/team/reminders', { method: 'POST', body: { morning: on } }); toast(on ? 'The morning email is on.' : 'The morning email is off.'); }
     catch (x) { e.target.checked = !on; toast(x.message, 'error'); }

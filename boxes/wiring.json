@@ -3886,7 +3886,8 @@
    "tests": [
     "test/staff-session.test.js",
     "test/first-morning.test.js",
-    "test/first-password.js"
+    "test/first-password.js",
+    "test/accountant-role.test.js"
    ],
    "data": [
     "team.json"
@@ -4263,6 +4264,7 @@
     "lead-store",
     "request-map",
     "site-basics",
+    "staff-accounts",
     "staff-ui",
     "staging",
     "storage",
@@ -4762,13 +4764,14 @@
   },
   "team-workspace": {
    "name": "Team workspace",
-   "does": "The workspace page for each team and the manager: its sections and sign-in check.",
+   "does": "The workspace page for each team, the manager and the accountant: its sections and sign-in check.",
    "kind": "staff",
    "files": [
     "src/components/team/Workspace.astro",
     "src/pages/team/agriculture.astro",
     "src/pages/team/packaging.astro",
     "src/pages/team/manager.astro",
+    "src/pages/team/accountant.astro",
     "src/scripts/team/main.js",
     "src/components/team/views/Help.astro"
    ],

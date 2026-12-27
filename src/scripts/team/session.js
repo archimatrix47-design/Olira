@@ -7,7 +7,7 @@ import { plan } from '../../../lib/follow-rules.js';
 import { DEFAULT_WEEK } from '../../../lib/working-time.js';
 import { seen } from './news.js';
 
-// line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
+// line: 'agri' | 'pack' | 'manager' | 'accountant'. oversees: a manager, who works both lines.
 export const session = { user: null, members: [], line: 'agri', oversees: false, week: DEFAULT_WEEK, away: [] }; // week: the working week, loaded at sign-in; away: who is away until when, with a stand-in (WO-13)
 export const OPEN = ['new', 'read', 'contacted', 'quoted'];
 export const CLOSED = ['won', 'lost', 'archived'];
