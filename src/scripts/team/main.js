@@ -9,7 +9,7 @@ import * as inbox from './inbox.js';
 import * as lists from './lists.js';
 import * as account from './account.js';
 import * as store from '../admin/store.js';
-import { session } from './session.js';
+import { session, loadAway } from './session.js';
 import { weekOf } from '../../../lib/working-time.js';
 import { initShell, watch } from '../admin/tools.js';
 
@@ -93,6 +93,7 @@ async function start() {
     Object.assign(session, { user: me.user, members: me.members, line: LINE, oversees: role === 'manager' });
     // the working week the follow-ups count with (WO-11); the owner's hours until the manager saves one
     session.week = weekOf((await api('/api/team/work-week').catch(() => null))?.week);
+    await loadAway(); // who is away, and who stands in (WO-13)
     const chip = $('#teamUser');
     chip.textContent = me.user.name;
     chip.hidden = false;

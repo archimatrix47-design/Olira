@@ -38,6 +38,7 @@ import { registerAdminTools } from './lib/admin-tools.js';
 import { registerOldAddresses } from './lib/old-addresses.js';
 import { registerStaticSite } from './lib/static-site.js';
 import { registerStartup } from './lib/startup.js';
+import { registerWorkMoves } from './lib/work-moves.js';
 import { registerWorkWeek } from './lib/work-week.js';
 import { registerCustomerList } from './lib/customer-list.js';
 import { registerStaffIntake } from './lib/staff-intake.js';
@@ -66,7 +67,7 @@ plug('staging', (a) => registerStaging(a));
 const { rateLimit, makeRateLimiter } = plug('web-guards', registerWebGuards, { distPath, connectSource: later('ai-access', 'connectSource', (req) => ai.connectSource(req)) });
 const { adminAuth, verifyTokenDetailed, generateToken, checkOrigin, isAdminRequest, adoptResetIfPresent, hasUsableAdminCredential, isLoginDisabled, disableLogin, tokenSecret } = plug('admin-sign-in', registerAdminAuth, { dataDir, writeJsonFile, audit, logError, makeRateLimiter });
 const { sendEmail, loadEmailConfig, initializeEmailConfig } = plug('email', registerEmail, { settingsPath, rateLimit, adminAuth, audit });
-const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig });
+const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
 
 /* ---------- what the admin looks after ---------- */
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });
@@ -87,6 +88,7 @@ const { companyAddress } = plug('contact', registerContact, { dataDir, readJsonF
 const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'removeLeadFiles', (old) => { if (old.files?.length) work.removeLeadFiles(old.id); }) });
 const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDirs, leads, teamAuth, makeRateLimiter, audit, logError, companyAddress, readBranding });
 const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf });
+const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen });
 plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
 plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });

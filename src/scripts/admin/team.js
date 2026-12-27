@@ -114,19 +114,28 @@ async function submit(e) {
   if (!member.role) return fail(f.querySelector('input[name=role]'), 'Choose the Agriculture team, the Packaging team or Manager.');
   if (!editingId && member.password.length < 12) return fail(f.elements.password, 'Set a first password of at least 12 characters.');
   if (editingId && member.password && member.password.length < 12) return fail(f.elements.password, 'The new password needs at least 12 characters.');
+  // switching off or moving someone to another team: first how many open enquiries go back (WO-13, SX-10)
+  const was = editingId && members.find((x) => x.id === editingId);
+  const leaving = was && ((was.active && !member.active) ? 'off' : was.role !== member.role ? 'moved' : null);
+  if (leaving) {
+    const held = await heldCount(was.id);
+    const ok = await confirmDialog({ title: leaving === 'off' ? `Switch off ${was.name}?` : `Move ${was.name} to the ${TEAM[member.role]}?`, body: `${backText(held)} ${leaving === 'off' ? 'They are signed out and cannot sign in until the account is switched on again.' : 'They are signed out and sign in again to the other workspace.'}`, confirm: leaving === 'off' ? 'Switch off' : 'Move' });
+    if (!ok) return;
+  }
   const done = busy($('#teamSave'));
   try {
     const r = await api('/api/admin/team', { method: 'POST', body: { member } });
     const idx = members.findIndex((m) => m.id === r.member.id);
     if (idx >= 0) members[idx] = r.member; else members.push(r.member);
-    toast(idx >= 0 ? `${r.member.name} saved.` : `${r.member.name} can now sign in at /team/.`);
+    toast(idx >= 0 ? `${r.member.name} saved.${r.handedBack ? ` ${r.handedBack} open ${r.handedBack === 1 ? 'enquiry is' : 'enquiries are'} back in To accept; the team and the managers were told.` : ''}` : `${r.member.name} can now sign in at /team/.`);
     reset();
   } catch (x) { toast(x.message, 'error'); }
   finally { done(); }
 }
 
 async function remove(m) {
-  const ok = await confirmDialog({ title: `Remove ${m.name}?`, body: 'They are signed out and can no longer open the workspace. Enquiries they handled keep their name. To pause an account instead, edit it and switch it off.', confirm: 'Remove' });
+  const held = await heldCount(m.id);
+  const ok = await confirmDialog({ title: `Remove ${m.name}?`, body: `${backText(held)} They are signed out and can no longer open the workspace. Closed enquiries keep their name. To pause an account instead, edit it and switch it off.`, confirm: 'Remove' });
   if (!ok) return;
   try {
     await api(`/api/admin/team/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
@@ -136,3 +145,9 @@ async function remove(m) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
+
+/** How many open enquiries this person holds: a number only, the admin never sees enquiries (WO-13, SX-10). */
+const heldCount = (id) => api(`/api/admin/team/${encodeURIComponent(id)}/held`).then((r) => r.open).catch(() => null);
+const backText = (n) => (n == null ? 'Any open enquiries they hold go back to To accept, and the team and the managers are told.'
+  : n === 0 ? 'They hold no open enquiries.'
+    : `${n} open ${n === 1 ? 'enquiry goes' : 'enquiries go'} back to To accept, and the team and the managers are told.`);

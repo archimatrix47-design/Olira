@@ -121,8 +121,10 @@ test('a manager works every enquiry in both lines: hands them out, deletes them,
   const onlyPack = await json(await req('GET', '/api/team/inquiries?line=pack', { token: boss.token }));
   assert.ok(onlyPack.inquiries.length && onlyPack.inquiries.every((i) => i.line === 'pack'), 'a line filter narrows it');
 
-  // a manager hands enquiries out rather than taking them
-  assert.equal((await req('POST', `/api/team/inquiries/${sesame.id}`, { token: boss.token, body: { assign: 'me' } })).status, 400);
+  // a manager may hold one ("I will take this one", WO-13), and hands the rest out; let go, it is New again
+  const kept = await json(await req('POST', `/api/team/inquiries/${sesame.id}`, { token: boss.token, body: { assign: 'me' } }));
+  assert.equal(kept.inquiry.assignee.id, boss.id);
+  assert.equal((await json(await req('POST', `/api/team/inquiries/${sesame.id}`, { token: boss.token, body: { assign: 'none' } }))).inquiry.status, 'new');
   assert.equal((await req('POST', `/api/team/inquiries/${sesame.id}`, { token: boss.token, body: { assign: pack.id } })).status, 400, 'only to a member of the enquiry\'s team');
   const handed = await json(await req('POST', `/api/team/inquiries/${sesame.id}`, { token: boss.token, body: { assign: agri.id } }));
   assert.equal(handed.inquiry.assignee.id, agri.id);

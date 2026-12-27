@@ -11,12 +11,12 @@ import { openAddEnquiry } from './add-enquiry.js';
 import { nextOf } from './lists.js';
 import { waitingForUs } from '../../../lib/follow-rules.js';
 import { askDialog } from '../admin/ask-dialog.js';
-import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered } from '../../../lib/lead-rules.js';
+import { STAGES, scoreOf, BAND_LABEL, BAND_KEY, scoreLabel, scoreReasons, pointsOf, spacedPhone, flagChips, oldestWaiting, contactFigure, personFigure, contactHours, takenHours, closedIn, inPeriod, ageHours, termChips, addressSeemsWrong, sentOf, sentQuote, unsentQuote, closedUnanswered, firstContactAt } from '../../../lib/lead-rules.js';
 import { hours, int, pct, dayKey } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
-import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf } from './session.js';
+import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf, awayOf, awayDay, loadName } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
 import { closing, outcomePanel, outcomeWords } from './outcome.js';
@@ -241,6 +241,7 @@ function filtered() {
 function renderList() {
   const list = filtered(), ul = $('#inboxList');
   const f = $('input[name="inboxFilter"]:checked').value;
+  if (boss()) renderBulk(list);
   $('#inboxOnly').hidden = !unanswered;
   $('#inboxSummary').textContent = `${list.length} shown of ${all.length} ${boss() ? '' : `${LINE_NAME[session.line]} `}${all.length === 1 ? 'enquiry' : 'enquiries'}.`;
   if (!list.length) {
@@ -283,7 +284,9 @@ function renderList() {
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
         l.design ? h('span', { class: 't-files' }, 'Studio design') : null,
         bundleCount(l) ? h('span', { class: 't-files' }, `Packing list, ${bundleCount(l)}`) : null));
-    return h('li', { class: waiting(l) ? 'is-new' : '', 'data-focus-scope': `row-${l.id}` }, btn);
+    // the manager ticks several and hands them out at once (WO-13)
+    const pick = boss() ? h('label', { class: 't-pick' }, OPEN.includes(l.status) ? h('input', { type: 'checkbox', checked: picked.has(l.id) || null, 'aria-label': `Tick ${l.name || 'this enquiry'} to hand out`, onchange: (e) => { if (e.target.checked) picked.add(l.id); else picked.delete(l.id); renderBulk(filtered()); } }) : null) : null;
+    return h('li', { class: [waiting(l) ? 'is-new' : '', boss() ? 't-pickable' : ''].filter(Boolean).join(' '), 'data-focus-scope': `row-${l.id}` }, pick, btn);
   }));
 }
 
@@ -317,6 +320,60 @@ async function update(lead, body, ok) {
     return null;
   }
 }
+/* ---------- moving work (WO-13) ---------- */
+const picked = new Set();
+/** "12 ticked. Hand 12 to [Abebe: 8 open, 2 late] [Hand 12]" above the manager's list. */
+function renderBulk(list) {
+  const bar = $('#inboxBulk');
+  if (!bar) return;
+  for (const id of [...picked]) if (!all.some((l) => l.id === id && OPEN.includes(l.status))) picked.delete(id);
+  const shown = list.filter((l) => OPEN.includes(l.status));
+  bar.hidden = !shown.length && !picked.size;
+  if (!picked.size) {
+    bar.replaceChildren(h('span', { class: 'a-note' }, 'Tick enquiries to hand several out at once.'),
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { shown.forEach((l) => picked.add(l.id)); renderList(); } }, `Tick all ${shown.length} shown`));
+    return;
+  }
+  const n = picked.size;
+  const sel = h('select', { class: 'input', id: 'inboxBulkTo' }, h('option', { value: '' }, 'Choose who'),
+    ...['agri', 'pack'].filter((line) => teamOf(line).length).map((line) => h('optgroup', { label: LINE_LABEL[line] }, teamOf(line).map((m) => h('option', { value: m.id }, loadName(m, all))))),
+    h('option', { value: 'none' }, 'Back to nobody (To accept)'));
+  bar.replaceChildren(h('strong', {}, `${n} ticked`),
+    h('label', { class: 't-bulk-to', for: 'inboxBulkTo' }, `Hand ${n} to`), sel,
+    h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: (e) => handOut(sel.value, e.currentTarget) }, `Hand ${n}`),
+    h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { picked.clear(); renderList(); } }, 'Clear'));
+}
+const SKIP_WORDS = { line: (k) => `${k} ${k === 1 ? 'is' : 'are'} on the other line and stayed`, closed: (k) => `${k} closed`, same: (k) => `${k} already with them`, gone: (k) => `${k} no longer there` };
+async function handOut(to, button) {
+  if (!to) { toast('Choose who takes them.', 'error'); return $('#inboxBulkTo')?.focus(); }
+  if (button) button.disabled = true;
+  try {
+    const r = await api('/api/team/hand-out', { method: 'POST', body: { ids: [...picked], to } });
+    for (const rec of r.inquiries) { putLead(rec); const i = all.findIndex((x) => x.id === rec.id); if (i >= 0) all[i] = rec; }
+    picked.clear();
+    const why = Object.entries(r.skipped.reduce((m, s) => ({ ...m, [s.why]: (m[s.why] || 0) + 1 }), {})).map(([k, c]) => SKIP_WORDS[k]?.(c) || `${c} skipped`);
+    const name = to === 'none' ? 'To accept' : session.members.find((m) => m.id === to)?.name || 'them';
+    setCounts(); renderKpis(); renderList(); if (selectedId) renderDetail();
+    toast(`${r.done} handed to ${name}.${why.length ? ` ${why.join(', ')}.` : ''}`, r.done ? 'ok' : 'error');
+  } catch (e) { toast(e.message, 'error'); if (button) button.disabled = false; }
+}
+/** The stand-in takes over while the holder is away. */
+async function takeOver(l) {
+  try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/take-over`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`It is yours now, while ${l.assignee.name} is away.`); }
+  catch (e) { toast(e.message, 'error'); if (e.status === 409) load(true); }
+}
+/** "Move to packaging": the other team's To accept, with everything on it. */
+async function moveLine(l, to) {
+  const ok = await confirmDialog({ title: `Move to ${LINE_NAME[to]}?`, body: `It lands in the ${LINE_NAME[to]} team's To accept with its files, notes, reference and arrival time, and that team is told by email.${boss() ? '' : ' It leaves your inbox.'}`, confirm: `Move to ${LINE_NAME[to]}` });
+  if (!ok) return;
+  try {
+    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/move`, { method: 'POST', body: { to } });
+    if (r.inquiry) replace(r.inquiry);
+    else { all = all.filter((x) => x.id !== l.id); dropLead(l.id); selectedId = null; setCounts(); renderKpis(); renderList(); renderDetail(); writeUrl(); }
+    toast(`Moved to ${LINE_NAME[to]}. It is in the ${LINE_NAME[to]} team's To accept.`);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
 /** "Undo" after a change of stage (SX-12): back exactly as it was, if nothing else happened since. */
 export async function undo(rec, was) {
   try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/undo`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`Back to ${stageName(was)}.`); }
@@ -346,14 +403,23 @@ function renderDetail() {
   const mine = isMine(l);
   const past = historyOf(l, all, session.user?.id);
 
+  // WO-13: nobody holds it but the buyer was spoken to; the holder is away; the stand-in may take over
+  const open = OPEN.includes(l.status), spoken = firstContactAt(l) !== null;
+  const away = l.assignee && awayOf(l.assignee.id), standIn = !!away && !mine && away.standIn === session.user?.id;
+  const btn = (text, onclick, cls = 'btn btn-ghost btn-sm') => h('button', { class: cls, type: 'button', onclick }, text);
+  const other = lineOf(l) === 'pack' ? 'agri' : 'pack';
   const ownerBar = h('div', { class: 't-owner-bar', 'data-focus-scope': `owner-${l.id}` },
-    !l.assignee && OPEN.includes(l.status) && !boss()
+    !l.assignee && open && !boss()
       ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => update(l, { assign: 'me' }, `You accepted the enquiry from ${who}.`) }, 'Accept this enquiry')
-      : h('p', { class: 'a-note' }, l.assignee ? (mine ? 'You accepted this enquiry.' : `Held by ${l.assignee.name}.`) : boss() ? 'Not handed out yet.' : 'Closed.'),
+      : h('p', { class: 'a-note' }, l.assignee ? (mine ? (boss() ? 'You hold this enquiry.' : 'You accepted this enquiry.') : `Held by ${l.assignee.name}${away ? `, away until ${awayDay(away.until)}` : ''}.`) : !open ? 'Closed.' : spoken ? 'Nobody has it.' : 'Not handed out yet.'),
+    !l.assignee && open && spoken && !boss() ? h('p', { class: 'a-note' }, 'Nobody has it. The buyer was spoken to before: read the timeline first.') : null,
+    standIn && open ? btn(`Take over from ${l.assignee.name}`, () => takeOver(l), 'btn btn-primary btn-sm') : null,
+    boss() && open && !mine ? btn('I will take this one', () => update(l, { assign: 'me' }, 'You hold this enquiry now.')) : null,
     mine || (boss() && l.assignee) ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => {
-      const ok = await confirmDialog({ title: 'Release this enquiry?', body: `It goes back to To accept so someone else on the ${LINE_NAME[lineOf(l)]} team can take it.`, confirm: 'Release' });
+      const ok = await confirmDialog({ title: 'Release this enquiry?', body: spoken ? `It goes back to To accept so someone else on the ${LINE_NAME[lineOf(l)]} team can take it. It keeps its stage, and the card says "Nobody has it".` : `It goes back to New and To accept, as nobody has spoken to the buyer yet, so someone else on the ${LINE_NAME[lineOf(l)]} team can take it.`, confirm: 'Release' });
       if (ok) update(l, { assign: 'none' }, 'Released. It is back in To accept.');
     } }, 'Release') : null,
+    (mine || boss()) && open ? btn(`Move to ${LINE_NAME[other]}`, () => moveLine(l, other)) : null,
     boss() ? assignSelect(l, past?.people) : null,
     (() => {
       const stage = confirmSelect({ options: STAGES.map((s) => [s.id, s.label]), value: l.status, label: `Stage for ${who}`, onConfirm: async (v) => { const body = await closing(l, v); const rec = body && await update(l, body); if (rec) toast(`Moved to ${stageName(v)}.`, 'ok', { action: ['Undo', () => undo(rec, l.status)] }); return rec; } });
@@ -535,7 +601,8 @@ function assignSelect(l, known = []) {
   const members = [...teamOf(lineOf(l))].sort((a, b) => rank(a) - rank(b));
   if (!members.length) return h('p', { class: 'a-note' }, `No one is on the ${LINE_NAME[lineOf(l)]} team yet. Ask the site administrator to add someone.`);
   const hand = confirmSelect({
-    options: [['', `Hand to someone in ${LINE_NAME[lineOf(l)]}`], ...members.map((m) => [m.id, known.includes(m.id) ? `${m.name} (knows this buyer)` : m.name])],
+    // "Abebe: 8 open, 2 late, away until 12 January (knows this buyer)" (WO-13)
+    options: [['', `Hand to someone in ${LINE_NAME[lineOf(l)]}`], ...members.map((m) => [m.id, `${loadName(m, all)}${known.includes(m.id) ? ' (knows this buyer)' : ''}`])],
     value: l.assignee?.id || '', label: 'Hand this enquiry to', verb: 'Hand',
     onConfirm: (v) => update(l, { assign: v }, `Handed to ${members.find((m) => m.id === v)?.name || 'them'}.`),
   });
@@ -724,6 +791,9 @@ function timeline(l) {
     if (a.type === 'reply') items.push({ at: a.at, title: `Email sent${by}: ${a.subject}`, text: a.text, extra: a.attachments?.length ? `Attached: ${a.attachments.map((x) => x.name).join(', ')}` : null, kind: 'reply' });
     else if (a.type === 'assigned') items.push({ at: a.at, title: `Handed to ${a.text}${by}` });
     else if (a.type === 'released') items.push({ at: a.at, title: `Released${by}` });
+    else if (a.type === 'moved') items.push({ at: a.at, title: `Moved from ${a.text || 'the other line'}${by}`, extra: 'Its arrival time, files and notes stayed as they were.' });
+    else if (a.type === 'takeover') items.push({ at: a.at, title: `Taken over from ${a.text}${by}`, extra: `${a.text} was away.` });
+    else if (a.type === 'handed-back') items.push({ at: a.at, title: 'Back to To accept', text: a.text });
     else if (a.type === 'quote') items.push({ at: a.at, title: `Quote ${a.number || ''} saved${by}`, text: a.text, kind: 'quote' });
     else if (a.type === 'quote-sent') items.push({ at: a.at, title: `Quote ${a.number || ''} sent ${SENT_WORDS[a.how] || 'another way'}${by}`, text: a.text, kind: 'contact' });
     else if (a.type === 'outcome') items.push({ at: a.at, ...outcomeWords(a, by), extra: a.held ? `${a.held} held this enquiry.` : null, kind: 'note' });

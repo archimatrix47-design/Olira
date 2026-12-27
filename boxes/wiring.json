@@ -32,6 +32,7 @@
   "lead-store",
   "quote-pdf",
   "enquiry-work",
+  "work-moves",
   "staff-intake",
   "customer-list",
   "targets",
@@ -160,7 +161,8 @@
     "staff-accounts",
     "staff-ui",
     "startup",
-    "team-workspace"
+    "team-workspace",
+    "work-moves"
    ],
    "plugOrder": 4,
    "receives": [
@@ -254,7 +256,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "adminAuth",
@@ -518,7 +520,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "dataDir",
@@ -646,7 +648,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "dataDir",
@@ -957,7 +959,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",
@@ -1144,7 +1146,7 @@
     "enquiry-work",
     "staff-intake"
    ],
-   "plugOrder": 22,
+   "plugOrder": 23,
    "receives": [
     {
      "name": "dataDir",
@@ -1280,7 +1282,8 @@
     "enquiry-work",
     "staff-accounts",
     "staff-ui",
-    "startup"
+    "startup",
+    "work-moves"
    ],
    "plugOrder": 5,
    "receives": [
@@ -1374,9 +1377,10 @@
     "packaging-catalogue",
     "product-pages",
     "site-shell",
-    "staff-intake"
+    "staff-intake",
+    "work-moves"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "rateLimit",
@@ -1538,6 +1542,7 @@
     "storage",
     "targets",
     "web-guards",
+    "work-moves",
     "work-week"
    ],
    "usedBy": [
@@ -1555,6 +1560,7 @@
     "staff-ui",
     "targets",
     "team-workspace",
+    "work-moves",
     "work-week"
    ],
    "plugOrder": 20,
@@ -1680,6 +1686,9 @@
     ],
     "packaging-catalogue": [
      "/api/packaging-products"
+    ],
+    "work-moves": [
+     "/api/team/hand-out"
     ]
    },
    "sends": [],
@@ -1881,7 +1890,8 @@
     "quote-pdf",
     "site-health",
     "site-log",
-    "staff-intake"
+    "staff-intake",
+    "work-moves"
    ],
    "plugOrder": 18,
    "receives": [
@@ -1965,6 +1975,7 @@
     "staff-accounts",
     "staff-ui",
     "targets",
+    "work-moves",
     "work-week"
    ],
    "usedBy": [
@@ -1996,6 +2007,10 @@
     ],
     "targets": [
      "/api/team/targets"
+    ],
+    "work-moves": [
+     "/api/team/away",
+     "/api/team/hand-out"
     ]
    },
    "sends": [],
@@ -2174,7 +2189,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "distPath",
@@ -3007,7 +3022,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -3086,7 +3101,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -3358,6 +3373,7 @@
     "staff-ui",
     "storage",
     "web-guards",
+    "work-moves",
     "work-week"
    ],
    "usedBy": [
@@ -3380,6 +3396,7 @@
     "staff-ui",
     "targets",
     "team-workspace",
+    "work-moves",
     "work-week"
    ],
    "plugOrder": 6,
@@ -3443,6 +3460,12 @@
      "name": "loadEmailConfig",
      "from": "email",
      "as": "loadEmailConfig"
+    },
+    {
+     "name": "handBack",
+     "from": "work-moves",
+     "as": "handBack",
+     "late": true
     }
    ],
    "offers": [
@@ -3472,6 +3495,9 @@
    "calls": {
     "enquiry-work": [
      "/api/team/inquiries"
+    ],
+    "work-moves": [
+     "/api/team/away"
     ]
    },
    "sends": [],
@@ -3506,7 +3532,7 @@
     "customer-list",
     "enquiry-work"
    ],
-   "plugOrder": 21,
+   "plugOrder": 22,
    "receives": [
     {
      "name": "leads",
@@ -3637,6 +3663,7 @@
     "staff-intake",
     "targets",
     "team-workspace",
+    "work-moves",
     "work-week"
    ],
    "plugOrder": null,
@@ -3741,7 +3768,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "PORT",
@@ -3827,7 +3854,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3918,6 +3945,7 @@
     "targets",
     "thumbs",
     "web-guards",
+    "work-moves",
     "work-week"
    ],
    "plugOrder": 1,
@@ -3977,7 +4005,7 @@
     "site-log",
     "team-workspace"
    ],
-   "plugOrder": 23,
+   "plugOrder": 24,
    "receives": [
     {
      "name": "dataDir",
@@ -4238,6 +4266,134 @@
    "sends": [],
    "hears": []
   },
+  "work-moves": {
+   "name": "Moving work",
+   "does": "Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back.",
+   "kind": "sales",
+   "files": [
+    "lib/work-moves.js"
+   ],
+   "tests": [
+    "test/work-moves.test.js",
+    "test/work-moves-roles.test.js"
+   ],
+   "data": [
+    "away.json"
+   ],
+   "reads": [
+    "team.json"
+   ],
+   "uses": [
+    "admin-sign-in",
+    "email",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "staff-accounts",
+    "staff-ui",
+    "storage"
+   ],
+   "usedBy": [
+    "enquiry-work",
+    "manager-reports",
+    "staff-accounts"
+   ],
+   "plugOrder": 21,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "adminAuth",
+     "from": "admin-sign-in",
+     "as": "adminAuth"
+    },
+    {
+     "name": "readTeam",
+     "from": "staff-accounts",
+     "as": "readTeam"
+    },
+    {
+     "name": "sendEmail",
+     "from": "email",
+     "as": "sendEmail"
+    },
+    {
+     "name": "loadEmailConfig",
+     "from": "email",
+     "as": "loadEmailConfig"
+    },
+    {
+     "name": "workspaceUrl",
+     "from": "enquiry-work",
+     "as": "workspaceUrl"
+    },
+    {
+     "name": "seen",
+     "from": "enquiry-work",
+     "as": "seen"
+    }
+   ],
+   "offers": [
+    "handBack",
+    "awayOf",
+    "readAway"
+   ],
+   "routes": [
+    "GET /api/team/away",
+    "POST /api/team/away",
+    "POST /api/team/inquiries/:id/take-over",
+    "POST /api/team/inquiries/:id/move",
+    "POST /api/team/hand-out",
+    "GET /api/admin/team/:id/held"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiries",
+    "enquiry-work",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "work-week": {
    "name": "Working week and follow-ups",
    "does": "The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it.",
@@ -4270,7 +4426,7 @@
     "staff-accounts",
     "team-workspace"
    ],
-   "plugOrder": 24,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",

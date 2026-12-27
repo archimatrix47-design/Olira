@@ -22,5 +22,14 @@
       </div>
       <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-primary" type="submit">Change password</button></div>
     </form>
+    <form class="a-form" id="accountAwayForm" novalidate>
+      <div class="a-card a-group">
+        <h2>Away</h2>
+        <p class="hint" id="awayNow">Leave or a day off: say until when, and who looks after your enquiries meanwhile. They see your open work in Follow-ups and can take it over; the manager sees "away" beside your name.</p>
+        <div class="a-field"><label for="awayUntil">Last day away</label><input class="input" id="awayUntil" type="date" required></div>
+        <div class="a-field"><label for="awayStandIn">Stand-in</label><select class="input" id="awayStandIn"></select></div>
+      </div>
+      <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-ghost" type="button" id="awayBack" hidden>I am back</button><button class="btn btn-primary" type="submit">Save</button></div>
+    </form>
   </div>
 </section>

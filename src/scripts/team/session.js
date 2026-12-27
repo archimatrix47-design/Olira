@@ -7,7 +7,7 @@ import { plan } from '../../../lib/follow-rules.js';
 import { DEFAULT_WEEK } from '../../../lib/working-time.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
-export const session = { user: null, members: [], line: 'agri', oversees: false, week: DEFAULT_WEEK }; // week: the working week, loaded at sign-in
+export const session = { user: null, members: [], line: 'agri', oversees: false, week: DEFAULT_WEEK, away: [] }; // week: the working week, loaded at sign-in; away: who is away until when, with a stand-in (WO-13)
 export const OPEN = ['new', 'read', 'contacted', 'quoted'];
 export const CLOSED = ['won', 'lost', 'archived'];
 export const LINE_NAME = { agri: 'agriculture', pack: 'packaging' };
@@ -42,6 +42,23 @@ export const toAccept = (l) => OPEN.includes(l.status) && !l.assignee;
 export const stageName = (id) => STAGES.find((s) => s.id === id)?.label || id;
 /** Active people who can hold an enquiry of this line. */
 export const teamOf = (line) => session.members.filter((m) => m.role === line);
+/** The away note of a person while it runs ({ member, until, standIn }), or null (WO-13). */
+export const awayOf = (id) => session.away.find((a) => a.member === id) || null;
+export const memberName = (id) => session.members.find((m) => m.id === id)?.name || 'a colleague';
+/** "12 January" */
+export const awayDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** What a person holds: open, and late by the working week (the manager's view of all enquiries). */
+export function loadOf(id, list) {
+  const open = list.filter((l) => l.assignee?.id === id && OPEN.includes(l.status)).length;
+  const late = followupsOf(list).filter((d) => d.lead.assignee?.id === id).length;
+  return { open, late };
+}
+/** "Abebe: 8 open, 2 late, away until 12 January" */
+export function loadName(m, list) {
+  const { open, late } = loadOf(m.id, list), a = awayOf(m.id);
+  return `${m.name}: ${open} open${late ? `, ${late} late` : ''}${a ? `, away until ${awayDay(a.until)}` : ''}`;
+}
+export async function loadAway() { session.away = (await api('/api/team/away').catch(() => null))?.away || []; return session.away; }
 
 /** Won orders whose buyer is likely to order again about now, from the day the team gave: shown in Follow-ups until it is copied as a new quote. */
 export function reordersDue(list, now = Date.now()) {

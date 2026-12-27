@@ -511,3 +511,19 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-next-step .a-actions { display: flex; gap: 4px; padding: 0; }
 .t-next-step.is-empty { background: none; padding: 0; }
 .t-next-step .btn { min-height: 44px; }
+
+/* WO-13: the manager ticks enquiries and hands them out at once; moving work */
+.t-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 8px 12px; }
+.t-bulk .a-note { margin: 0; }
+.t-bulk select.input { width: auto; max-width: 100%; min-height: 44px; }
+.t-bulk .btn { min-height: 44px; }
+.t-list > li.t-pickable { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; }
+.t-list > li.t-pickable > .t-row, .t-list > li + li.t-pickable > .t-row { margin-inline: 0; width: 100%; padding-left: 16px; }
+.t-list li.is-new.t-pickable .t-row::before { left: 4px; }
+.t-pick { display: flex; justify-content: center; align-items: flex-start; min-height: 44px; padding-top: 13px; cursor: pointer; }
+.t-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.t-cover { margin-top: 12px; }
+.t-cover .a-rows .btn { min-height: 44px; }
+.t-person-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; font-weight: 400; }
+.t-person-acts small { display: block; width: 100%; color: var(--ink-2); font-size: .8125rem; }
+.t-person-acts .btn { min-height: 44px; }

@@ -25,6 +25,7 @@
     "staff-ui",
     "storage",
     "web-guards",
+    "work-moves",
     "work-week"
   ],
   "data": [

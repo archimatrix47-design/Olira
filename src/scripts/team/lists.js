@@ -1,7 +1,7 @@
 // Follow-ups (what is waiting on the team) and Quotes (every saved quote).
-import { $, h, toast, formatDate, timeAgo } from '../admin/api.js';
+import { $, h, api, toast, formatDate, timeAgo } from '../admin/api.js';
 import { hours } from '../../../lib/format.js';
-import { session, leads, putLead, OPEN, followupPlan, isMine, stageName, lineOf, LINE_LABEL } from './session.js';
+import { session, leads, putLead, OPEN, followupPlan, isMine, stageName, lineOf, LINE_LABEL, memberName, awayDay } from './session.js';
 import { dueOf, dueText, groupOf } from '../../../lib/follow-rules.js';
 import { printQuote } from './quote.js';
 import { sentAnotherWay, stateOf, renewQuote } from './quote-send.js';
@@ -25,9 +25,10 @@ export async function showFollowups() {
     done();
     // three groups by the working week (WO-11): late, due today, the next three working days
     const due = followupPlan(all);
+    const cover = covering(all); // WO-13: the work of a colleague who is away, for their stand-in
     if (!due.length) {
       sum.replaceChildren();
-      box.replaceChildren(h('div', { class: 'a-card a-empty' }, h('strong', {}, session.oversees ? 'Nothing is waiting' : 'Nothing is waiting on you'), 'New enquiries, buyers who answered, promises and quotes that need a nudge appear here, on their day.'));
+      box.replaceChildren(h('div', { class: 'a-card a-empty' }, h('strong', {}, session.oversees ? 'Nothing is waiting' : 'Nothing is waiting on you'), 'New enquiries, buyers who answered, promises and quotes that need a nudge appear here, on their day.'), ...cover);
       return;
     }
     const groups = [
@@ -60,8 +61,29 @@ export async function showFollowups() {
       return h('section', { class: `a-card t-follow-group is-${group}`, 'aria-labelledby': `fu-${group}` },
         h('header', {}, h('h2', { id: `fu-${group}` }, title, h('b', {}, String(items.length))), h('p', {}, note)),
         ul, more);
-    }));
+    }), ...cover);
   } catch (e) { done(); if (e.status !== 401) toast(e.message, 'error'); }
+}
+
+/** "Covering for Abebe, away until 12 January": their open enquiries, most urgent first, each with "Take over" (WO-13). */
+function covering(all) {
+  if (session.oversees) return [];
+  return session.away.filter((a) => a.standIn === session.user?.id).map((a) => {
+    const name = memberName(a.member);
+    const theirs = all.filter((l) => l.assignee?.id === a.member && OPEN.includes(l.status)).map((l) => ({ l, d: dueOf(l, { week: session.week }) }))
+      .sort((x, y) => (x.d?.due ?? Infinity) - (y.d?.due ?? Infinity));
+    return h('section', { class: 'a-card t-follow-group t-cover', 'aria-labelledby': `fu-cover-${a.member}` },
+      h('header', {}, h('h2', { id: `fu-cover-${a.member}` }, `Covering for ${name}`, h('b', {}, String(theirs.length))), h('p', {}, `${name} is away until ${awayDay(a.until)} and named you as stand-in. Take over what cannot wait; the rest stays theirs.`)),
+      theirs.length ? h('ul', { class: 'a-rows' }, theirs.map(({ l, d }) => h('li', {},
+        h('a', { class: 'a-row-link', href: `#inbox?lead=${encodeURIComponent(l.id)}` },
+          h('div', { class: 'grow' }, h('strong', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`), d ? h('span', { class: 't-follow-what' }, d.label) : null, h('span', {}, `${stageName(l.status)}. Arrived ${timeAgo(l.createdAt)}.`)),
+          d ? h('span', { class: `t-follow-when${groupOf(d.due, Date.now(), session.week) === 'late' ? '' : ' is-soon'}` }, dueText({ due: d.due, group: groupOf(d.due, Date.now(), session.week) })) : null),
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/take-over`, { method: 'POST', body: {} }); putLead(r.inquiry); toast(`It is yours now, while ${name} is away.`); showFollowups(); }
+          catch (x) { toast(x.message, 'error'); e.currentTarget.disabled = false; }
+        } }, 'Take over')))) : h('p', { class: 'a-note' }, `${name} holds nothing open.`));
+  });
 }
 
 export async function showQuotes({ params } = {}) {

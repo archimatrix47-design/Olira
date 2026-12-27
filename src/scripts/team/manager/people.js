@@ -4,13 +4,15 @@
 // wins and losses. Enquiries count in the period they arrived; work (replies,
 // quotes) and wins count in the period they happened. What nobody on the teams
 // holds has rows of its own, so the totals are the Report's.
-import { $, h, toast, timeAgo } from '../../admin/api.js';
+import { $, h, api, toast, timeAgo } from '../../admin/api.js';
+import { askDialog } from '../../admin/ask-dialog.js';
+import { dayKey } from '../../../../lib/format.js';
 import * as store from '../../admin/store.js';
 import { barList, empty } from '../../admin/charts.js';
 import { kpiCard, contactCard } from '../../admin/widgets.js';
 import { int, pct, NO_DATA } from '../../../../lib/format.js';
 import { inPeriod, closedIn, quotedIn, firstSent, sentQuote, personFigure, fromWebsite, othersSince, othersNote, CONTACT_TYPES } from '../../../../lib/lead-rules.js';
-import { session, leads, followupsOf, OPEN, LINE_LABEL } from '../session.js';
+import { session, leads, putLead, followupsOf, OPEN, LINE_LABEL, awayOf, awayDay, memberName, loadName, loadAway } from '../session.js';
 import { money, wonMoney } from './pipeline.js';
 
 const view = () => $('[data-view="people"]');
@@ -66,8 +68,10 @@ function withoutPerson(days, people) {
 function render() {
   const days = store.getDays();
   const people = session.members.filter((m) => m.role === 'agri' || m.role === 'pack');
-  const rows = people.map((m) => statsFor(m, days)).sort((a, b) => a.m.role.localeCompare(b.m.role) || b.open - a.open || a.m.name.localeCompare(b.m.name));
-  const others = withoutPerson(days, people);
+  // a manager who holds enquiries ("I will take this one", WO-13) has a row too
+  const holding = session.members.filter((m) => m.role === 'manager' && all.some((l) => l.assignee?.id === m.id && OPEN.includes(l.status)));
+  const rows = [...people, ...holding].map((m) => statsFor(m, days)).sort((a, b) => a.m.role.localeCompare(b.m.role) || b.open - a.open || a.m.name.localeCompare(b.m.name));
+  const others = withoutPerson(days, session.members);
   const cur = inPeriod(all, days), prev = inPeriod(all, days, days);
   const loose = all.filter((l) => !l.assignee && OPEN.includes(l.status)).length;
   // the same rule and the same total as the Report, whoever holds the enquiry
@@ -90,7 +94,7 @@ function render() {
       h('caption', { class: 'sr-only' }, 'Team performance for the period'),
       h('thead', {}, h('tr', {}, cols.map((t, i) => h('th', { scope: 'col', class: i && i < 9 ? 'num' : '' }, t)))),
       h('tbody', {}, rows.map((r) => h('tr', {},
-        h('th', { scope: 'row' }, h('span', { class: 't-person' }, h('a', { href: `#inbox?filter=open&owner=${encodeURIComponent(r.m.id)}` }, r.m.name), h('span', { class: `a-tag ${r.m.role}` }, LINE_LABEL[r.m.role]))),
+        h('th', { scope: 'row' }, h('span', { class: 't-person' }, h('a', { href: `#inbox?filter=open&owner=${encodeURIComponent(r.m.id)}` }, r.m.name), h('span', { class: `a-tag ${r.m.role}` }, LINE_LABEL[r.m.role] || 'Manager')), personActions(r)),
         h('td', { class: 'num' }, int(r.open)),
         h('td', { class: 'num' }, r.overdue ? h('span', { class: 'a-tag warn' }, int(r.overdue)) : '0'),
         h('td', { class: 'num' }, r.other ? `${int(r.taken)} (${int(r.other)} other)` : int(r.taken)),
@@ -119,4 +123,40 @@ function render() {
     : empty('No one on the teams yet.'));
   const winners = [...rows.map((r) => ({ name: r.m.name, won: r.won })), ...others].filter((r) => r.won.length).map((r) => ({ label: r.name, value: r.won.length, display: [int(r.won.length), wonMoney(r.won)].filter(Boolean).join(', ') }));
   $('#peopleWon').replaceChildren(winners.length ? barList(winners, { tone: 'b' }) : empty('Nothing marked Won in this period.'));
+}
+
+/* ---------- moving work (WO-13): away with a stand-in, and passing someone's work on ---------- */
+function personActions(r) {
+  const a = awayOf(r.m.id), btn = (text, onclick) => h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick }, text);
+  return h('span', { class: 't-person-acts' },
+    a ? h('small', {}, `Away until ${awayDay(a.until)}${a.standIn ? `, ${memberName(a.standIn)} stands in` : ''}`) : null,
+    r.m.role !== 'manager' ? btn(a ? 'Back or change' : 'Away', () => setAway(r.m)) : null,
+    r.open ? btn('Pass on their work', () => passOn(r.m)) : null);
+}
+async function setAway(m) {
+  const a = awayOf(m.id);
+  const until = h('input', { class: 'input', type: 'date', name: 'until', min: dayKey(), value: a?.until || '' });
+  const mates = session.members.filter((x) => x.role === m.role && x.id !== m.id);
+  const standIn = h('select', { class: 'input', name: 'standIn' }, h('option', { value: '' }, 'Nobody: I hand their work out'), ...mates.map((x) => h('option', { value: x.id, selected: a?.standIn === x.id || null }, loadName(x, all))));
+  const back = a ? h('label', { class: 'a-check' }, h('input', { type: 'checkbox', name: 'back' }), h('span', {}, `${m.name} is back`)) : null;
+  const answer = await askDialog({ title: `${m.name} is away`, body: 'Their stand-in sees their open work in Follow-ups and can take it over until the last day away.', confirm: 'Save',
+    fields: [h('label', { class: 'a-field' }, h('span', {}, 'Last day away'), until), h('label', { class: 'a-field' }, h('span', {}, 'Stand-in'), standIn), back].filter(Boolean),
+    read: () => { if (back?.querySelector('input').checked) return { member: m.id, back: true }; if (!until.value) throw new Error('Choose the last day away.'); return { member: m.id, until: until.value, standIn: standIn.value || null }; } });
+  if (!answer) return;
+  try { await api('/api/team/away', { method: 'POST', body: answer }); await loadAway(); render(); toast(answer.back ? `${m.name} is back.` : `${m.name} is away until ${awayDay(answer.until)}.`); }
+  catch (e) { toast(e.message, 'error'); }
+}
+async function passOn(m) {
+  const ids = all.filter((l) => l.assignee?.id === m.id && OPEN.includes(l.status)).map((l) => l.id);
+  const mates = session.members.filter((x) => (m.role === 'manager' ? x.role !== 'manager' : x.role === m.role) && x.id !== m.id);
+  const to = h('select', { class: 'input', name: 'to' }, h('option', { value: '' }, 'Choose who'), ...mates.map((x) => h('option', { value: x.id }, loadName(x, all))), h('option', { value: 'none' }, 'Nobody: back to To accept'));
+  const pick = await askDialog({ title: `Pass on the work of ${m.name}`, body: `${ids.length} open ${ids.length === 1 ? 'enquiry goes' : 'enquiries go'} to the person you choose, each with a line in its timeline.`, confirm: `Hand ${ids.length}`,
+    fields: [h('label', { class: 'a-field' }, h('span', {}, `Hand ${ids.length} to`), to)], read: () => { if (!to.value) throw new Error('Choose who takes them.'); return to.value; } });
+  if (!pick) return;
+  try {
+    const r = await api('/api/team/hand-out', { method: 'POST', body: { ids, to: pick } });
+    r.inquiries.forEach(putLead);
+    all = await leads(true); render();
+    toast(`${r.done} passed on to ${pick === 'none' ? 'To accept' : memberName(pick)}.${r.skipped.length ? ` ${r.skipped.length} stayed (another line or already closed).` : ''}`);
+  } catch (e) { toast(e.message, 'error'); }
 }

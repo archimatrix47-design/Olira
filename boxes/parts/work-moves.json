@@ -1,0 +1,30 @@
+{
+  "id": "work-moves",
+  "name": "Moving work",
+  "does": "Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/work-moves.js"
+  ],
+  "tests": [
+    "test/work-moves.test.js",
+    "test/work-moves-roles.test.js"
+  ],
+  "uses": [
+    "admin-sign-in",
+    "email",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "staff-accounts",
+    "staff-ui",
+    "storage"
+  ],
+  "data": [
+    "away.json"
+  ],
+  "reads": [
+    "team.json"
+  ]
+}
