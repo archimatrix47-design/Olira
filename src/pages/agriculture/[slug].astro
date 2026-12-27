@@ -1,6 +1,6 @@
 ---
 // An agricultural product on its own page (/agriculture/<product>/).
-import { clipDescription, agriTitle } from '../../lib/meta-text.js';
+import { clipDescription, agriTitle, agriLead } from '../../lib/meta-text.js';
 import ProductPage from '../../components/site/ProductPage.astro';
 import { products, SITE } from '../../lib/site-data';
 import { agriSlug, agriUrl, graph, organizationGraph, breadcrumbs, ORG_ID, AGRO_ID, abs } from '../../lib/seo';
@@ -56,7 +56,7 @@ const jsonLd = graph(organizationGraph(), product, breadcrumbs([['Home', '/'], [
   category={p.category || 'Agriculture'}
   description={p.description || ''}
   title={agriTitle(p)}
-  metaDescription={clipDescription(`${p.name} from Ethiopia${purity ? `, ${purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}. ${p.description || ''}`)}
+  metaDescription={clipDescription(`${agriLead(p)}${purity ? `, ${purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}. ${p.description || ''}`)}
   image={p.image}
   facts={facts}
   points={p.specs}

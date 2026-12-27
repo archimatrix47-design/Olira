@@ -152,6 +152,7 @@ function bind() {
       purity: field('purity').value.trim(), moq: field('moq').value.trim(),
       specs, image: field('image').value || null,
       spec: Object.fromEntries(SPEC_FIELDS.map((f) => [f.key, field(`spec.${f.key}`).value.trim()])),
+      searchName: field('searchName').value.trim(),
     };
     const done = busy($('#productSave'));
     try {
@@ -164,7 +165,10 @@ function bind() {
       // the saved product stays open, as it now is on the website
       fill(saved);
       renderList(saved.id);
-    } catch (x) { toast(x.message, 'error'); done(); }
+    } catch (x) {
+      if (x.field === 'searchName') { const err = $('#pSearchNameErr'); err.textContent = x.message; err.hidden = false; field('searchName').setAttribute('aria-invalid', 'true'); field('searchName').focus(); }
+      toast(x.message, 'error'); done();
+    }
   });
   close();
 }
@@ -205,6 +209,7 @@ function fill(p) {
   editingId = p.id;
   field('id').value = p.id;
   field('name').value = p.name || '';
+  field('searchName').value = p.searchName || '';
   field('category').value = p.category || '';
   field('purity').value = p.purity || '';
   field('moq').value = p.moq || '';
@@ -285,8 +290,8 @@ function close() {
   if (items.length) renderList(was || undefined);
 }
 function clearErrors() {
-  for (const id of ['pNameErr', 'pDescErr']) { $(`#${id}`).hidden = true; }
-  field('name').removeAttribute('aria-invalid'); field('description').removeAttribute('aria-invalid');
+  for (const id of ['pNameErr', 'pDescErr', 'pSearchNameErr']) { $(`#${id}`).hidden = true; }
+  field('name').removeAttribute('aria-invalid'); field('searchName').removeAttribute('aria-invalid'); field('description').removeAttribute('aria-invalid');
 }
 
 async function remove(p) {

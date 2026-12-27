@@ -45,6 +45,12 @@ import { SPEC_FIELDS } from '../../../../lib/agri-spec.js';
           <input class="input" id="pName" name="name" required maxlength="200" aria-describedby="pNameErr">
           <p class="err" id="pNameErr" hidden></p>
         </div>
+        <div class="a-field">
+          <label for="pSearchName">Name buyers search for (optional)</label>
+          <input class="input" id="pSearchName" name="searchName" maxlength="47" autocomplete="off" aria-describedby="pSearchNameHint pSearchNameErr">
+          <p class="hint" id="pSearchNameHint">The words a buyer types into Google, for example "White humera sesame seeds". Used only in the title and text of the search result; the page itself keeps the name above. Empty: the name above is used there too.</p>
+          <p class="err" id="pSearchNameErr" hidden></p>
+        </div>
         <div class="a-two">
           <div class="a-field">
             <label for="pCategory">Category</label>
