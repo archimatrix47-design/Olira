@@ -34,7 +34,7 @@ export function organizationGraph(sameAs: string[] = []) {
       name: 'Olira Agro Industry',
       alternateName: ['Olira', 'Olira Agro', 'Olira Packaging'],
       url: `${SITE}/`,
-      logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` },
+      logo: { '@type': 'ImageObject', url: `${SITE}/logo-512.png`, width: 512, height: 512 },
       image: `${SITE}/og-home.jpg`,
       description: 'Ethiopian exporter of Humera sesame, pulses, spices and coffee, and maker of paper bags, food boxes, medical packets and aluminium foil bags printed with the customer\'s logo. Head office in Addis Ababa, processing facility in Burayu, since 2008.',
       foundingDate: '2008',

@@ -224,10 +224,10 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
+| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, share-pictures, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
 | **facts-spreadsheet** | The catalogue facts as a spreadsheet: download, fill in, import with a preview, saved whole or not at all. | agri-catalogue, packaging-catalogue, staff-ui | 0 | 2 |
 | **packaging-3d** | A packaging product in 3D at its own measurements: it folds, opens and lays flat, wears the visitor's logo or artwork, and shows on the website only when both the packaging team and the manager have switched it on. | packaging-catalogue, staff-accounts, staff-ui, storage | 3 | 8 |
-| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
+| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, share-pictures, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
 | **partners** | The partner logos on the home page, looked after by the marketing teams. | image-upload, staff-accounts, staff-ui, storage | 3 | 3 |
 | **product-pages** | The product card, grid, details panel and page that both catalogues share, and the facts each one shows. | certificates, enquiries, mockup-studio, packaging-3d, packaging-catalogue, site-data, site-shell, thumbs | 0 | 6 |
 | **social-links** | The social pages and WhatsApp link. The public list leaves the WhatsApp number out. | staff-accounts, staff-ui, storage | 3 | 5 |
@@ -271,8 +271,9 @@ flowchart LR
 | **home-panels** | The two business panels: the green agriculture panel with its four product-line tiles and the packaging panel with its products standing in 3D (a box opens its lid under the pointer), side by side on the home page and each again as the first screen of its own page, and the trip between them (the chosen panel grows to fill the screen, the other is pushed off its side). | branding, packaging-3d, site-shell, thumbs | 0 | 8 |
 | **privacy** | The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on. | marketing-tags, seo, site-data, site-shell | 0 | 3 |
 | **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data, staff-ui | 0 | 10 |
+| **share-pictures** | The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results. | image-upload, seo, site-data | 0 | 4 |
 | **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | certificates, packaging-3d, packaging-catalogue, social-links, work-week | 0 | 4 |
-| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, site-data, social-links | 0 | 16 |
+| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, share-pictures, site-data, social-links | 0 | 16 |
 
 ## Staff screens
 

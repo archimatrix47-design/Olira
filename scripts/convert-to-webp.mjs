@@ -10,6 +10,7 @@ import sharp from 'sharp';
 
 const RASTER_RE = /\.(png|jpg|jpeg)$/i;
 const SKIP_DIRS = new Set(['uploads']); // already-converted by upload pipeline
+const SKIP_FILES = /^(og-(home|agriculture|packaging)\.jpg|logo-\d+\.png)$/; // read by chats, search engines and the browser's tab as they are
 
 export async function convertTreeToWebp(rootDir, opts = {}) {
   const { quality = 82, log = () => {} } = opts;
@@ -29,7 +30,7 @@ export async function convertTreeToWebp(rootDir, opts = {}) {
         await walk(full);
         continue;
       }
-      if (!RASTER_RE.test(entry.name)) continue;
+      if (!RASTER_RE.test(entry.name) || SKIP_FILES.test(entry.name)) continue;
 
       const webpPath = full.replace(RASTER_RE, '.webp');
       try {

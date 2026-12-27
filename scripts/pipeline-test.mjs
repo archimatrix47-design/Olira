@@ -300,6 +300,21 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   assert.match(packQ['What packaging does Olira make?'], /^Paper bags \(\d+ products\), /, 'the first answer starts with a capital');
   assert.match(packQ['What is the smallest order?'], /Pipeline Test Box.*: 5,000 units\. Ask us about the other products\.$/);
   assert.match(packQ['How long does an order take?'], /: 12 working days from artwork approval\. Ask us/);
+  // each page names its own share picture, and the file is there: 1200 x 630, under 150 kB (WO-16)
+  const shares = new Map();
+  for (const [f, t] of all) {
+    if (!f.endsWith('.html') || !/rel="canonical"/.test(t)) continue;
+    const og = t.match(/<meta property="og:image" content="https:\/\/oliraagroindustry\.com(\/[^"]+)"/)?.[1];
+    assert.ok(og && t.includes(`<meta name="twitter:image" content="https://oliraagroindustry.com${og}"`), `${f} names a share picture`);
+    shares.set(f, og);
+  }
+  const products = shares.size - 4; // home, the two lines, and privacy (which shows the home page's)
+  assert.ok(products >= 25, `${shares.size} pages`);
+  assert.equal(new Set(shares.values()).size, products + 3, 'each its own');
+  for (const [f, og] of shares) shares.set(f, path.join(DIST, og.split('?')[0]));
+  T.shares = [...new Set(shares.values())];
+  assert.ok(html.includes('/share/'), 'the new product has one too');
+  assert.equal(fs.existsSync(path.join(DIST, 'share', 'pictures.json')), false, 'the working list is not published');
   // the sitemap: each page with the day its product was saved, no page with a day it does not know (WO-15)
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10), map = read('sitemap.xml');
   const dayOf = (loc) => map.split('<url>').find((u) => u.includes(`${loc}</loc>`))?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1] ?? null;
@@ -328,6 +343,16 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   // the home page: the partner logo
   const home = read('index.html');
   assert.ok(home.includes('Pipeline Partner') && home.includes(T.partnerLogo), 'the partner logo is on the home page');
+});
+
+test('9a. the share pictures of that build are pictures', async () => {
+  for (const file of T.shares) {
+    const m = await sharp(fs.readFileSync(file)).metadata();
+    assert.deepEqual([m.format, m.width, m.height], ['jpeg', 1200, 630], file);
+    assert.ok(fs.statSync(file).size < 150_000, file);
+  }
+  const box = T.shares.find((f) => /pipeline-test-box/.test(f));
+  assert.ok(box && !fs.readFileSync(box).equals(fs.readFileSync(path.join(DIST, 'og-packaging.jpg'))), "the uploaded photo's own picture, not the line's");
 });
 
 test('9b. build with an ended certificate: its name is in no page, FAQ, search data or guide', { timeout: 600_000 }, () => {

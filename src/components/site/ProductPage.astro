@@ -31,6 +31,7 @@ interface Props {
   quoteHref: string;
   studioHref?: string | null;
   jsonLd: object;
+  share: string;                // the page's own share picture (src/lib/share.ts)
   productId?: string;           // packaging: the catalogue id, for the live facts
   flexoMax?: number;
   listItem?: { sizeId: string; min: number | null } | null; // packaging: what "Add to packing list" adds
@@ -49,7 +50,7 @@ const section = agri
   ? [{ href: '/agriculture/#range', label: 'Range' }, { href: '#pdSpec', label: 'Specification' }, { href: p.quoteHref, label: 'Talk to sales' }]
   : [{ href: '/packaging/#catalogue-title', label: 'Catalogue' }, { href: '/packaging/#studio', label: 'Mockup studio' }, { href: '#pdSpec', label: 'Specification' }, { href: p.quoteHref, label: 'Request a quote' }];
 ---
-<SiteLayout title={p.title} description={p.metaDescription} ogImage={agri ? '/og-agriculture.jpg' : '/og-packaging.jpg'} ogImageAlt={p.name} ogType="product" jsonLd={p.jsonLd} bodyClass="pd-page">
+<SiteLayout title={p.title} description={p.metaDescription} ogImage={p.share} ogImageAlt={p.name} ogType="product" jsonLd={p.jsonLd} bodyClass="pd-page">
   <SiteHeader section={section} current={linePath} />
 
   <main id="main">

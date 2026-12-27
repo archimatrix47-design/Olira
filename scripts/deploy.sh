@@ -29,11 +29,13 @@ case "$BRANCH" in
 esac
 APP="$HOME_DIR/$APP_NAME"
 DATA="$HOME_DIR/$DATA_NAME"
+UPLOADS="$HOME_DIR/$APP_NAME-uploads"
 ACTIVATE="$HOME_DIR/nodevenv/$APP_NAME/$NODEVER/bin/activate"
 
 echo "deploy: $BRANCH from $REPO"
 echo "deploy:   app      $APP"
 echo "deploy:   data     $DATA"
+echo "deploy:   uploads  $UPLOADS"
 echo "deploy:   node     $ACTIVATE"
 echo "deploy:   mode     $SITE_ENV$([ "$SITE_ENV" = production ] && echo ', then IndexNow' || true)"
 
@@ -92,8 +94,9 @@ echo "deploy:   mail     cron scripts see a mail account: $(DATA_DIR="$DATA" SIT
 # the versions that will run, in the log, so a deploy shows what it installed
 # (read from node_modules directly: sharp, for one, does not let require() load its package.json)
 node -e "const fs = require('fs'); for (const n of ['express', 'multer', 'body-parser', 'qs', 'nodemailer', 'sharp']) { try { console.log('deploy:   ' + n + ' ' + JSON.parse(fs.readFileSync('node_modules/' + n + '/package.json', 'utf8')).version); } catch (e) { console.log('deploy:   ' + n + ' missing'); } }"
-# the pages are built from this app's own data (src/lib/site-data.ts)
-DATA_DIR="$DATA" SITE_ENV="$SITE_ENV" npm run build
+# the pages are built from this app's own data (src/lib/site-data.ts), the share pictures from the
+# photos its teams uploaded (lib/share-picture.js)
+DATA_DIR="$DATA" UPLOADS_DIR="$UPLOADS" SITE_ENV="$SITE_ENV" npm run build
 /bin/sh "$APP/scripts/restart-app.sh" "$APP"
 
 # search engines hear about the live site only

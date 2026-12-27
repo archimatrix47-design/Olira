@@ -107,7 +107,7 @@ fi
 cd "$APP"
 rm -rf "$NEXT" "$OLD"
 log="$APP/tmp/nightly-build.log"
-if ! DATA_DIR="$DATA" SITE_ENV="$SITE_ENV" ASTRO_OUT_DIR="$NEXT" nice -n 10 node node_modules/astro/astro.js build > "$log" 2>&1; then
+if ! DATA_DIR="$DATA" UPLOADS_DIR="$APP-uploads" SITE_ENV="$SITE_ENV" ASTRO_OUT_DIR="$NEXT" nice -n 10 node node_modules/astro/astro.js build > "$log" 2>&1; then
   tail -n 20 "$log" >&2
   fail "the build failed (the last lines are above, all of it in $log)."
 fi

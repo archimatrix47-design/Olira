@@ -6,6 +6,7 @@ import '../styles/ambient.css';
 import '../styles/site.css';
 import '../styles/sheet.css';
 import { SITE } from '../lib/site-data';
+import { mainPicture } from '../../lib/share-picture.js';
 import ContactFab from '../components/site/ContactFab.astro';
 import InterFont from '../components/site/InterFont.astro';
 
@@ -24,6 +25,8 @@ interface Props {
 }
 const { title, description, ogImage = '/og-home.jpg', ogImageAlt = 'Olira Agro Industry', bodyClass, jsonLd, noindex = false, ogType = 'website' } = Astro.props;
 const url = `${SITE}${Astro.url.pathname}`;
+// the main pages' pictures keep their address; the fingerprint behind it makes the chats fetch a new one (WO-16)
+const share = `${SITE}${/^\/og-[a-z]+\.jpg$/.test(ogImage) ? mainPicture(ogImage.slice(1)) : ogImage}`;
 const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!doctype html>
@@ -47,19 +50,20 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 <meta property="og:url" content={url}>
-<meta property="og:image" content={`${SITE}${ogImage}`}>
+<meta property="og:image" content={share}>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content={ogImageAlt}>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content={title}>
 <meta name="twitter:description" content={description}>
-<meta name="twitter:image" content={`${SITE}${ogImage}`}>
+<meta name="twitter:image" content={share}>
 {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
 <link rel="sitemap" type="application/xml" href="/sitemap.xml">
 <!-- a plain-text guide to the site for AI assistants (llmstxt.org) -->
 <link rel="alternate" type="text/markdown" title="Olira Agro Industry for AI assistants" href="/llms.txt">
-<link rel="icon" type="image/png" href="/logo.png">
+<link rel="icon" type="image/png" sizes="112x112" href="/logo-112.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/logo-512.png">
 <slot name="head" />
 <InterFont />
 <script is:inline>

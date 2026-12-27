@@ -395,6 +395,7 @@
     "manager-reports",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
     "site-health",
     "site-shell",
@@ -476,6 +477,7 @@
     "manager-reports",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
     "site-health",
     "site-shell",
@@ -1923,6 +1925,7 @@
     "packaging-catalogue",
     "partners",
     "quote-pdf",
+    "share-pictures",
     "thumbs"
    ],
    "plugOrder": null,
@@ -2426,6 +2429,7 @@
     "packing-list",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
     "site-health",
     "site-shell",
@@ -2538,6 +2542,7 @@
     "packing-list",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
     "site-health",
     "site-shell",
@@ -3155,7 +3160,8 @@
     "analytics",
     "home-page",
     "packaging-catalogue",
-    "privacy"
+    "privacy",
+    "share-pictures"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3168,6 +3174,47 @@
     "product-pages",
     "site-data",
     "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
+  "share-pictures": {
+   "name": "Share pictures",
+   "does": "The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results.",
+   "kind": "public",
+   "files": [
+    "lib/share-picture.js",
+    "src/lib/share.ts",
+    "src/pages/share/pictures.json.ts",
+    "scripts/share-pictures.mjs"
+   ],
+   "tests": [
+    "test/share-picture.test.js"
+   ],
+   "data": [
+    "pictures.json"
+   ],
+   "reads": [],
+   "uses": [
+    "image-upload",
+    "seo",
+    "site-data"
+   ],
+   "usedBy": [
+    "agri-catalogue",
+    "packaging-catalogue",
+    "site-shell"
+   ],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "image-upload",
+    "seo",
+    "site-data"
    ],
    "calls": {},
    "sends": [],
@@ -3241,6 +3288,7 @@
     "privacy",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-shell"
    ],
    "plugOrder": null,
@@ -3500,6 +3548,7 @@
     "marketing-tags",
     "packing-list",
     "page-speed",
+    "share-pictures",
     "site-data",
     "social-links"
    ],
@@ -3528,6 +3577,7 @@
     "contact",
     "enquiries",
     "page-speed",
+    "share-pictures",
     "site-data",
     "social-links"
    ],

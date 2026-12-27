@@ -4,6 +4,7 @@ import { clipDescription, agriTitle, agriLead } from '../../lib/meta-text.js';
 import ProductPage from '../../components/site/ProductPage.astro';
 import { products, SITE } from '../../lib/site-data';
 import { agriSlug, agriUrl, graph, organizationGraph, breadcrumbs, ORG_ID, AGRO_ID, abs } from '../../lib/seo';
+import { agriShare } from '../../lib/share';
 import { SPEC_FIELDS, cleanSpec, purityOf } from '../../../lib/agri-spec.js';
 import { EU_COFFEE, isCoffee, euAskHref } from '../../scripts/eu-coffee.js';
 
@@ -58,6 +59,7 @@ const jsonLd = graph(organizationGraph(), product, breadcrumbs([['Home', '/'], [
   title={agriTitle(p)}
   metaDescription={clipDescription(`${agriLead(p)}${purity ? `, ${purity} purity` : ''}${p.moq ? `, minimum order ${p.moq}` : ''}. ${p.description || ''}`)}
   image={p.image}
+  share={agriShare(p)}
   facts={facts}
   points={p.specs}
   related={related}
