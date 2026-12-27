@@ -41,8 +41,8 @@ test('Traffic and Insights: enquiries by source beside the visits, callers in th
   assert.match(manager, /Website, source not known 1/); assert.match(manager, /Source not known: the buyer wrote on another day/);
   assert.doesNotMatch(team, /not known/, 'that one is the other line\'s');
   assert.equal(all.enquirySources.length, 4); assert.equal(own.enquirySources.length, 3);
-  assert.deepEqual(page.rows('#trCampaigns').slice(1), [['<b>new</b>', 'facebook', 'post', '280', '0'], ['paper-bags-jan', 'telegram', 'post', '20', '1']], 'names as plain text');
-  assert.deepEqual(page.rows('#insCampaigns').slice(1), [['paper-bags-jan', 'telegram', 'post', '20', '1']], 'a team\'s own campaigns only');
+  assert.deepEqual(page.rows('#trCampaigns').slice(1), [['<b>new</b> Facebook, post', '280', '0'], ['paper-bags-jan Telegram, post', '20', '1']], 'names as plain text');
+  assert.deepEqual(page.rows('#insCampaigns').slice(1), [['paper-bags-jan Telegram, post', '20', '1']], 'a team\'s own campaigns only');
   assert.match(page.text('#trChannels'), /Visits by source/);
   assert.doesNotMatch(page.text('#trChannels') + page.text('#insSources'), /right from/, 'every day in the period is right');
   assert.match(page.text('#trChannels'), /on the previous period/, 'and compared');
@@ -70,7 +70,7 @@ test('older days counted every page: the screens say from which day the sources 
 test('the enquiries cannot be read: said, and never shown as none', async () => {
   const { page } = await screens({ [ago(0)]: structuredClone(today) }, { readable: false });
   assert.match(page.text('#trEnquiries'), /cannot be read right now/);
-  assert.equal(page.rows('#trCampaigns')[1][4], 'No data');
+  assert.equal(page.rows('#trCampaigns')[1][2], 'No data');
   const none = await screens({ [ago(0)]: { ...structuredClone(today), campaigns: {}, campaignLines: { agri: {}, pack: {} } } }, { leads: [] });
   assert.match(none.page.text('#trEnquiries'), /No enquiries in this period/);
   assert.match(none.page.text('#insCampaigns'), /No tagged links were used in this period/);

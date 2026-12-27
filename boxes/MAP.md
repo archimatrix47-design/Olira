@@ -262,7 +262,7 @@ flowchart LR
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
 | **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, staff-accounts, staff-ui, storage | 2 | 2 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |
-| **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, staff-ui | 0 | 2 |
+| **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, seo, staff-ui | 0 | 3 |
 
 ## What visitors see
 

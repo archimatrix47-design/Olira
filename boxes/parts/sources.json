@@ -5,14 +5,17 @@
   "kind": "insight",
   "files": [
     "lib/came-from.js",
-    "src/scripts/team/sources.js"
+    "src/scripts/team/sources.js",
+    "src/scripts/team/qr.js"
   ],
   "tests": [
     "test/came-from.test.js",
-    "test/sources-screen.test.js"
+    "test/sources-screen.test.js",
+    "test/link-maker.test.js"
   ],
   "uses": [
     "enquiry-work",
+    "seo",
     "staff-ui"
   ],
   "data": [],

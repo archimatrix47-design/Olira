@@ -3174,7 +3174,8 @@
     "home-page",
     "packaging-catalogue",
     "privacy",
-    "share-pictures"
+    "share-pictures",
+    "sources"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3697,16 +3698,19 @@
    "kind": "insight",
    "files": [
     "lib/came-from.js",
-    "src/scripts/team/sources.js"
+    "src/scripts/team/sources.js",
+    "src/scripts/team/qr.js"
    ],
    "tests": [
     "test/came-from.test.js",
-    "test/sources-screen.test.js"
+    "test/sources-screen.test.js",
+    "test/link-maker.test.js"
    ],
    "data": [],
    "reads": [],
    "uses": [
     "enquiry-work",
+    "seo",
     "staff-ui"
    ],
    "usedBy": [
@@ -3721,6 +3725,7 @@
    "guards": 0,
    "imports": [
     "enquiry-work",
+    "seo",
     "staff-ui"
    ],
    "calls": {},

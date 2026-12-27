@@ -544,6 +544,20 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-chip.t-draft { color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
 /* what brought the enquiry (WO-17): a campaign's name is as long as somebody made it */
 .t-came { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the campaigns: the name with its place under it, so visits and enquiries stay in sight on a phone */
+.t-campaigns th[scope="row"] { overflow-wrap: anywhere; white-space: normal; }
+.t-campaigns th[scope="row"] small { display: block; margin-top: 2px; color: var(--ink-2); font-size: .8125rem; font-weight: 400; }
+/* the link maker under the campaigns */
+.t-links { margin-top: 20px; padding-top: 4px; box-shadow: 0 -1px 0 var(--line); }
+.t-links > .a-note { margin: 0 0 14px; }
+.t-link-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; align-items: start; }
+.t-link-form .hint.err { color: var(--danger); }
+.t-link-made { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: start; margin-top: 16px; }
+.t-link-made[hidden] { display: none; }
+.t-link-out { display: grid; gap: 12px; }
+.t-link-out .a-note { margin: 0; }
+.t-qr { width: 148px; height: 148px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: #fff; image-rendering: pixelated; }
+@media (max-width: 760px) { .t-link-form, .t-link-made { grid-template-columns: minmax(0, 1fr); } }
 .t-chip.t-came { line-height: 20px; } .a-tag.t-came { line-height: 22px; }
 .t-draft-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
 .t-draft-note p { margin: 0; flex: 1 1 260px; }

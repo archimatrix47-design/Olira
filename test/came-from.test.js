@@ -92,7 +92,7 @@ test('the words on an enquiry, and none where nothing is known', () => {
   assert.equal(chip({ channel: 'search', source: 'google.com.et' }), 'Google');
   assert.equal(chip({ channel: 'social', source: 'l.facebook.com' }), 'Facebook');
   assert.equal(chip({ channel: 'referral', source: 'directory.example' }), 'directory.example');
-  assert.equal(chip({ channel: 'campaign', source: 'fair', medium: '', campaign: '' }), 'fair');
+  assert.equal(chip({ channel: 'campaign', source: 'fair', medium: '', campaign: '' }), 'Trade fair');
   for (const none of [undefined, null, 'x', {}, { channel: 'direct' }]) assert.equal(chip(none), null);
   assert.equal(chip({ channel: 'search', source: 'google.com' }, { source: 'call' }), null, 'a caller did not come through the website');
   const inbox = read('src/scripts/team/inbox.js');

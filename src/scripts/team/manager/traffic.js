@@ -4,7 +4,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { barList, stackBar, heatmap, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, freshness } from '../../admin/widgets.js';
-import { renderEnquirySources, renderCampaigns, sourcesNote } from '../sources.js';
+import { renderEnquirySources, renderCampaigns, renderLinkMaker, sourcesNote } from '../sources.js';
 import { int, pct, decimal, duration, delta, NO_DATA, WEEKDAYS, hourLabel, CHANNEL_NAMES, CHANNEL_HELP, countryName, languageName, pageName } from '../../../../lib/format.js';
 
 const view = () => $('[data-view="traffic"]');
@@ -25,6 +25,7 @@ async function load() {
     renderChannels(a);
     renderEnquirySources($('#trEnquiries'), a, a.channels);
     renderCampaigns($('#trCampaigns'), a);
+    renderLinkMaker($('#trLinks'), a.links);
     renderReferrers(a);
     renderPages(a);
     renderHeat(a);

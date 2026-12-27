@@ -8,7 +8,7 @@ import { kpiCard, contactCard } from '../admin/widgets.js';
 import { trendChart, tableFor, sparkline, barList, deltaChip, empty } from '../admin/charts.js';
 import { int, decimal, delta, duration, pct, per100, believable, shortDate, countryName, CHANNEL_NAMES, NO_DATA } from '../../../lib/format.js';
 import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency, withoutValue, noValueNote } from '../../../lib/lead-rules.js';
-import { renderEnquirySources, renderCampaigns, sourcesNote } from './sources.js';
+import { renderEnquirySources, renderCampaigns, renderLinkMaker, sourcesNote } from './sources.js';
 import { leads, session } from './session.js';
 import { renderTargets } from './targets.js';
 
@@ -38,6 +38,7 @@ async function load() {
     renderSources(a);
     renderEnquirySources($('#insEnquiries'), a, Object.fromEntries(a.site.channels.map((c) => [c.name, c.count])));
     renderCampaigns($('#insCampaigns'), a, true);
+    renderLinkMaker($('#insLinks'), a.links);
   } catch (e) { if (e.status !== 401) toast(e.message, 'error'); }
   finally { view().removeAttribute('aria-busy'); }
 }
