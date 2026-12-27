@@ -256,13 +256,13 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
+| **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, sources, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
 | **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, sources, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
 | **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, request-map, site-shell, staff-accounts, staff-reminders, staff-ui, targets, work-moves, work-week | 0 | 9 |
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
 | **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, staff-accounts, staff-ui, storage | 2 | 2 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |
-| **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, staff-ui | 0 | 1 |
+| **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, staff-ui | 0 | 2 |
 
 ## What visitors see
 

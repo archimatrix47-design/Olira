@@ -162,7 +162,7 @@ function renderFacts(a, leads, days) {
   const out = [];
   const ch = topOf(a.channels);
   const chTotal = Object.values(a.channels || {}).reduce((n, v) => n + v, 0);
-  out.push(fact('Biggest source', ch ? CHANNEL_NAMES[ch[0]] || ch[0] : NO_DATA, ch ? `${pct((ch[1] / chTotal) * 100, 0)} of page views` : 'Recorded from now on'));
+  out.push(fact('Biggest source', ch ? CHANNEL_NAMES[ch[0]] || ch[0] : NO_DATA, ch ? `${pct((ch[1] / chTotal) * 100, 0)} of visits${a.sourcesFrom ? `, right from ${longDate(a.sourcesFrom)}` : ''}` : 'Recorded from now on'));
   let best = null;
   a.heatmap.forEach((row, r) => row.forEach((v, c) => { if (v && (!best || v > best.v)) best = { r, c, v }; }));
   out.push(fact('Busiest time', best ? `${WEEKDAYS[best.r]} ${hourLabel(best.c)}` : NO_DATA, best ? 'Addis Ababa time. A good hour to be ready to reply' : 'Recorded from now on'));

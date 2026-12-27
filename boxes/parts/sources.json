@@ -4,10 +4,12 @@
   "does": "Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor.",
   "kind": "insight",
   "files": [
-    "lib/came-from.js"
+    "lib/came-from.js",
+    "src/scripts/team/sources.js"
   ],
   "tests": [
-    "test/came-from.test.js"
+    "test/came-from.test.js",
+    "test/sources-screen.test.js"
   ],
   "uses": [
     "enquiry-work",

@@ -43,13 +43,21 @@ const { lineName } = Astro.props;
       <div class="a-card-head"><div><h2>Your products</h2><p>How often visitors opened each product and asked about it. A product opened often and rarely asked about needs a look: its photo, description, minimum or price.</p></div></div>
       <div class="a-scroll" id="insProducts"></div>
     </div>
-    <div class="a-card span-6">
+    <div class="a-card span-12">
       <div class="a-card-head"><div><h2>Your pages</h2><p>Most viewed, with the time visitors spent.</p></div></div>
       <div id="insPages"></div>
     </div>
     <div class="a-card span-6">
-      <div class="a-card-head"><div><h2>Where visitors come from</h2><p>The whole website, both lines.</p></div></div>
+      <div class="a-card-head"><div><h2>Where visitors come from</h2><p>The whole website, both lines. A visit counts once, when the visitor arrives.</p></div></div>
       <div id="insSources"></div>
+    </div>
+    <div class="a-card span-6">
+      <div class="a-card-head"><div><h2>Enquiries by source</h2><p>What brought the buyers who wrote to your team, beside the calls, visits and messages you added.</p></div></div>
+      <div id="insEnquiries"></div>
+    </div>
+    <div class="a-card span-12">
+      <div class="a-card-head"><div><h2>Campaigns</h2><p>Visits from tagged links to your pages, and the enquiries they brought.</p></div></div>
+      <div id="insCampaigns"></div>
     </div>
   </div>
 </section>

@@ -523,6 +523,7 @@
     "page-speed",
     "product-pages",
     "site-log",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "storage",
@@ -607,6 +608,7 @@
     "packaging-3d",
     "page-speed",
     "product-pages",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "targets"
@@ -3694,10 +3696,12 @@
    "does": "Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor.",
    "kind": "insight",
    "files": [
-    "lib/came-from.js"
+    "lib/came-from.js",
+    "src/scripts/team/sources.js"
    ],
    "tests": [
-    "test/came-from.test.js"
+    "test/came-from.test.js",
+    "test/sources-screen.test.js"
    ],
    "data": [],
    "reads": [],
@@ -3706,6 +3710,7 @@
     "staff-ui"
    ],
    "usedBy": [
+    "ai-access",
     "analytics",
     "enquiry-work"
    ],

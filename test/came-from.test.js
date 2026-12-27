@@ -145,6 +145,18 @@ test('an enquiry sent after a tagged link carries the campaign; its team sees it
   assert.equal(lead.source, undefined, 'and not mistaken for a way staff entered');
   assert.equal((await (await send('GET', '/api/team/inquiries', { token: agri })).json()).inquiries.length, 0);
   assert.equal((await (await send('GET', '/api/team/inquiries', { token: manager })).json()).inquiries.length, 1);
+  // the figures: a team gets its own line's, whatever it asks for; the manager both; the admin none
+  const insights = async (token, q = '') => (await send('GET', `/api/team/insights?days=7${q}`, { token })).json();
+  const own = await insights(pack), key = `btelegramb / post / ${'x'.repeat(60)}`;
+  assert.deepEqual(own.campaigns, [{ name: key, count: 1, enquiries: 1 }]);
+  assert.deepEqual(own.enquirySources.map((r) => [r.label, r.count]), [['Website, campaign links', 1]]);
+  const theirs = await insights(agri, '&line=pack');
+  assert.deepEqual([theirs.line, theirs.campaigns, theirs.enquirySources], ['agri', [], []]);
+  const all = await (await send('GET', '/api/analytics?days=7', { token: manager })).json();
+  assert.deepEqual([all.campaigns, all.enquirySources.length, all.sourcesFrom, all.sourcesComparable], [[{ name: key, count: 1, enquiries: 1 }], 1, null, true]);
+  assert.doesNotMatch(JSON.stringify([own, all]), /"came"|B9 Buyer|buyer@example/, 'numbers only: no visitor code, no buyer');
+  const { token: admin } = await (await send('POST', '/api/admin/login', { body: { password: process.env.ADMIN_PASSWORD } })).json();
+  for (const p of ['/api/team/insights', '/api/analytics', '/api/team/inquiries']) assert.ok([401, 403].includes((await send('GET', p, { token: admin })).status), `the admin: ${p}`);
   // somebody who was not counted (a blocked counter): nothing is claimed
   await send('POST', '/api/inquiry', { ua: 'Mozilla/5.0 Firefox/130 Other', body: { name: 'B9 Other', email: 'other@example.com', product: 'Pizza boxes', message: 'Hello' } });
   const other = (await (await send('GET', '/api/team/inquiries', { token: pack })).json()).inquiries.find((l) => l.name === 'B9 Other');
