@@ -95,3 +95,10 @@ test('SX-15: Insights opens with "Your numbers" and the month\'s target; the vis
   assert.ok(at('insTargets') < at('insKpis'), 'then the target, before the visits');
   assert.ok(at('insKpis') < at('insTrend'));
 });
+
+test('SX-16: on a phone the Edit and Remove buttons of a staff account sit below the name, and a long email breaks in its own column', () => {
+  const css = read('src/styles/admin.css');
+  assert.match(css, /@media \(max-width: 640px\) \{ \.a-team-rows li > \.a-row-actions \{ flex-basis: 100%; margin-left: 54px; \} \}/);
+  assert.match(css, /\.a-team-rows \.grow > span \{ overflow-wrap: anywhere; \}/);
+  assert.match(css, /\.a-team-rows li \{ align-items: flex-start; flex-wrap: wrap; \}/, 'the row may wrap');
+});

@@ -466,6 +466,9 @@ html[data-input="keyboard"] .a-dialog, html[data-input="keyboard"] .a-dialog::ba
 .a-team-rows li.is-editing { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
 .a-team-rows li.is-editing + li { box-shadow: 0 -1px 0 var(--line); }
 .a-team-rows .grow { display: grid; gap: 2px; }
+/* a long email breaks inside its own column; on a phone the buttons go below the name, so it never runs under them (SX-16) */
+.a-team-rows .grow > span { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .a-team-rows li > .a-row-actions { flex-basis: 100%; margin-left: 54px; } }
 .a-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; font-size: .8125rem; }
 .a-row-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
 .a-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: .8125rem; font-weight: 700; background: var(--accent-subtle); color: var(--accent-hover); }
