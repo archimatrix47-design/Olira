@@ -3127,6 +3127,7 @@
     "mockup-studio",
     "packaging-3d",
     "packaging-catalogue",
+    "site-basics",
     "site-data",
     "site-shell",
     "thumbs"
@@ -3153,6 +3154,7 @@
     "mockup-studio",
     "packaging-3d",
     "packaging-catalogue",
+    "site-basics",
     "site-data",
     "site-shell",
     "thumbs"
@@ -3718,6 +3720,7 @@
     "notices",
     "packaging-catalogue",
     "partners",
+    "product-pages",
     "request-map",
     "site-log",
     "staff-accounts",

@@ -58,3 +58,30 @@ test('no box has a text cleaner of its own again', () => {
   for (const f of [...code('lib'), ...code('src')]) { const n = (read(f).match(/\[[^\]\n]*\\u0000-\\u00/g) || []).length; if (n) found[f] = n; }
   assert.deepEqual(found, OWN);
 });
+
+/* ---------- into a page or an email ---------- */
+test('one way to put text into HTML, and it covers all five signs', () => {
+  assert.equal(shared.forHtml(`<a href="x" title='y'>&amp;</a>`), '&lt;a href=&quot;x&quot; title=&#x27;y&#x27;&gt;&amp;amp;&lt;/a&gt;');
+  assert.deepEqual([shared.forHtml(null), shared.forHtml(undefined), shared.forHtml(0), shared.forHtml('')], ['', '', '0', '']);
+  // the two copies of the browser wrote the apostrophe &#39;, the certificate emails left it as it was; both read the same
+  const browser = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const certificates = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const replies = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+  const cell = { odd: [null, 0, 12.5, ''], caps: [undefined] };
+  assert.equal(differs((v) => shared.forHtml(v), (v) => browser(v).replaceAll('&#39;', '&#x27;'), cell), null, 'the product cards');
+  assert.equal(differs((v) => shared.forHtml(v).replaceAll('&#x27;', "'"), certificates, cell), null, 'the certificate emails');
+  assert.equal(differs((v) => shared.forHtml(v), replies, { odd: [], caps: [undefined] }), null, 'the replies');
+});
+
+test('the emails still leave out the spaces around a value', async () => {
+  const { escapeHtml } = await import('../lib/enquiry-mail.js');
+  const was = (text) => String(text ?? '').trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+  assert.equal(differs((v) => escapeHtml(v), was, { caps: [undefined] }), null);
+});
+
+// tax-and-bank and staff-accounts were being tested by the security round when the others came together
+// (27 Dec 2026); theirs covers the same five signs. A sitemap is XML, read by machines only.
+const OWN_SIGNS = ['lib/staff-accounts.js', 'lib/tax-and-bank.js', 'lib/text.js', 'src/pages/sitemap.xml.ts'];
+test('no file escapes HTML in a way of its own again', () => {
+  assert.deepEqual([...code('lib'), ...code('src')].filter((f) => /['"]&lt;['"]/.test(read(f))).sort(), OWN_SIGNS);
+});

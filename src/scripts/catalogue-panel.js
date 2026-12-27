@@ -5,10 +5,9 @@
 // The pure facts live in catalogue-facts.js and are re-exported here.
 import CUTOUTS from '../data/cutouts.json';
 import { isCutoutImage, hasPhotoMockup } from '../../lib/catalogue-facts.js';
+import { forHtml as esc } from '../../lib/text.js';
 
 export * from '../../lib/catalogue-facts.js';
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /**
  * The product's transparent cut-out: an uploaded transparent image is its own
