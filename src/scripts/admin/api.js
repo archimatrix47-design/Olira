@@ -60,10 +60,21 @@ export function toast(message, type = 'ok', { action } = {}) {
   const remove = () => t.remove();
   close.addEventListener('click', remove);
   if (act) act.addEventListener('click', () => { remove(); action[1](); }, { once: true });
-  // keep the stack short so messages never cover the page
-  while (box.children.length >= (innerWidth < 600 ? 1 : 3)) box.firstElementChild.remove();
+  // one message at a time, so they never pile up over the page (SX-11)
+  for (const old of [...box.children]) old.remove();
+  box.style.bottom = aboveSaveBar();
   box.append(t);
   setTimeout(remove, type === 'error' ? 9000 : action ? 10000 : 4500);
+}
+
+/**
+ * Where the message sits: above a Save bar stuck to the bottom of the screen, so it never covers
+ * the button that saves (SX-11); '' for the usual place.
+ */
+function aboveSaveBar() {
+  const bar = [...document.querySelectorAll('.a-savebar, .t-ww-save')].find((b) => b.offsetParent && !b.closest('[hidden]'));
+  const r = bar?.getBoundingClientRect?.();
+  return r && r.top < innerHeight && r.bottom > innerHeight - 4 ? `${Math.round(innerHeight - r.top + 8)}px` : '';
 }
 
 /** A function that ignores a second press while the first is still on its way (SX-12). */

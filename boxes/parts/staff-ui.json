@@ -19,7 +19,8 @@
   ],
   "tests": [
     "test/fake-page.js",
-    "test/staff-ui.test.js"
+    "test/staff-ui.test.js",
+    "test/staff-small.test.js"
   ],
   "checkedBy": "test/staff-numbers.test.js reads its formats; browser checks use every screen.",
   "uses": [

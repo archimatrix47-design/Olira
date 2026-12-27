@@ -3800,7 +3800,8 @@
    ],
    "tests": [
     "test/fake-page.js",
-    "test/staff-ui.test.js"
+    "test/staff-ui.test.js",
+    "test/staff-small.test.js"
    ],
    "data": [],
    "reads": [],
