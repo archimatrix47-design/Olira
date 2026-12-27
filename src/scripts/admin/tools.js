@@ -78,13 +78,20 @@ export function initShell({ panel, route }) {
   // moving to another section with unsaved work asks first
   document.addEventListener('click', async (e) => {
     const a = e.target.closest('a[href^="#"]');
-    if (!a || panel.hidden || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!a || a.matches('.skip') || panel.hidden || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const target = a.getAttribute('href').slice(1).split('?')[0];
     const current = visibleView()?.dataset.view;
     if (!current || target === current || !dirtyIn(visibleView()).length) return;
     e.preventDefault();
     if (await mayLeave()) location.hash = a.getAttribute('href');
   }, true);
+  // "Skip to content" goes into the section that is open: it is not a section itself, so the address stays
+  $('.skip')?.addEventListener('click', (e) => {
+    const main = $(e.currentTarget.getAttribute('href'));
+    if (!main || panel.hidden) return;
+    e.preventDefault();
+    main.focus();
+  });
   // and so does closing or reloading the page
   addEventListener('beforeunload', (e) => {
     if (!panel.hidden && dirtyIn(document).some((f) => !f.closest('[hidden]'))) { e.preventDefault(); e.returnValue = ''; }

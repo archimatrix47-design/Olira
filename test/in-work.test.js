@@ -66,4 +66,9 @@ test('the page: which document is missing and since when, a link that opens the 
   assert.deepEqual(d, ['is-done', 'is-done', 'is-done', 'is-done', 'is-now', '', '', '', '']);
   assert.match(words(box), /1 won order has no map, because it was won before the maps began\. Open one under Closed and press "Start the map"/);
   assert.match(words(document.querySelector('#workSum')), /^4 in work/);
+  // an old order that does not name its line is counted under the line of its product
+  answers['/api/team/inquiries'] = { inquiries: [...list, request('Old', 'pack', 0, { map: undefined, line: undefined })] };
+  document.querySelector('input[name="workLine"]:checked').value = 'pack';
+  await show({ params: new URLSearchParams('line=pack') });
+  assert.match(words(box), /2 won orders have no map/);
 });

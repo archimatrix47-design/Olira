@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cleanSteps, circleIn, inOrder, mapFrom, headline, nextSteps, stateOf, stepDue, setState, undoLast, fillDoc, emptyDoc, addStep, freeSteps, putAside, syncMap, noteOn, stepsDue, inWork, notYetPaid, moneyIn, mapOpen, LIMITS } from '../lib/map-rules.js';
+import { cleanSteps, circleIn, inOrder, mapFrom, headline, nextSteps, stateOf, stepDue, setState, undoLast, fillDoc, emptyDoc, addStep, freeSteps, putAside, syncMap, noteOn, stepsDue, inWork, notYetPaid, moneyIn, mapOpen, missingText, LIMITS } from '../lib/map-rules.js';
 import { DEFAULT_WEEK } from '../lib/working-time.js';
 
 const addis = (s) => Date.parse(`${s}:00+03:00`);
@@ -250,4 +250,6 @@ test('put aside, a map is kept whole; requests in work come late ones first and 
   assert.deepEqual(rows.map((r) => [r.rec.id, r.late, r.waiting]), [['late', true, true], ['soon', false, true], ['none', false, false]]);
   assert.deepEqual(rows[0].missing.map((m) => m.doc), ['Bank slip']);
   assert.ok(mapOpen(lost), 'a lost request keeps its map');
+  const docs = (...names) => names.map((doc) => ({ doc }));
+  assert.deepEqual([docs(), docs('Logo'), docs('Logo', 'Mockup'), docs('Logo', 'Mockup', 'Bank slip')].map(missingText), ['', 'Logo is missing', 'Logo and Mockup are missing', 'Logo, Mockup and 1 more are missing']);
 });

@@ -5,6 +5,7 @@ import { $, $$, h, toast } from '../admin/api.js';
 import { session, leads, LINE_LABEL, memberName } from './session.js';
 import { missingText, inWork, dueThisWeek, notYetPaid, wonWithoutMap, progressOf, stateOf, isReady, isClosed, nextText, keeperOf } from '../../../lib/map-rules.js';
 import { dueText, groupOf } from '../../../lib/follow-rules.js';
+import { lineOfLead } from '../../../lib/lead-rules.js';
 import { askedFor } from './map-tab.js';
 import { peopleFor } from './map-fields.js';
 
@@ -68,7 +69,7 @@ function row(r, now) {
 
 function render(now = Date.now()) {
   const c = chosen(), rows = workRows(all, c, { now, week: session.week }), late = rows.filter((r) => r.late).length, waiting = rows.filter((r) => r.waiting).length;
-  const without = wonWithoutMap(all).filter((l) => c.line === 'all' || l.line === c.line).length;
+  const without = wonWithoutMap(all).filter((l) => c.line === 'all' || lineOfLead(l) === c.line).length;
   $('#workSum').replaceChildren(...[
     h('span', {}, h('strong', {}, String(rows.length)), ' in work'),
     late ? h('span', {}, h('strong', {}, String(late)), ' late') : null,
