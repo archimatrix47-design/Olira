@@ -227,6 +227,7 @@ export function composer(l, { onSent, draft } = {}) {
       onSent?.(r.inquiry);
     } catch (x) {
       if (/^draft_/.test(x.data?.code || '')) { began(''); status.textContent = x.message; toast(x.message, 'error'); return; }
+      if (x.data?.code === 'held_back') { status.textContent = x.message; toast(x.message, 'error'); body.focus(); return; } // still this draft: it waits for a correction
       status.textContent = x.status === 503 || x.status === 502 ? `${x.message} Use "Open in my email app" instead${pdf?.checked ? ', attach the PDF yourself' : ''}, then log it.` : x.message;
       toast(x.message, 'error');
       logSent.hidden = false;

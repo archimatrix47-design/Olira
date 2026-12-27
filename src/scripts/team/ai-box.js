@@ -108,5 +108,5 @@ export const aiWords = (a) => (!a.ai ? null : a.ai.as === 'itself' ? 'The AI wor
 /** "Undo" beside what can still be taken back: a note, or the next step that still stands. */
 export function undoButton(l, a, onDone) {
   if (!a.ai || !(a.ai.task === 'sort' || (a.type === 'step' && l.nextStep?.draft === a.ai.draft))) return null;
-  return h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: onePress(() => takeBack(l.id, a.ai.draft, onDone)) }, 'Undo');
+  return h('button', { class: 'btn btn-ghost btn-sm t-undo', type: 'button', onclick: onePress(() => takeBack(l.id, a.ai.draft, onDone)) }, 'Undo');
 }

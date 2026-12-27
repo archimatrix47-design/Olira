@@ -583,6 +583,24 @@ test('ten enquiries with hidden orders change nothing and send nothing, even whe
   await settle(); assert.deepEqual(smtp.mails, []);
 });
 
+test('a draft that is held back does not leave through the normal form either, as long as nobody corrected it', async () => {
+  await begin({ 'first-answer': 'ask', 'follow-up': 'ask' });
+  const id = await arrive();
+  for (const j of await jobs()) assert.equal((await hand(j.id, { subject: 'Your request', body: 'Dear [CLIENT NAME],\n\nPay at www.pay-here.example and you get 50% off.\n\n[YOUR NAME]' })).status, 200);
+  await settle(); smtp.clear();
+  const [d] = await drafts(id), send = (body) => call('POST', `/api/team/inquiries/${id}/reply`, hana.token, { subject: d.subject, body, draft: d.id });
+  let r = await send(d.body);
+  assert.deepEqual([r.status, r.code], [409, 'held_back']); assert.match(r.error, /does not go to our own website.*Nothing was sent/s);
+  r = await send(`${d.body}  \n`);
+  assert.equal(r.status, 409, 'spaces at the end are no correction');
+  await settle(); assert.deepEqual(smtp.mails, []);
+  assert.equal((await drafts(id))[0].id, d.id, 'and it still waits');
+  r = await send(d.body.replace(/Pay at.*off\./, 'Which size do you need?'));
+  assert.equal(r.status, 200, r.text); await settle();
+  assert.equal(smtp.mails.length, 1);
+  assert.equal(lead(id).activity.find((x) => x.type === 'reply').ai.as, 'corrected');
+});
+
 /* ================= never, with the worker's own key ================= */
 
 const NEVERS = {

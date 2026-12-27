@@ -15,6 +15,9 @@
 .t-ai-why ul + p { margin-top: 4px; }
 .a-tag.t-to-client { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); box-shadow: none; white-space: nowrap; }
 
+/* in the timeline, "Undo" under the line it takes back */
+.t-timeline .t-undo { justify-self: start; margin-left: -12px; }
+
 /* the manager's page: the work on the left, the rules on the right */
 .t-aw { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .t-aw-main, .t-aw-side { display: grid; gap: 16px; min-width: 0; }
@@ -42,7 +45,11 @@
 .t-aw-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
 .t-aw-offer p { margin: 0; flex: 1 1 200px; font-size: .875rem; }
 .t-aw-never { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .9375rem; color: var(--ink-2); }
-.t-aw-means summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: .875rem; font-weight: 600; }
+.t-aw-card summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: .875rem; font-weight: 600; list-style: none; }
+.t-aw-card summary::-webkit-details-marker { display: none; }
+.t-aw-card summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); flex: none; }
+.t-aw-card [open] > summary::before { transform: rotate(45deg); }
+.t-aw-card summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .t-aw-means dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: .875rem; }
 .t-aw-means dt { font-weight: 600; }
 .t-aw-means dd { margin: 0; color: var(--ink-2); }
