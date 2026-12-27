@@ -17,6 +17,7 @@
   "uses": [
     "enquiry-work",
     "request-map",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage"

@@ -13,6 +13,7 @@
   "checkedBy": "test/workspace.test.js covers who may change them.",
   "uses": [
     "image-upload",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage"

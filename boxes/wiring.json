@@ -402,6 +402,7 @@
     "product-pages",
     "seo",
     "share-pictures",
+    "site-basics",
     "site-data",
     "site-health",
     "site-shell",
@@ -485,6 +486,7 @@
     "product-pages",
     "seo",
     "share-pictures",
+    "site-basics",
     "site-data",
     "site-health",
     "site-shell",
@@ -532,6 +534,7 @@
     "page-speed",
     "product-pages",
     "scorecard",
+    "site-basics",
     "site-log",
     "sources",
     "staff-accounts",
@@ -622,6 +625,7 @@
     "page-speed",
     "product-pages",
     "scorecard",
+    "site-basics",
     "sources",
     "staff-accounts",
     "staff-ui",
@@ -2768,6 +2772,7 @@
     "product-pages",
     "seo",
     "share-pictures",
+    "site-basics",
     "site-data",
     "site-health",
     "site-shell",
@@ -2883,6 +2888,7 @@
     "product-pages",
     "seo",
     "share-pictures",
+    "site-basics",
     "site-data",
     "site-health",
     "site-shell",
@@ -2996,6 +3002,7 @@
    "reads": [],
    "uses": [
     "image-upload",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -3051,6 +3058,7 @@
    "guards": 0,
    "imports": [
     "image-upload",
+    "site-basics",
     "staff-ui"
    ],
    "calls": {},
@@ -3687,14 +3695,19 @@
    "does": "Small shared facts: who is calling, what counts as a bot, the site address, clean form text.",
    "kind": "foundation",
    "files": [
-    "lib/site-basics.js"
+    "lib/site-basics.js",
+    "lib/text.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/text.test.js"
+   ],
    "data": [],
    "reads": [],
    "uses": [],
    "usedBy": [
     "admin-sign-in",
+    "agri-catalogue",
+    "ai-access",
     "ai-worker",
     "analytics",
     "certificates",
@@ -3703,6 +3716,8 @@
     "enquiries",
     "enquiry-work",
     "notices",
+    "packaging-catalogue",
+    "partners",
     "request-map",
     "site-log",
     "staff-accounts",
@@ -3710,7 +3725,8 @@
     "staff-reminders",
     "storage",
     "tax-and-bank",
-    "web-guards"
+    "web-guards",
+    "work-week"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3721,7 +3737,7 @@
    "calls": {},
    "sends": [],
    "hears": [],
-   "checkedBy": "Used on every request; exercised through test/api.test.js."
+   "checkedBy": "The text cleaners in test/text.test.js; the rest is used on every request and exercised through test/api.test.js."
   },
   "site-data": {
    "name": "Site data for the build",
@@ -5633,6 +5649,7 @@
    "uses": [
     "enquiry-work",
     "request-map",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -5693,6 +5710,7 @@
    "imports": [
     "enquiry-work",
     "request-map",
+    "site-basics",
     "staff-accounts",
     "staff-ui"
    ],

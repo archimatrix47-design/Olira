@@ -1,0 +1,60 @@
+// One home for the text helpers (lib/text.js, work order WO-20). The copies that stood in the boxes
+// before are written out here as they were: whatever people type, and whatever is saved already,
+// comes out of the shared helper sign by sign as it came out of the copy it replaced.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as shared from '../lib/text.js';
+
+const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+const code = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.(m?js|ts|astro)$/.test(e.name))
+  .map((e) => path.relative(ROOT, path.join(e.parentPath || e.path, e.name)).replaceAll('\\', '/'));
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+/* ---------- what people type, and what breaks things ---------- */
+let seed = 20261227;
+const next = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+const PIECES = ['a', 'Zz', '9', ' ', '  ', '\t', '\n', '\r\n', '\r', '\u0000', '\u0007', '\u000b', '\u000c', '\u001b', '\u001f', '\u007f', '\u0085', '\u00a0', '\u200b', '\u2028', '\u202e', '\ufeff', 'é', 'e\u0301', 'ሰሊጥ', '芝麻', '🌱', '\ud83c', '&', '&amp;', '<b>', '"', "'", '`', '/', '-', '--', '.', ',', 'Kraft bags', 'O\'Neil & Sons', '18 x 8 x 22 cm', '1,200.50'];
+const SAID = [...PIECES, '', '   ', '\n\n', ...Array.from({ length: 4000 }, () => Array.from({ length: 1 + next(9) }, () => PIECES[next(PIECES.length)]).join(''))];
+const ODD = [undefined, null, 0, 42, -1.5, NaN, true, false, [], ['a'], {}, { toString: () => 'x' }, () => 'x'];
+const CAPS = [undefined, 0, 1, 5, 17, 80, 2000];
+/** The first value on which two helpers differ, in words, or null. */
+const differs = (one, two, { odd = ODD, caps = CAPS } = {}) => {
+  for (const v of [...SAID, ...odd]) for (const max of caps) { const a = one(v, max), b = two(v, max); if (a !== b) return `${typeof v === 'string' ? JSON.stringify(v) : typeof v} cut to ${max}: ${JSON.stringify(a)} and ${JSON.stringify(b)}`; }
+  return null;
+};
+
+/* ---------- the cleaners ---------- */
+const WAS = {
+  'site-basics clean': [shared.clean, (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max) : '')],
+  'site-basics oneLine': [shared.oneLine, (v, max) => WAS['site-basics clean'][1](typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ') : v, max)],
+  'certificates clean': [shared.spaced, (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')],
+  'enquiry text': [shared.tidy, (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '')],
+  'map-rules text': [shared.tidy, (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '')],
+  'agri-products words': [(v) => shared.tidy(v), (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() : '')],
+  'packaging-rules and partners clean': [shared.joined, (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '')],
+  'agri-products text': [shared.asTyped, (v, most) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, most) : '')],
+};
+
+test('each cleaner gives what the copy it replaced gave, for every kind of text', () => {
+  for (const [name, [now, was]] of Object.entries(WAS)) assert.equal(differs(now, was), null, name);
+});
+
+test('the cleaners are not the same, and the difference between them is known', () => {
+  const s = ' a\tb\u0007c  d\n';
+  assert.deepEqual(Object.fromEntries(['clean', 'oneLine', 'tidy', 'spaced', 'joined'].map((k) => [k, shared[k](s, 50)])), { clean: 'a\tbc  d', oneLine: 'a bc  d', tidy: 'a b c d', spaced: 'a b c  d', joined: 'abc  d' });
+  assert.equal(shared.asTyped(s, 4), ' a\tb', 'only cut');
+  assert.equal(shared.asTyped(12.5, 9), '12.5'); assert.equal(shared.tidy(12.5, 9), '', 'the others take text only');
+  assert.ok(differs(shared.spaced, shared.tidy) && differs(shared.joined, shared.spaced) && differs(shared.clean, shared.joined), 'the check sees a wrong one');
+});
+
+// These keep a pattern of their own, each for a reason: the bag design keeps the ends as typed, a file name
+// loses more signs than these, an email subject is cut nowhere, and what checks the AI worker's answers is
+// not touched by a change made for something else.
+const OWN = { 'lib/ai-answers.js': 1, 'lib/certificates.js': 1, 'lib/enquiries.js': 1, 'lib/enquiry-mail.js': 1, 'lib/site-basics.js': 1, 'lib/workspace.js': 1, 'lib/text.js': 2 };
+test('no box has a text cleaner of its own again', () => {
+  const found = {};
+  for (const f of [...code('lib'), ...code('src')]) { const n = (read(f).match(/\[[^\]\n]*\\u0000-\\u00/g) || []).length; if (n) found[f] = n; }
+  assert.deepEqual(found, OWN);
+});
