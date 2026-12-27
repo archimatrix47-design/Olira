@@ -210,7 +210,11 @@ async function undo(list) {
       r.confirm.hidden = !confirmedLine(r.p);
       r.initial = JSON.stringify(r.values());
       back.push(r.p.name);
-    } catch (x) { if (x.status === 401) return; failed.push(`${r.p.name}: ${x.message}`); }
+    } catch (x) {
+      if (x.status === 401) return;
+      // saved again since (a colleague, the product form, a spreadsheet): what is on this screen may be old
+      failed.push(`${r.p.name}: ${x.message}${x.status === 409 ? ' Reload the page to see its numbers as they are now.' : ''}`);
+    }
   }
   mark();
   if (back.length) { const m = `Undone: ${back.join(', ')} ${back.length === 1 ? 'is' : 'are'} as before.`; toast(m); say(m); }

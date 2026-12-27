@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { bigJump, changeWords } from '../lib/catalogue-facts.js';
+import { toCsv, parseCsv } from '../lib/facts-csv.js';
 
 for (const key of ['NODE_ENV', 'PORT', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM_NAME', 'RECIPIENT_EMAIL', 'CORS_ORIGINS', 'SITE_URL']) process.env[key] = '';
 process.env.NODE_ENV = 'test';
@@ -90,4 +91,36 @@ test('Undo puts back the numbers and the day the price was confirmed; once, by w
   // the visitor's answer never carries the undo record or a price
   const pub = await (await fetch(`${base}/api/packaging-products`, { headers: { 'User-Agent': UA } })).text();
   assert.doesNotMatch(pub, /undo|pricePer1000|15,?000/);
+});
+
+test('a later save by anyone else, the product form or a spreadsheet, ends the Undo: it never puts back over their numbers', async () => {
+  const a = (await call('POST', '/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).token;
+  const hana = await member(a, 'Mekdes', 'pack'), dawit = await member(a, 'Yonas', 'pack');
+  const url = '/api/team/packaging-products/pk_fries/minimums';
+  // the product form: Hana saves a minimum, Yonas changes it in the product form
+  await call('POST', url, hana, { minOrder: 4000 });
+  const full = (await call('GET', '/api/packaging-products?scope=team', dawit));
+  const form = (Array.isArray(full) ? full : Object.values(full)).find((p) => p?.id === 'pk_fries');
+  assert.equal((await call('POST', '/api/team/packaging-products', dawit, { product: { ...form, minOrder: 6000 } })).status, 200);
+  assert.equal(stored('pk_fries').undo, undefined, 'the product form drops it');
+  const late = await call('POST', `${url}/undo`, hana, {});
+  assert.equal(late.status, 409);
+  assert.match(late.error, /saved again since, by you or a colleague/);
+  assert.equal(stored('pk_fries').minOrder, 6000, 'Yonas\'s number stays');
+  // the spreadsheet: Hana saves again, a spreadsheet changes this product's minimum
+  await call('POST', url, hana, { minOrder: 4500 });
+  assert.ok(stored('pk_fries').undo, 'Undo is there after her save');
+  edit('pk_burger', (p) => { p.undo = { by: 'someone', at: new Date().toISOString(), minOrder: 1 }; });
+  const dl = await fetch(`${base}/api/team/packaging-products/facts.csv`, { headers: { 'User-Agent': UA, Authorization: `Bearer ${dawit}` } });
+  const rows = parseCsv(await dl.text());
+  const row = rows.findIndex((r) => r[0] === 'pk_fries' && r[2] === '');
+  rows[row][8] = '7000';
+  const sheet = await call('POST', '/api/team/packaging-products/facts', dawit, { csv: toCsv(rows), apply: true });
+  assert.equal(sheet.applied, true, JSON.stringify(sheet.errors));
+  assert.equal(stored('pk_fries').undo, undefined, 'the spreadsheet drops it on the products it changes');
+  assert.ok(stored('pk_burger').undo, 'and only on those');
+  assert.equal((await call('POST', `${url}/undo`, hana, {})).status, 409);
+  assert.equal(stored('pk_fries').minOrder, 7000);
+  // the screen tells her what to do then
+  assert.match(fs.readFileSync(new URL('../src/scripts/team/minimums.js', import.meta.url), 'utf8'), /x\.status === 409 \? ' Reload the page to see its numbers as they are now\.' : ''/);
 });
