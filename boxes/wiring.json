@@ -2909,6 +2909,7 @@
     "staff-reminders",
     "staff-ui",
     "storage",
+    "web-guards",
     "work-week"
    ],
    "usedBy": [
@@ -2971,6 +2972,11 @@
      "name": "readTeam",
      "from": "staff-accounts",
      "as": "readTeam"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
     },
     {
      "name": "seen",
@@ -4557,6 +4563,7 @@
    "tests": [
     "test/csp.test.js",
     "test/white-hat-2.test.js",
+    "test/white-hat-3.test.js",
     "test/white-hat.test.js"
    ],
    "data": [],
@@ -4577,6 +4584,7 @@
     "enquiry-work",
     "marketing-tags",
     "quote-pdf",
+    "request-map",
     "search-verification",
     "staff-accounts"
    ],

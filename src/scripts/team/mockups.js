@@ -4,7 +4,7 @@ import { $, $$, h, api, toast, confirmDialog } from '../admin/api.js';
 import { sizesOf, defaultDesign, isSample, sampleLeft, nameForBag, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, artworkAdvice } from '../mockup/engine.js';
 import { checkLogo, removeBox } from '../mockup/logo-check.js';
 import { leads, putLead, OPEN, session } from './session.js';
-import { fileBlob, replace as replaceLead } from './inbox.js';
+import { fileBlob, replace as replaceLead, gone } from './inbox.js';
 
 let bound = false;
 let bags = [];
@@ -316,6 +316,7 @@ function bind() {
       fd.append('file', new File([blob], name('png'), { type: 'image/png' }));
       fd.append('kind', 'mockup');
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/files`, { method: 'POST', form: fd });
+      if (!r.inquiry) { all = all.filter((x) => x.id !== l.id); gone(l.id); renderLeads(); $('#tmLead').value = ''; pickLead('', false); return toast(r.warning, 'error'); }
       putLead(r.inquiry);
       all = all.map((x) => (x.id === l.id ? r.inquiry : x));
       replaceLead(r.inquiry);

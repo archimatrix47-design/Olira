@@ -96,7 +96,7 @@ plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFi
 plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
 const { workWeek } = plug('work-week', registerWorkWeek, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, teamAuth });
 const reminders = plug('staff-reminders', registerStaffReminders, { dataDir, readJsonFile, writeJsonFile, audit, logError, teamAuth, adminAuth, sendEmail, loadEmailConfig, workWeek });
-const maps = plug('request-map', registerRequestMap, { dataDir, repoDataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, readTeam, seen: work.seen, handedOver: reminders.handedOver });
+const maps = plug('request-map', registerRequestMap, { dataDir, repoDataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, readTeam, makeRateLimiter, seen: work.seen, handedOver: reminders.handedOver });
 const { recordInquiry, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts, leads, logError });
 const { mayConfirm } = plug('confirmation-limits', registerConfirmationLimits, { dataDir, readJsonFile, writeJsonFile, tokenSecret, audit, logError });
 plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEmail, loadEmailConfig, parseIntake: work.parseIntake, saveIntakeFiles: work.saveIntakeFiles, teamEmailsFor, managerEmails, workspaceUrl: work.workspaceUrl, catalogue, agriProducts, recordInquiry, mayConfirm, workWeek });

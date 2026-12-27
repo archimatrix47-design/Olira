@@ -11,6 +11,7 @@
   "tests": [
     "test/csp.test.js",
     "test/white-hat-2.test.js",
+    "test/white-hat-3.test.js",
     "test/white-hat.test.js"
   ],
   "uses": [

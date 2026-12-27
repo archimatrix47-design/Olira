@@ -9,8 +9,8 @@ const header = (raw, name) => {
   return m ? m[1].replace(/=\?UTF-8\?Q\?(.*?)\?=/gi, (_x, t) => decode(t.replace(/_/g, ' '))).replace(/=\?UTF-8\?B\?(.*?)\?=/gi, (_x, t) => Buffer.from(t, 'base64').toString('utf8')) : '';
 };
 
-/** Start it: { port, mails: [{ from, to: [all recipients, bcc included], subject, body }], clear(), close() }. */
-export async function fakeSmtp() {
+/** Start it (before: waited for ahead of each "kept", for a slow server): { port, mails: [{ from, to: [all recipients, bcc included], subject, body }], clear(), close() }. */
+export async function fakeSmtp({ before = async () => {} } = {}) {
   const mails = [];
   const server = net.createServer((socket) => {
     let buf = '', data = null, from = '', to = [], auth = 0;
@@ -27,7 +27,7 @@ export async function fakeSmtp() {
           data = null;
           mails.push({ from, to, subject: header(raw, 'Subject'), replyTo: header(raw, 'Reply-To'), body: decode(raw) });
           from = ''; to = [];
-          say('250 2.0.0 kept');
+          before().then(() => say('250 2.0.0 kept'));
           continue;
         }
         const nl = buf.indexOf('\r\n');
