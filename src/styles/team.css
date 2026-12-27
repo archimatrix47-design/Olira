@@ -555,3 +555,5 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-start-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; color: var(--ink-2); font-size: .875rem; }
 .t-start-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--link, var(--accent)); }
 .t-start-foot .btn { min-height: 44px; }
+/* a company name too long for the bag: said under "Main text" (SX-8) */
+.t-name-note { margin: 6px 0 0; font-weight: 600; color: var(--ink); }

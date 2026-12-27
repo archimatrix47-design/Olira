@@ -31,6 +31,18 @@ export const isSample = (t) => SAMPLES.includes(String(t || '').trim().toLowerCa
 /** The first sample text still on a design ("YOUR BRAND", or the dashed "YOUR LOGO" box without a logo), or '' when there is none. */
 export const sampleLeft = (d) => (d?.mode === 'artwork' ? ''
   : [d?.text1, d?.text2].map((t) => String(t || '').trim()).find(isSample) || (!d?.logo && d?.placeholder !== false ? 'YOUR LOGO' : ''));
+/**
+ * A company name for the bag's main line (18 characters): cut at a whole word where there is one,
+ * so "Example Ethiopian Coffee Roasters" shows "Example Ethiopian", never "Example Ethiopian " or half a
+ * word. { text, cut }: cut says the name did not fit, so the screen tells the team (SX-8).
+ */
+export function nameForBag(name, max = 18) {
+  const full = String(name || '').trim().replace(/\s+/g, ' ');
+  if (full.length <= max) return { text: full, cut: false };
+  const words = full.slice(0, max + 1).split(' ');
+  const whole = words.length > 1 ? words.slice(0, -1).join(' ').replace(/[\s,;:&-]+$/, '') : '';
+  return { text: whole || full.slice(0, max), cut: true };
+}
 // a photo with its print corners: the rule lives in catalogue-facts.js, shared with the catalogue and staff screens
 export { hasPhotoMockup as usableInStudio } from '../../../lib/catalogue-facts.js';
 

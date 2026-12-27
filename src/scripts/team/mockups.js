@@ -1,7 +1,7 @@
 // Packaging workspace: Mockups. The same renderer as the public studio, with
 // the client's own files as logo sources and saving the result to the enquiry.
 import { $, $$, h, api, toast, confirmDialog } from '../admin/api.js';
-import { sizesOf, defaultDesign, isSample, sampleLeft, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, artworkAdvice } from '../mockup/engine.js';
+import { sizesOf, defaultDesign, isSample, sampleLeft, nameForBag, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, artworkAdvice } from '../mockup/engine.js';
 import { checkLogo, removeBox } from '../mockup/logo-check.js';
 import { leads, putLead, OPEN, session } from './session.js';
 import { fileBlob, replace as replaceLead } from './inbox.js';
@@ -11,6 +11,8 @@ let bags = [];
 let all = [];
 const state = { bag: null, lead: '', logoName: '', artworkName: '', ...defaultDesign() };
 let filledWith = ''; // the company name put on the bag when its client was chosen
+/** The line under "Main text" that says a company name was too long for the bag (SX-8); '' hides it. */
+const nameNote = (text) => { const n = $('#tmText1Note'); if (n) { n.textContent = text; n.hidden = !text; } };
 let current = null, pending = 0;
 let guides = null;     // centre lines shown while a drag is snapped to them
 let logoCheck = null;  // what the logo check found in the logo on the bag
@@ -56,6 +58,7 @@ function renderLeads() {
 
 async function pickLead(id, applyDesign) {
   state.lead = id;
+  if (applyDesign) nameNote(''); // a note about the client chosen before goes with it
   const l = all.find((x) => x.id === id);
   $('#tmSave').disabled = !l;
   $('#tmSaveNote').textContent = l ? `Saves the picture to ${l.name || 'the enquiry'}'s files, ready to attach to a reply.` : 'Choose an enquiry above to save the mockup to it. Saved mockups can be attached to a reply.';
@@ -100,7 +103,12 @@ async function pickLead(id, applyDesign) {
   if (applyDesign && state.mode === 'brand') {
     // a client without a studio design: their company name on the bag and the second line empty,
     // never the sample text, nor the company of the client chosen before; what the team typed stays (SX-8)
-    if (!state.text1.trim() || isSample(state.text1) || state.text1 === filledWith) state.text1 = filledWith = String(l.company || '').trim().slice(0, 18);
+    if (!state.text1.trim() || isSample(state.text1) || state.text1 === filledWith) {
+      const fit = nameForBag(l.company);
+      state.text1 = filledWith = fit.text;
+      // too long for the bag: cut at a whole word, and said beside the field
+      nameNote(fit.cut ? `${String(l.company).trim()} is too long for the bag: check the name.` : '');
+    }
     if (isSample(state.text2)) state.text2 = '';
     $('#tmText1').value = state.text1; $('#tmText2').value = state.text2;
     draw();
@@ -245,7 +253,7 @@ function bind() {
     if (l && f) useLeadFile(l, f);
   });
   $$('input[name="tmInk"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { state.ink = r.value; draw(); } }));
-  $('#tmText1').addEventListener('input', (e) => { state.text1 = e.target.value; draw(); });
+  $('#tmText1').addEventListener('input', (e) => { state.text1 = e.target.value; nameNote(''); draw(); });
   $('#tmText2').addEventListener('input', (e) => { state.text2 = e.target.value; draw(); });
   $('#tmText1').value = state.text1; $('#tmText2').value = state.text2;
   $('#tmScale').addEventListener('input', (e) => { state.scale = +e.target.value / 100; e.target.setAttribute('aria-valuetext', `${e.target.value} percent`); draw(); });
