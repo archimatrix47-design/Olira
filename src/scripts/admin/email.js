@@ -1,6 +1,10 @@
 // Admin screen: the mail account the site sends from, and a test message.
 import { $, h, api, save, toast, formatDate } from './api.js';
 import { bindOnce, invalid } from './form-help.js';
+import { mailProblem } from '../../../lib/mail-words.js';
+
+/** The mail server's own words, folded away for the technical helper (SX-13). */
+const details = (said) => h('details', { class: 'a-details' }, h('summary', {}, 'Details'), h('p', {}, `The mail server answered: ${said}`));
 
 export async function showEmail() {
   const form = $('#emailForm');
@@ -38,7 +42,7 @@ async function loadReminders() {
   try {
     const r = await api('/api/admin/reminders');
     box.checked = r.on;
-    out.textContent = r.lastRun ? `The reminder job last ran ${formatDate(r.lastRun)}.` : 'The reminder job has not run yet: until its cron job is set up in cPanel, only the hand-over email goes out.';
+    out.textContent = r.lastRun ? `The reminder job last ran ${formatDate(r.lastRun)}.` : 'The reminder job has not run yet: until your technical helper switches it on, only the hand-over email goes out.';
     // what went wrong in the last run, in plain words, with the step that fixes it
     const warn = $('#remindProblem');
     const lines = [];
@@ -60,19 +64,24 @@ async function testEmail() {
     out.textContent = `Sent to ${r.to}. Check that inbox: if it arrived, enquiries will too. If it is not there in a few minutes, look in spam.`;
   } catch (e) {
     out.className = 'a-test-result is-error';
-    out.textContent = e.status === 400 ? e.message : `It did not send. The mail server answered: ${e.message}`;
+    // plain words and one next step; the server's own words behind Details (SX-13)
+    if (e.status === 400) out.textContent = e.message;
+    else { const p = mailProblem(e.message); out.replaceChildren(h('span', {}, `It did not send. ${p.text} ${p.step}`), details(e.message)); }
   } finally {
     btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Send a test email';
+    loadEmail(); // the state at the top follows the last test
   }
 }
 async function loadEmail() {
   const form = $('#emailForm'), state = $('#emailState');
   try {
-    const c = await api('/api/email-config');
+    const [c, last] = await Promise.all([api('/api/email-config'), api('/api/admin/health').then((s) => s?.email).catch(() => null)]);
     for (const n of ['smtpHost', 'smtpPort', 'smtpUser', 'recipientEmail', 'fromName']) form.elements[n].value = c?.[n] ?? '';
     const ok = c?.smtpHost && c?.smtpUser && c?.recipientEmail;
-    state.className = `a-status ${ok ? 'on' : 'off'}`;
-    state.textContent = ok ? `Sending to ${c.recipientEmail}` : 'Not set up';
+    // set up is not the same as working: no green state while the last test email failed (SX-13)
+    const failed = ok && last?.ok === false;
+    state.className = `a-status ${ok && !failed ? 'on' : 'off'}`;
+    state.textContent = failed ? 'Last test email failed' : ok ? `Sending to ${c.recipientEmail}` : 'Not set up';
     // the server's own settings win over this form (WO-12 follow-up)
     const src = $('#emailSource');
     src.hidden = c?.source !== 'environment';

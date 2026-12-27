@@ -243,6 +243,11 @@
 .a-test-result.is-error { background: var(--danger-subtle); color: var(--danger); }
 .a-test-result p { margin: 0 0 6px; }
 .a-test-result summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; } /* the helper's details (WO-12 follow-up) */
+/* the technical words, folded under "Details" for the helper (SX-13) */
+.a-details { margin-top: 2px; }
+.a-details summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+.a-details p { margin: 0 0 6px; font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.a-test-result .a-details summary, .a-test-result .a-details p { color: inherit; }
 
 /* the activity log: a day heading, then time and what happened */
 .a-activity { list-style: none; margin: 0; padding: 0; display: grid; }

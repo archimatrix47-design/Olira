@@ -231,7 +231,8 @@
    "files": [
     "lib/admin-tools.js",
     "src/scripts/admin/activity.js",
-    "src/components/admin/views/Activity.astro"
+    "src/components/admin/views/Activity.astro",
+    "lib/mail-words.js"
    ],
    "tests": [
     "test/admin-tools.test.js"
@@ -1330,12 +1331,14 @@
    "guards": 1,
    "imports": [
     "admin-panel",
+    "admin-tools",
     "staff-ui",
     "staging"
    ],
    "calls": {
     "admin-tools": [
-     "/api/admin/email-test"
+     "/api/admin/email-test",
+     "/api/admin/health"
     ],
     "staff-reminders": [
      "/api/admin/reminders"

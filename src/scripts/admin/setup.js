@@ -7,6 +7,7 @@ import { statusIcon } from './widgets.js';
 import { int } from '../../../lib/format.js';
 import { certAlerts, certHealth } from './cert-alerts.js';
 import { inStudio } from '../../../lib/catalogue-facts.js';
+import { mailProblem } from '../../../lib/mail-words.js';
 
 const view = () => $('[data-view="overview"]');
 
@@ -16,7 +17,7 @@ export async function show() {
     const [setup, prods, bags, site] = await Promise.all([store.setup(), store.products().catch(() => null), store.packaging().catch(() => null), api('/api/admin/health').catch(() => null)]);
     renderAttention(setup, site);
     renderSite(site);
-    renderHealth(setup, prods, bags);
+    renderHealth(setup, prods, bags, site);
     renderAccounts(setup.team);
   } catch (e) {
     if (e.status !== 401) toast(e.message, 'error');
@@ -30,14 +31,15 @@ const members = (team) => (team?.members || []).filter((m) => m.active !== false
 
 function renderAttention(setup, site) {
   const items = [];
-  const add = (level, title, text, href, action) => items.push({ level, title, text, href, action });
+  // detail: the technical words, behind "Details" for the helper (SX-13)
+  const add = (level, title, text, href, action, detail) => items.push({ level, title, text, href, action, detail });
   const st = setup.status;
   // null means the settings could not be read, which is not the same as "not set up"
   if (setup.email && !setup.email.smtpHost) add('high', 'Email delivery is not set up', 'Enquiries are saved, but no one is notified, buyers get no confirmation and the teams cannot send replies from their workspaces.', '#email', 'Set up');
   if (st?.undelivered30) add('high', `${st.undelivered30} ${st.undelivered30 === 1 ? 'enquiry notification' : 'enquiry notifications'} did not go out in 30 days`, 'The enquiries are safe in the workspaces. Check the mail account so the next ones arrive.', '#email', 'Check email');
   if (site?.checks?.failing?.length) add('high', 'The server reports a problem', `${site.checks.failing.map((k) => CHECK_NAME[k] || k).join(', ')}. See Site health below, and ask the hosting company if it stays.`, null, null);
-  if (site?.email && site.email.ok === false) add('high', 'The last test email failed', `The mail server answered: ${site.email.error}`, '#email', 'Check email');
-  if (site?.backup?.late) add('high', site.backup.at ? 'No backup for more than 48 hours' : 'No backup has been made yet', `${site.backup.at ? `The last one is from ${backupTime(site.backup.at)}. ` : ''}The enquiries, the photos and the settings should be copied every night. Check the nightly job in cPanel, Cron Jobs.`, null, null);
+  if (site?.email && site.email.ok === false) { const p = mailProblem(site.email.error); add('high', 'The last test email failed', `${p.text} ${p.step}`, '#email', 'Check email', site.email.error ? `The mail server answered: ${site.email.error}` : ''); }
+  if (site?.backup?.late) add('high', site.backup.at ? 'No backup for more than 48 hours' : 'No backup has been made yet', `${site.backup.at ? `The last one is from ${backupTime(site.backup.at)}. ` : ''}The enquiries, the photos and the settings should be copied every night. Ask your technical helper to check the nightly backup.`, null, null, BACKUP_JOB);
   if (st?.formFails30) add('high', `Visitors saw a sending error ${st.formFails30} ${st.formFails30 === 1 ? 'time' : 'times'} in 30 days`, 'The form offered them WhatsApp, email or a call instead. Check the email settings.', '#email', 'Check email');
   const people = members(setup.team);
   if (setup.team && !people.some((m) => m.role === 'manager')) add('medium', 'No manager account', 'Nobody oversees the enquiries of both lines or hands them out. Add a person with the Manager role.', '#team', 'Add a manager');
@@ -48,14 +50,17 @@ function renderAttention(setup, site) {
   for (const c of certAlerts(setup.certs)) add(c.level, c.title, c.text, '#certifications', c.level === 'high' ? 'Renew' : 'Upload');
   if (!items.length) add('ok', 'Nothing needs attention', 'Email delivery works and every role has someone on it.', null, null);
   $('#ovAttention').replaceChildren(...items.map((i) => h('li', { class: `is-${i.level}` },
-    h('div', {}, h('strong', {}, i.title), h('span', {}, i.text)),
+    h('div', {}, h('strong', {}, i.title), h('span', {}, i.text), i.detail ? h('details', { class: 'a-details' }, h('summary', {}, 'Details'), h('p', {}, i.detail)) : null),
     i.href ? h('a', { class: `btn btn-sm ${i.level === 'high' ? 'btn-primary' : 'btn-secondary'}`, href: i.href }, i.action) : null)));
 }
 
 // Designable in the studio: a photo with print corners, or a measured box shown in 3D
 // (catalogue-facts.js, the same rule as the packaging page).
 
-function renderHealth(setup, prods, bags) {
+// for the technical helper: where the nightly backup is set up (CPANEL_DEPLOY.md, Cron jobs)
+const BACKUP_JOB = 'cPanel, Cron Jobs: the job at 03:15 that runs scripts/backup-data.sh. Its log is olira-backups/backup.log.';
+
+function renderHealth(setup, prods, bags, site) {
   const list = prods || [];
   const withPhoto = list.filter((p) => p.image).length;
   const shown = bags || [];
@@ -65,7 +70,9 @@ function renderHealth(setup, prods, bags) {
   const rows = [
     setup.email === null
       ? ['optional', 'Email delivery', 'Could not check just now. Open Email delivery to see the settings', '#email']
-      : [setup.email.smtpHost ? 'ok' : 'todo', 'Email delivery', setup.email.smtpHost ? `Enquiries go to ${setup.email.recipientEmail}, with copies to the teams` : 'Not set up, so nobody is notified', '#email'],
+      // set up is not working: a tick only while the last test email did not fail (SX-13)
+      : site?.email?.ok === false && setup.email.smtpHost ? ['todo', 'Email delivery', `Set up, but the last test email failed. ${mailProblem(site.email.error).text}`, '#email']
+        : [setup.email.smtpHost ? 'ok' : 'todo', 'Email delivery', setup.email.smtpHost ? `Enquiries go to ${setup.email.recipientEmail}, with copies to the teams` : 'Not set up, so nobody is notified', '#email'],
     [setup.contacts?.phones?.length ? 'ok' : 'todo', 'Phone numbers', setup.contacts?.phones?.length ? `${setup.contacts.phones.length} phone ${setup.contacts.phones.length === 1 ? 'number' : 'numbers'} for the call and WhatsApp buttons` : 'No phone number saved', '#company'],
     [...certHealth(setup.certs), '#certifications'],
     [setup.branding?.logo ? 'ok' : 'optional', 'Logo', setup.branding?.logo ? 'Your uploaded logo is in use' : 'The original logo is in use. Upload a sharper one any time', '#logo'],
@@ -103,12 +110,12 @@ function renderSite(site) {
   const fact = (dt, dd, small) => h('div', {}, h('dt', {}, dt), h('dd', {}, dd, small ? h('small', {}, small) : null));
   box.replaceChildren(
     fact('Checks', bad.length ? `${bad.length} failing` : 'All passing', bad.length ? bad.map((k) => CHECK_NAME[k] || k).join(', ') : 'Data and uploads can be saved, the build is in place'),
-    fact('Website built', site.built ? timeAgo(site.built) : 'Unknown', site.built ? formatDate(site.built) : 'The last deploy builds it'),
+    fact('Website built', site.built ? timeAgo(site.built) : 'Unknown', site.built ? formatDate(site.built) : 'Built each time the website is updated'),
     fact('Running since', timeAgo(site.startedAt), `Node.js ${site.node}`),
     fact('Data and uploads', `${bytes(site.dataBytes)} and ${bytes(site.uploadsBytes)}`, 'Enquiries, settings, files and photos'),
     fact('Free disk space', site.disk ? bytes(site.disk.free) : 'Unknown', lowDisk ? 'Low: ask the hosting company for more, or remove old files' : site.disk ? `of ${bytes(site.disk.total)}` : 'Not reported on this server'),
     fact('Last test email', site.email ? (site.email.ok ? 'Delivered to the mail server' : 'Failed') : 'Not sent yet', site.email ? `${timeAgo(site.email.at)}, to ${site.email.to}` : h('a', { href: '#email' }, 'Send one from Email delivery')),
-    site.backup ? fact('Last backup', site.backup.at ? `${backupTime(site.backup.at)}${site.backup.enquiries == null ? '' : `, ${int(site.backup.enquiries)}\u00a0${site.backup.enquiries === 1 ? 'enquiry' : 'enquiries'}`}` : 'None yet', site.backup.late ? site.backup.at ? 'More than 48 hours ago: check the nightly job in cPanel, Cron Jobs' : 'Switch on the nightly job in cPanel, Cron Jobs' : null) : '',
+    site.backup ? fact('Last backup', site.backup.at ? `${backupTime(site.backup.at)}${site.backup.enquiries == null ? '' : `, ${int(site.backup.enquiries)}\u00a0${site.backup.enquiries === 1 ? 'enquiry' : 'enquiries'}`}` : 'None yet', site.backup.late ? site.backup.at ? 'More than 48 hours ago: ask your technical helper to check the nightly backup' : 'Ask your technical helper to switch on the nightly backup' : null) : '',
     enquiriesFact(site.enquiries, fact),
   );
 }

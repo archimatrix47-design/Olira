@@ -7,7 +7,8 @@
   "files": [
     "lib/admin-tools.js",
     "src/scripts/admin/activity.js",
-    "src/components/admin/views/Activity.astro"
+    "src/components/admin/views/Activity.astro",
+    "lib/mail-words.js"
   ],
   "tests": [
     "test/admin-tools.test.js"

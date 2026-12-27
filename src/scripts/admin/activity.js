@@ -23,7 +23,9 @@ function row(it) {
     h('time', { datetime: it.at }, time.format(d)),
     h('div', {},
       h('strong', {}, it.text),
-      h('span', {}, [KIND[it.kind], it.device, it.ip ? `from ${it.ip}` : null].filter(Boolean).join(', '))));
+      h('span', {}, [KIND[it.kind], it.device, it.ip ? `from ${it.ip}` : null].filter(Boolean).join(', ')),
+      // the technical words, for the helper (SX-13)
+      it.detail ? h('details', { class: 'a-details' }, h('summary', {}, 'Details'), h('p', {}, it.detail)) : null));
 }
 
 /** Several sign-ins in a row (newest first): one line naming who, opening to each. */
