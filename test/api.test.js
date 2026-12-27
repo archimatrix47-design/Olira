@@ -185,7 +185,7 @@ test('admin can save integrations with a token', async () => {
 test('agriculture products belong to the agriculture team, and reorder without dropping or inventing items', async () => {
   const auth = await staffAuth('agri');
   const before = (await (await get('/api/products')).json()).map((p) => p.id);
-  for (const id of ['a', 'b', 'c']) assert.equal((await post('/api/products', { product: { id, name: id.toUpperCase(), description: id } }, auth)).status, 200);
+  for (const id of ['a', 'b', 'c']) assert.equal((await post('/api/products', { product: { name: id.toUpperCase(), description: id } }, auth)).status, 200);
   // the old replace-everything body is gone: one product at a time
   assert.equal((await post('/api/products', { products: [{ id: 'z', name: 'Z', description: 'z' }] }, auth)).status, 400);
   // a photo must be one of ours

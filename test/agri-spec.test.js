@@ -47,7 +47,8 @@ test('the agriculture team saves a specification; a save without one keeps it', 
   const agri = await member('agri', 'agri.spec@example.com'), pack = await member('pack', 'pack.spec@example.com');
   const base = { id: 'spec-test-sesame', name: 'Spec Test Sesame', category: 'Sesame', description: 'A test product for the specification.' };
   assert.equal((await req('POST', '/api/products', { token: pack, body: { product: { ...base, spec: { moisture: '6% max' } } } })).status, 403, 'not the packaging team');
-  const r = await (await req('POST', '/api/products', { token: agri, body: { product: { ...base, spec: { moisture: '6% max', oil: '50% min', hack: '<script>' } } } })).json();
+  const r = await (await req('POST', '/api/products', { token: agri, body: { product: { ...base, id: undefined, spec: { moisture: '6% max', oil: '50% min', hack: '<script>' } } } })).json();
+  assert.equal(r.product.id, base.id, 'a new product gets its id from its name');
   assert.deepEqual(r.product.spec, { moisture: '6% max', oil: '50% min' });
   const again = await (await req('POST', '/api/products', { token: agri, body: { product: { ...base, description: 'Changed description.' } } })).json();
   assert.deepEqual(again.product.spec, { moisture: '6% max', oil: '50% min' }, 'kept when the form leaves it out');

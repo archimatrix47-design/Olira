@@ -67,6 +67,13 @@ fi
 use_node
 wasm_fit
 
+# one at a time with another deploy and the nightly refresh, from here to the restart: the copy below
+# would clear the folder they build in
+. "$REPO/scripts/pages-lock.sh"
+pages_lock "$APP" 600 || { echo "deploy: ERROR: another deploy or the nightly refresh is still running after ten minutes. Nothing was changed; press Deploy again later." >&2; exit 1; }
+trap 'pages_unlock' EXIT
+trap 'exit 1' HUP INT TERM
+
 # Copy the code in. Kept: .git (none here), node_modules (a link into nodevenv),
 # tmp (the restart trigger), dist (rebuilt below; dist-before is the old one, for the moment
 # it takes to change them), and .env if one exists.

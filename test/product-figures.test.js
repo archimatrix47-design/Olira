@@ -24,7 +24,7 @@ function counts({ days = {}, inquiries = [], readable = true } = {}) {
   const app = { post: (p, ...h) => { routes[`POST ${p}`] = h.at(-1); }, get: (p, ...h) => { routes[`GET ${p}`] = h.at(-1); } };
   const pass = () => (req, res, next) => next?.();
   const box = registerAnalytics(app, {
-    dataDir: 'nowhere', readJsonFile: () => file, writeJsonFile: () => true, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass,
+    dataDir: 'nowhere', distPath: 'nowhere', readJsonFile: () => file, writeJsonFile: () => true, tokenSecret: 'x'.repeat(32), makeRateLimiter: pass, roleAuth: pass,
     catalogue: () => PACK, agriProducts: () => AGRI, logError: () => {}, leads: { all: async () => { if (!readable) throw new Error('the store is away'); return inquiries; } },
   });
   const request = (o) => ({ headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/140', host: 'localhost', ...o.headers }, body: o.body || {}, query: o.query || {}, user: o.user, ip: '127.0.0.1', socket: { remoteAddress: '127.0.0.1' }, connection: { remoteAddress: '127.0.0.1' }, get() { return ''; } });

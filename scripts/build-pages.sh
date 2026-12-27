@@ -21,7 +21,7 @@ cd "$APP"
 if [ ! -d "$DIST" ] && [ -d "$OLD" ]; then mv "$OLD" "$DIST"; fi
 rm -rf "$NEXT" "$OLD"
 ASTRO_OUT_DIR="$NEXT" npm run build || fail "the pages could not be built (the reason is above)."
-[ -f "$NEXT/index.html" ] && [ -f "$NEXT/sitemap.xml" ] && [ -f "$NEXT/404.html" ] || fail "the build is not complete (no home page, sitemap or 404 page)."
+[ -f "$NEXT/index.html" ] && [ -f "$NEXT/sitemap.xml" ] && [ -f "$NEXT/404.html" ] && [ -n "$(ls "$NEXT/_astro" 2>/dev/null)" ] || fail "the build is not complete (no home page, sitemap, 404 page or styles)."
 if [ -d "$DIST" ]; then mv "$DIST" "$OLD" || fail "the old pages could not be moved aside."; fi
 if ! mv "$NEXT" "$DIST"; then
   if [ -d "$OLD" ]; then mv "$OLD" "$DIST"; fi

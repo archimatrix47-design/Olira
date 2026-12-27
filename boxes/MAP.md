@@ -290,5 +290,5 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **deploy-tools** | Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time. | static-site | 0 | 10 |
+| **deploy-tools** | Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time. | static-site | 0 | 11 |
 

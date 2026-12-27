@@ -8,8 +8,9 @@ const names = (list) => list.map((c) => c.name).join(', ');
 const fmt = (d) => staffDate(`${d}T09:00:00Z`); // "4 Sep 2026", the staff tools' one date style
 
 /** The products that name a certificate which is not on the website (GET /api/certifications/unlisted), as one item, or null. */
-function unlistedAlert(products, forManager) {
-  if (!Array.isArray(products) || !products.length) return null;
+function unlistedAlert(all, forManager) {
+  const products = (Array.isArray(all) ? all : []).filter((p) => p.names.length);
+  if (!products.length) return null;
   const one = products.length === 1, shown = products.slice(0, 3).map((p) => `${p.name} (${p.names.join(', ')})`);
   const teams = [...new Set(products.map((p) => (p.line === 'pack' ? 'packaging' : 'agriculture')))].join(' and the ');
   return {
@@ -19,10 +20,22 @@ function unlistedAlert(products, forManager) {
   };
 }
 
+/** The products with words that sound like a certificate nobody added ("Halal"), as one item, or null. */
+function askAlert(all) {
+  const products = (Array.isArray(all) ? all : []).filter((p) => p.ask?.length);
+  if (!products.length) return null;
+  const shown = products.slice(0, 3).map((p) => `${p.name} (${p.ask.join(', ')})`);
+  return {
+    level: 'medium',
+    title: `${products.length} ${products.length === 1 ? 'product may' : 'products may'} need a certificate`,
+    text: `${shown.join(', ')}${products.length > 3 ? ` and ${products.length - 3} more` : ''}. The website shows these words. Is there a certificate for them? If not, ask the team to take them out.`,
+  };
+}
+
 /** [{ level, title, text }] for the certifications that need someone, and the products that name a missing one. */
 export function certAlerts(certs, { forManager = false, unlisted = null } = {}) {
-  const named = unlistedAlert(unlisted, forManager);
-  if (!Array.isArray(certs)) return named ? [named] : [];
+  const named = [unlistedAlert(unlisted, forManager), askAlert(unlisted)].filter(Boolean);
+  if (!Array.isArray(certs)) return named;
   const out = [];
   const ask = forManager ? ' Ask the site administrator to' : '';
   const expired = certs.filter((c) => c.status === 'expired');
@@ -33,7 +46,7 @@ export function certAlerts(certs, { forManager = false, unlisted = null } = {}) 
   if (soon.length) out.push({ level: 'medium', title: `${soon[0].name} expires in ${soon[0].daysLeft} ${soon[0].daysLeft === 1 ? 'day' : 'days'}`, text: `On ${fmt(soon[0].validUntil)} it comes off the website.${soon.length > 1 ? ` ${soon.length - 1} more expire${soon.length === 2 ? 's' : ''} within 60 days.` : ''} Start the renewal with the issuer now.${ask ? `${ask} upload the new certificate when it arrives.` : ''}` });
   if (missing.length) out.push({ level: 'medium', title: `${missing.length} ${missing.length === 1 ? 'certification has' : 'certifications have'} no certificate uploaded`, text: `${names(missing)}. Buyers see "copy on request" instead of a document they can check, and importers often move on.${ask ? `${ask} upload the certificates.` : ' Upload the PDFs or scans.'}` });
   if (hidden.length) out.push({ level: 'medium', title: `${hidden.length} ${hidden.length === 1 ? 'certification is' : 'certifications are'} hidden until the certificate is uploaded`, text: `${names(hidden)}. Buyers do not see ${hidden.length === 1 ? 'it' : 'them'} yet.${ask ? `${ask} upload the certificates.` : ' Upload the PDFs or scans to put them on the website.'}` });
-  if (named) out.push(named);
+  out.push(...named);
   return out;
 }
 

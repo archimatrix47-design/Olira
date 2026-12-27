@@ -8,9 +8,8 @@
 # (successes go to the log; errors still reach cron's mail.) The backup runs at 03:15, so
 # the two never share the night's memory.
 #
-#   One at a time   a second run while one is going stops at once (a lock folder in the
-#                   app's tmp/, which a deploy leaves alone); a lock older than three hours
-#                   is from a run that was cut off and is cleared.
+#   One at a time   a run while another one or a deploy is going stops at once (one lock for
+#                   both, scripts/pages-lock.sh).
 #   Only if needed  it builds when the data the pages are made from has changed since the
 #                   last good build (DATA_FILES below, the files src/lib/site-data.ts reads),
 #                   when a certificate has ended since (WO-15: its name leaves the pages the
@@ -52,15 +51,12 @@ esac
 
 DIST="$APP/dist" NEXT="$APP/dist-next" OLD="$APP/dist-old"
 mkdir -p "$APP/tmp"
-LOCK="$APP/tmp/nightly-build.lock" STAMP="$APP/tmp/nightly-build.stamp"
+STAMP="$APP/tmp/nightly-build.stamp"
 
 # --- one at a time ---
-if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +180 2>/dev/null)" ]; then
-  rmdir "$LOCK" 2>/dev/null || true
-  echo "$(now) nightly: cleared a lock left by a run that was cut off."
-fi
-mkdir "$LOCK" 2>/dev/null || fail "another nightly build is still running; this one stops."
-trap 'rm -rf "$NEXT" "$OLD"; rmdir "$LOCK" 2>/dev/null || true' EXIT
+. "$(dirname "$0")/pages-lock.sh"
+pages_lock "$APP" || fail "another nightly build or a deploy is still running; this one stops."
+trap 'rm -rf "$NEXT" "$OLD"; pages_unlock' EXIT
 trap 'exit 1' HUP INT TERM
 
 # --- only when needed ---
@@ -112,7 +108,7 @@ if ! DATA_DIR="$DATA" UPLOADS_DIR="$APP-uploads" SITE_ENV="$SITE_ENV" ASTRO_OUT_
   fail "the build failed (the last lines are above, all of it in $log)."
 fi
 node scripts/precompress.mjs "$NEXT" >> "$log" 2>&1 || fail "the pages were built but could not be compressed (see $log)."
-[ -f "$NEXT/index.html" ] && [ -f "$NEXT/sitemap.xml" ] && [ -f "$NEXT/404.html" ] || fail "the build is not complete (no home page, sitemap or 404 page)."
+[ -f "$NEXT/index.html" ] && [ -f "$NEXT/sitemap.xml" ] && [ -f "$NEXT/404.html" ] && [ -n "$(ls "$NEXT/_astro" 2>/dev/null)" ] || fail "the build is not complete (no home page, sitemap, 404 page or styles)."
 if [ -d "$DIST" ]; then mv "$DIST" "$OLD" || fail "the old pages could not be moved aside."; fi
 if ! mv "$NEXT" "$DIST"; then
   [ -d "$OLD" ] && mv "$OLD" "$DIST"

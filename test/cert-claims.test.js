@@ -37,9 +37,9 @@ test('the names of certificates in a text, however they are written', () => {
   assert.deepEqual(certsNamed('ISO 22000 certified'), ['ISO 22000']);
   assert.deepEqual(certsNamed('iso22000:2018, GMP and HACCP'), ['ISO 22000', 'GMP', 'HACCP']);
   assert.deepEqual(certsNamed('Good manufacturing practice, ISO/22000, ISO 22000'), ['ISO 22000', 'GMP']);
-  assert.deepEqual(certsNamed('Export certified, 20 MT, Grade 1-4, isolated'), []);
+  assert.deepEqual(certsNamed('Exported weekly, 20 MT, Grade 1-4, isolated'), []);
   assert.deepEqual(certsNamed(null), []);
-  assert.deepEqual([...namesOf([{ name: 'ISO 22000:2018' }, { name: 'GMP Certified' }, { name: 'Export Licensed' }])], ['ISO 22000', 'GMP']);
+  assert.deepEqual([...namesOf([{ name: 'ISO 22000:2018' }, { name: 'GMP Certified' }, { name: 'Export Licensed' }])], ['ISO 22000', 'GMP', 'Export licence', 'ISO']);
   assert.equal(holds('ISO 22000 certified, HACCP plan', new Set(['ISO 22000'])), false, 'every name must stand, not one of them');
   assert.equal(inWords([]) + inWords(['A']) + inWords(['A', 'B']) + inWords(['A', 'B', 'C']), 'AA and BA, B and C');
 });
@@ -50,14 +50,14 @@ test('a product loses only the words that name a missing certificate', () => {
     description: 'Cleaned in Burayu, 99.95% pure. ISO 22000 certified and packed to order. Ships weekly.',
     spec: { inspection: 'Lot analysis, HACCP plan; SGS before shipment', documents: 'ISO 22000 certificate', moisture: '6% max' },
   };
-  const all = new Set(['ISO 22000', 'HACCP']);
+  const all = new Set(['ISO 22000', 'HACCP', 'Export licence']);
   assert.equal(withoutLapsed(p, all), p, 'nothing missing: the very same record, so today nothing changes');
-  const cut = withoutLapsed(p, new Set());
+  const cut = withoutLapsed(p, new Set(['Export licence']));
   assert.deepEqual(cut.specs, ['Humera variety', 'Export certified']);
   assert.equal(cut.description, 'Cleaned in Burayu, 99.95% pure. Ships weekly.');
   assert.deepEqual(cut.spec, { inspection: 'Lot analysis, SGS before shipment', moisture: '6% max' });
   assert.equal(p.specs.length, 3, 'the record itself is not changed');
-  assert.deepEqual(lapsedIn(p, new Set(['HACCP'])), ['ISO 22000']);
+  assert.deepEqual(lapsedIn(p, new Set(['HACCP'])), ['ISO 22000', 'Export licence']);
   assert.deepEqual(lapsedIn(p, all), []);
   assert.deepEqual(withoutLapsed({ id: 'y', name: 'Y' }, new Set()), { id: 'y', name: 'Y' });
 });
