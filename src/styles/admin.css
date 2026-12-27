@@ -65,6 +65,12 @@ html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
 .a-nav-link svg { flex: none; color: var(--accent); }
 .a-nav-link:hover { background: var(--fill-1); }
 .a-nav-link[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+/* with a mouse on a lower screen the rows stand closer, so the manager's last ones (My account, Help) stay in sight */
+@media (pointer: fine) and (min-width: 961px) and (max-height: 1040px) {
+  .a-side { gap: 8px; padding-block: 10px 12px; }
+  .a-side-group { gap: 1px; }
+  .admin-body .a-side .a-nav-link { height: 32px; min-height: 32px; }
+}
 .a-nav-link[aria-current="page"] svg { color: currentColor; }
 .a-nav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* counts: calm by default, like Mail; the number is what matters */
@@ -512,7 +518,8 @@ html[data-input="keyboard"] .a-dialog, html[data-input="keyboard"] .a-dialog::ba
 .a-ai-setup code, .a-ai-table code { font-size: .8125rem; overflow-wrap: anywhere; }
 .a-ask-model { margin: 0 0 16px; padding: 12px 16px; font-size: .9375rem; }
 .a-ask-model.is-off { color: var(--ink-2); }
-.a-ask { display: grid; gap: 16px; }
+/* the page Ask the data; .a-ask is the small dialog that asks one question */
+.a-ask-card { display: grid; gap: 16px; }
 .a-ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .a-ask-ideas .btn { min-height: 44px; text-align: left; white-space: normal; }
 .a-ask-form { display: grid; gap: 8px; }

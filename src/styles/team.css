@@ -616,10 +616,24 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-score-means dt { font-weight: 600; }
 .t-score-means dd { margin: 0; color: var(--ink-2); }
 @media (max-width: 760px) {
-  .t-score-table :is(th, td):first-child { min-width: 7.5rem; max-width: 7.5rem; overflow-wrap: anywhere; box-shadow: 1px 0 0 var(--line); }
   .t-score-means dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .t-score-means dd { margin-bottom: 10px; }
 }
+/* where the eight do not fit, a whole number of them does: no half words at the edge of the first column */
+.t-score { container: score / inline-size; }
+.t-score-more { display: none; }
+@container score (max-width: 951px) {
+  .t-score-scroll { --first: 11.5rem; --seen: 5; --col: calc((100cqw - var(--first)) / var(--seen)); scroll-snap-type: x mandatory; scroll-padding-left: var(--first); }
+  .t-score-more { display: block; margin: 10px 0 0; font-size: .8125rem; }
+  .t-score-table { table-layout: fixed; width: calc(var(--first) + 8 * var(--col)); }
+  .t-score-table :is(th, td) { min-width: 0; overflow-wrap: break-word; }
+  .t-score-table :is(thead th, small) { white-space: normal; }
+  .t-score-table thead th { width: var(--col); scroll-snap-align: start; }
+  .t-score-table thead a { text-align: right; }
+  .t-score-table :is(th, td):first-child { width: var(--first); min-width: 0; scroll-snap-align: none; box-shadow: 1px 0 0 var(--line), 10px 0 10px -10px color-mix(in srgb, var(--shadow) 45%, transparent); }
+}
+@container score (max-width: 699px) { .t-score-scroll { --seen: 3; } }
+@container score (max-width: 479px) { .t-score-scroll { --first: 7.5rem; --seen: 2; } }
 /* on one sheet of paper, black on white */
 @page score { size: A4 landscape; margin: 10mm; }
 @media print {

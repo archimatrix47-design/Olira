@@ -238,3 +238,14 @@ test('the manager only: a team and the admin are refused on the server', async (
     }
   } finally { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('where the eight do not fit, a whole number of them does, and a line says where the others are', () => {
+  const css = fs.readFileSync(new URL('../src/styles/team.css', import.meta.url), 'utf8');
+  // the columns are as wide as the card allows, so none is cut in the middle of a word at the edge of the first one
+  const small = css.slice(css.indexOf('@container score (max-width: 951px)'), css.indexOf('/* on one sheet of paper'));
+  assert.match(small, /--col: calc\(\(100cqw - var\(--first\)\) \/ var\(--seen\)\)/);
+  assert.match(small, new RegExp(`width: calc\\(var\\(--first\\) \\+ ${COLUMNS} \\* var\\(--col\\)\\)`), 'the table is as wide as all its columns');
+  assert.match(small, /thead th \{ width: var\(--col\); scroll-snap-align: start; \}/);
+  assert.match(css, /\.t-score-more \{ display: none; \}/);
+  assert.match(small, /\.t-score-more \{ display: block;/);
+});

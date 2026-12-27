@@ -2,6 +2,7 @@
 // the period and line are read from the words, and the answers carry the right numbers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { answer, planOf, CAN_ANSWER } from '../lib/ask-rules.js';
 import { periodIn, lineOfQuestion, productsIn, countryIn, duringText } from '../lib/ask-read.js';
 import { periodFigures } from '../lib/period-figures.js';
@@ -187,4 +188,12 @@ test('the Ask buttons start disabled and the script enables them once it handles
   const bindAt = show.indexOf('bind();'), enableAt = show.indexOf("$('#askGo').disabled = false");
   assert.ok(bindAt > 0 && enableAt > bindAt, 'enabled after the submit handler is bound');
   assert.ok(enableAt < show.indexOf('await '), 'enabled without waiting for the model settings');
+});
+
+test('the page Ask the data does not wear the clothes of the small question dialog', () => {
+  // .a-ask holds a dialog to 440 px and to the height of the window: on the page the answers scrolled in half its width
+  const read = (f) => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  assert.match(read('scripts/admin/ask-dialog.js'), /class: `a-dialog a-ask/);
+  assert.doesNotMatch(read('components/team/views/Ask.astro'), /class="[^"]*\ba-ask(?=[ "])/);
+  assert.match(read('styles/admin.css'), /\.a-ask-card \{ display: grid; gap: 16px; \}/);
 });
