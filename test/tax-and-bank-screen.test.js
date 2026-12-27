@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 
 const OLD = { bank: 'Example Bank', branch: 'Example Branch', name: 'Example Trading', account: '0000 0000 1111', swift: '' };
-const inForce = { value: OLD, typedBy: ['Tigist'], confirmedBy: 'Selam', at: '2026-12-20T08:00:00Z' };
-const wait = (x) => ({ id: 'w1', value: { ...OLD, account: '0000 0000 2222' }, typedBy: ['Tigist'], at: '2026-12-27T08:00:00Z', mine: false, mayConfirm: false, confirmers: ['Selam', 'Meron'], ...x });
-const answer = (x) => ({ tax: { registered: null, rate: null, taxNumber: '', by: '' }, bank: { USD: null, EUR: null, ETB: inForce }, waiting: {}, mayType: false, accountants: ['Tigist'], log: [], ...x });
+const TIGIST = { name: 'Tigist', email: 'tigist@example.com' };
+const inForce = { value: OLD, typedBy: ['Tigist'], typers: [TIGIST], confirmedBy: 'Selam', confirmer: { name: 'Selam', email: 'selam@example.com' }, at: '2026-12-20T08:00:00Z' };
+const wait = (x) => ({ id: 'w1', value: { ...OLD, account: '0000 0000 2222' }, typedBy: ['Tigist'], typers: [TIGIST], at: '2026-12-27T08:00:00Z', mine: false, mayConfirm: false, confirmers: ['Selam', 'Meron'], later: [], ...x });
+const answer = (x) => ({ tax: { registered: null, rate: null, taxNumber: '', by: '' }, bank: { USD: null, EUR: null, ETB: inForce }, waiting: {}, mayType: false, accountants: ['Tigist'], mayFrom: null, untold: {}, owner: true, log: [], ...x });
 
 async function screen(data, { oversees = false } = {}) {
   const page = fakePage({ '/api/team/tax-and-bank': data });
@@ -25,7 +26,7 @@ test('the manager sees the old and the new beside each other, and what changed',
   assert.deepEqual(page.rows('#tbBanks'), [['What', 'On quotes now', 'Waiting'], ['Bank', 'Example Bank', 'Example Bank'], ['Branch', 'Example Branch', 'Example Branch'], ['Name on the account', 'Example Trading', 'Example Trading'],
     ['Account number', '0000 0000 1111', '0000 0000 2222 Changed'], ['SWIFT code', 'None', 'None']]);
   const text = page.text('#tbBanks');
-  assert.match(text, /Tigist typed this in on 27 Dec 2026, 11:00\. Before you confirm: compare the number with the bank's own paper, and ask Tigist in person or by phone\. Refuse Confirm/);
+  assert.match(text, /Tigist \(tigist@example\.com\) typed this in on 27 Dec 2026, 11:00\. Before you confirm: compare the number with the bank's own paper, and ask Tigist in person or by phone\. Last four signs of the account number, from the bank's paper Read them from the paper, not from this page\. Refuse Confirm/);
   assert.match(text, /quotes in US dollars carry no bank details/);
   assert.equal(page.text('#tbWho'), 'Tigist looks after these. A manager confirms the bank details.');
   assert.doesNotMatch(text, /Type them in|Change them|Take this change back/, 'the accountant types, not the manager');
@@ -46,13 +47,13 @@ test('the accountant reads who has to confirm; taking off says so on every line'
 test('after confirming, the page says whether anybody else heard of it', async () => {
   await screen(answer({}));
   const { confirmed } = await import('../src/scripts/team/tax-and-bank.js');
-  assert.equal(confirmed('ETB', true, 'told'), 'Confirmed. Quotes in Ethiopian birr carry these bank details from now on. The other managers and the accountant get an email.');
+  assert.equal(confirmed('ETB', true, 'told'), 'Confirmed. Quotes in Ethiopian birr carry these bank details from now on. The others got an email.');
   assert.equal(confirmed('ETB', false, 'nobody'), 'Confirmed. Quotes in Ethiopian birr carry no bank details from now on. Nobody else could be told: there is no other manager and no accountant.');
   assert.match(confirmed('ETB', true, 'no mail'), /tell the other managers and the accountant yourself\.$/);
 });
 
 test('one manager alone: the page says why it waits; with a second one, who it waits for', async () => {
-  const alone = answer({ mayType: true, accountants: [], waiting: { ETB: wait({ typedBy: ['Selam'], mine: true, confirmers: [] }) } });
+  const alone = answer({ mayType: true, accountants: [], waiting: { ETB: wait({ typedBy: ['Selam'], typers: [{ name: 'Selam', email: '' }], mine: true, confirmers: [] }) } });
   const page = await screen(alone, { oversees: true });
   assert.match(page.text('#tbBanks'), /It waits, and nobody can confirm it: whoever typed something in can never confirm it, and there is no other manager account\. Ask the site administrator to add one\./);
   assert.equal(page.text('#tbWho'), 'There is no accountant yet, so a manager types these in. Another manager confirms the bank details.');

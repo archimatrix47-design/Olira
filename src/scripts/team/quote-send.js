@@ -2,6 +2,7 @@
 // and "I sent it another way". What counts as sent: lib/lead-rules.js. The email itself goes out
 // from the reply (compose.js).
 import { h, api, toast, getToken, formatDate, timeAgo } from '../admin/api.js';
+import { askingAboutAccount } from './other-account.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { sentOf } from '../../../lib/lead-rules.js';
 import { SENT_ANOTHER_WAY, money, unitMoney, longDate, renewedQuote } from '../../../lib/quote-rules.js';
@@ -52,7 +53,8 @@ export function quoteText(q) {
 export async function renewQuote(l) {
   const quote = renewedQuote(l.quote), day = quote.validUntil;
   try {
-    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
+    const r = await askingAboutAccount((more) => api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote, ...more } }));
+    if (!r) return null;
     const made = r.inquiry.quote, rate = made.vat?.rate;
     toast(`Quote ${made.number} made, valid until ${longDate(day)}.${rate && rate !== l.quote.vat?.rate ? ` VAT is ${rate}% now.` : ''} ${waitsForVat(made) ? 'Open it and choose about VAT, then send it.' : 'Send it to the buyer.'}`);
     return r.inquiry;

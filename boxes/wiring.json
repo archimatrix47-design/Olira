@@ -1337,6 +1337,8 @@
     "admin-panel",
     "admin-sign-in",
     "admin-tools",
+    "notices",
+    "staff-accounts",
     "staff-reminders",
     "staff-ui",
     "staging",
@@ -1377,6 +1379,17 @@
      "name": "audit",
      "from": "storage",
      "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "managerEmails",
+     "from": "staff-accounts",
+     "as": "managerEmails",
+     "late": true
     }
    ],
    "offers": [
@@ -1392,6 +1405,7 @@
    "imports": [
     "admin-panel",
     "admin-tools",
+    "notices",
     "staff-ui",
     "staging"
    ],
@@ -1621,6 +1635,7 @@
     "enquiries",
     "image-upload",
     "lead-store",
+    "notices",
     "packaging-catalogue",
     "packing-list",
     "product-pages",
@@ -1734,6 +1749,11 @@
      "as": "vatNow"
     },
     {
+     "name": "accountsInForce",
+     "from": "tax-and-bank",
+     "as": "accountsInForce"
+    },
+    {
      "name": "handedOver",
      "from": "staff-reminders",
      "as": "handedOver",
@@ -1777,6 +1797,7 @@
     "email",
     "enquiries",
     "image-upload",
+    "notices",
     "packing-list",
     "product-pages",
     "quote-pdf",
@@ -2320,6 +2341,41 @@
     "studio:pick",
     "studio:reset"
    ]
+  },
+  "notices": {
+   "name": "Warnings to the people who must know",
+   "does": "The owner's fixed address for warnings, whether two email addresses are the same person's, one email to each of several people with an honest answer about what left, and how many may leave in an hour.",
+   "kind": "foundation",
+   "files": [
+    "lib/notices.js"
+   ],
+   "tests": [
+    "test/white-hat-6.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "site-basics"
+   ],
+   "usedBy": [
+    "email",
+    "enquiry-work",
+    "staff-accounts",
+    "staff-reminders",
+    "tax-and-bank",
+    "work-moves"
+   ],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "site-basics"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
   },
   "old-addresses": {
    "name": "Old addresses",
@@ -3416,6 +3472,7 @@
     "customer-list",
     "enquiries",
     "enquiry-work",
+    "notices",
     "request-map",
     "site-log",
     "staff-accounts",
@@ -3931,6 +3988,7 @@
     "admin-sign-in",
     "email",
     "enquiry-work",
+    "notices",
     "site-basics",
     "site-shell",
     "staff-reminders",
@@ -3947,6 +4005,7 @@
     "analytics",
     "certificates",
     "customer-list",
+    "email",
     "enquiries",
     "enquiry-work",
     "manager-reports",
@@ -4057,6 +4116,7 @@
    "guards": 0,
    "imports": [
     "enquiry-work",
+    "notices",
     "site-basics",
     "site-shell",
     "staff-reminders",
@@ -4213,6 +4273,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "notices",
     "request-map",
     "site-basics",
     "staff-accounts",
@@ -4298,6 +4359,7 @@
     "email",
     "enquiries",
     "lead-store",
+    "notices",
     "request-map",
     "site-basics",
     "staff-accounts",
@@ -4810,7 +4872,9 @@
     "lib/bank-details.js",
     "lib/vat.js",
     "src/scripts/team/tax-and-bank.js",
-    "src/components/team/views/TaxAndBank.astro"
+    "src/components/team/views/TaxAndBank.astro",
+    "lib/other-account.js",
+    "src/scripts/team/other-account.js"
    ],
    "tests": [
     "test/tax-and-bank.test.js",
@@ -4823,6 +4887,7 @@
    "reads": [],
    "uses": [
     "email",
+    "notices",
     "quote-pdf",
     "site-basics",
     "staff-accounts",
@@ -4898,7 +4963,9 @@
    ],
    "offers": [
     "vatNow",
-    "forPaper"
+    "forPaper",
+    "accountsInForce",
+    "tryAgain"
    ],
    "routes": [
     "GET /api/team/tax-and-bank",
@@ -4909,6 +4976,7 @@
    ],
    "guards": 0,
    "imports": [
+    "notices",
     "quote-pdf",
     "site-basics",
     "staff-accounts",
@@ -5177,6 +5245,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "notices",
     "request-map",
     "staff-accounts",
     "staff-reminders",
@@ -5296,6 +5365,7 @@
    "imports": [
     "enquiries",
     "enquiry-work",
+    "notices",
     "request-map",
     "staff-ui"
    ],

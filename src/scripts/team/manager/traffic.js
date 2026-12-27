@@ -120,7 +120,7 @@ function renderHeat(a) {
 }
 
 function renderMarkets(a) {
-  const langs = a.languages.map((l) => ({ label: languageName(l.name), value: l.count, title: l.name }));
+  const langs = a.languages.map((l) => ({ label: l.name === 'other' ? 'Other' : languageName(l.name), value: l.count, title: l.name }));
   const blocks = [h('h3', { class: 'a-label', style: 'margin-bottom:10px' }, 'Browser language'), barList(langs, { emptyText: 'Languages are recorded from the next visit.' })];
   if (a.countries.length) {
     blocks.push(h('h3', { class: 'a-label', style: 'margin:18px 0 10px' }, 'Country'), barList(a.countries.map((c) => ({ label: countryName(c.name), value: c.count })), { tone: 'b' }));

@@ -10,6 +10,7 @@
     </div>
   </div>
   <p class="a-note" id="tbWho" aria-live="polite"></p>
+  <p class="a-note" id="tbNew" hidden></p>
   <div class="a-settings t-tb">
     <div class="a-card" id="tbTaxRead" hidden>
       <h2>VAT and tax number</h2>
@@ -34,7 +35,7 @@
         <div class="a-field">
           <label for="tbTaxNumber">Tax number</label>
           <input class="input" id="tbTaxNumber" name="taxNumber" autocomplete="off" maxlength="30" aria-describedby="tbTaxNumberHint">
-          <p class="hint" id="tbTaxNumberHint">The taxpayer number (TIN) from Olira's registration paper. It stands on every new quote.</p>
+          <p class="hint" id="tbTaxNumberHint">The taxpayer number (TIN) from Olira's registration paper, digits only. It stands on every new quote.</p>
         </div>
         <div class="a-field t-tb-err" hidden><p class="err" id="tbTaxErr" role="alert"></p></div>
         <p class="a-note" id="tbTaxSaved"></p>
@@ -44,11 +45,13 @@
     <div class="a-card">
       <h2>Bank details, two people for every change</h2>
       <p class="a-note">One person types them in, a manager confirms them. Until then quotes keep what they had. Whoever typed something in can never confirm it. A letter asking to pay to another account is the usual way to steal a payment, so check a new number with the bank's own paper, and tell buyers in person or by phone that Olira's account does not change by email.</p>
+      <p class="a-note" id="tbOwner" hidden>The company owner is not told by email when bank details change: no fixed address for that is set on the server yet. Whoever looks after the server can add it.</p>
     </div>
     <div class="t-tb-banks" id="tbBanks"></div>
     <div class="a-card">
       <h2>What was changed</h2>
       <ul class="a-rows" id="tbLog"></ul>
+      <button class="btn btn-ghost btn-sm" type="button" id="tbLogMore" hidden></button>
     </div>
   </div>
 </section>

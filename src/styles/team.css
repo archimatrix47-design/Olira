@@ -662,6 +662,9 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-tb .a-seg { justify-self: start; }
 .t-tb #tbTaxFacts { margin-top: 12px; }
 .t-tb-form { gap: 12px; }
+.t-tb-confirm { display: grid; gap: 14px; }
+.t-tb-confirm .input { max-width: 12rem; }
+.t-tb-confirm .err:empty { display: none; }
 .t-tb-compare { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9375rem; }
 .t-tb-compare :is(th, td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .t-tb-compare thead th { font-size: .8125rem; font-weight: 600; color: var(--ink-2); border-bottom-color: var(--line-strong); }

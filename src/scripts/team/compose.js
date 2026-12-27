@@ -3,6 +3,7 @@
 // files on the enquiry. If the website cannot send, the same email opens in the
 // member's own mail app and can be logged on the timeline.
 import { h, api, toast, confirmDialog } from '../admin/api.js';
+import { askingAboutAccount } from './other-account.js';
 import { detailsOf, GENERIC, unsentQuote, sentQuote, sentOf } from '../../../lib/lead-rules.js';
 import { payable, mailWaitsForVat } from '../../../lib/vat.js';
 import { dayKey } from '../../../lib/format.js';
@@ -215,8 +216,9 @@ export function composer(l, { onSent, draft } = {}) {
       const attachments = [...form.querySelectorAll('input[name=attach]:checked')].map((i) => i.value);
       const certificates = [...form.querySelectorAll('input[name=cert]:checked')].map((i) => i.value);
       const withPdf = !!pdf?.checked, goes = quoteGoes();
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, quote: withPdf ? l.quote.number : undefined, copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false } });
+      const r = await askingAboutAccount((more) => api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, quote: withPdf ? l.quote.number : undefined, copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false, ...more } }));
       status.textContent = '';
+      if (!r) return;
       const parts = [goes ? `quote ${l.quote.number}` : '', certificates.length ? `${certificates.length} certificate${certificates.length === 1 ? '' : 's'}` : ''].filter(Boolean);
       toast(r.warning || `Email sent to ${l.email}${parts.length ? `, with ${parts.join(' and ')}` : ''}.`, r.warning ? 'error' : 'ok');
       subject.value = ''; body.value = ''; if (pdf) pdf.checked = false;
