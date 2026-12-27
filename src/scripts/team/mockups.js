@@ -5,6 +5,7 @@ import { sizesOf, defaultDesign, isSample, sampleLeft, nameForBag, prepare, rend
 import { checkLogo, removeBox } from '../mockup/logo-check.js';
 import { leads, putLead, OPEN, session } from './session.js';
 import { fileBlob, replace as replaceLead, gone } from './inbox.js';
+import { shortName } from '../../../lib/text.js';
 
 let bound = false;
 let bags = [];
@@ -299,7 +300,7 @@ function bind() {
 
   const name = (ext) => {
     const l = all.find((x) => x.id === state.lead);
-    const who = (l?.company || l?.name || 'olira').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'olira';
+    const who = shortName(l?.company || l?.name || 'olira').slice(0, 40) || 'olira';
     return `${who}-${(bag()?.handle || 'bag')}-${state.size}-mockup.${ext}`;
   };
   $('#tmDownloadPng').addEventListener('click', async () => { if (current && await sampleChecked()) saveBlob(await exportImage(current, state, { type: 'png' }), name('png')); });

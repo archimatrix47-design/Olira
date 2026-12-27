@@ -15,7 +15,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /* ---------- what people type, and what breaks things ---------- */
 let seed = 20261227;
 const next = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
-const PIECES = ['a', 'Zz', '9', ' ', '  ', '\t', '\n', '\r\n', '\r', '\u0000', '\u0007', '\u000b', '\u000c', '\u001b', '\u001f', '\u007f', '\u0085', '\u00a0', '\u200b', '\u2028', '\u202e', '\ufeff', 'é', 'e\u0301', 'ሰሊጥ', '芝麻', '🌱', '\ud83c', '&', '&amp;', '<b>', '"', "'", '`', '/', '-', '--', '.', ',', 'Kraft bags', 'O\'Neil & Sons', '18 x 8 x 22 cm', '1,200.50'];
+const PIECES = ['a', 'Zz', '9', ' ', '  ', '\t', '\n', '\r\n', '\r', '\u0000', '\u0007', '\u000b', '\u000c', '\u001b', '\u001f', '\u007f', '\u0085', '\u00a0', '\u200b', '\u2028', '\u202e', '\ufeff', 'é', 'e\u0301', 'ሰሊጥ', '芝麻', '🌱', '\ud83c', '&', '&amp;', '<b>', '"', "'", '`', '/', '-', '--', '.', ',', 'Kraft bags', 'O\'Neil & Sons', '18 x 8 x 22 cm', '1,200.50', '™', '\u212a', 'İ', 'ß', 'ﬁ', '½', '_'];
 const SAID = [...PIECES, '', '   ', '\n\n', ...Array.from({ length: 4000 }, () => Array.from({ length: 1 + next(9) }, () => PIECES[next(PIECES.length)]).join(''))];
 const ODD = [undefined, null, 0, 42, -1.5, NaN, true, false, [], ['a'], {}, { toString: () => 'x' }, () => 'x'];
 const CAPS = [undefined, 0, 1, 5, 17, 80, 2000];
@@ -84,4 +84,28 @@ test('the emails still leave out the spaces around a value', async () => {
 const OWN_SIGNS = ['lib/staff-accounts.js', 'lib/tax-and-bank.js', 'lib/text.js', 'src/pages/sitemap.xml.ts'];
 test('no file escapes HTML in a way of its own again', () => {
   assert.deepEqual([...code('lib'), ...code('src')].filter((f) => /['"]&lt;['"]/.test(read(f))).sort(), OWN_SIGNS);
+});
+
+/* ---------- short names ---------- */
+test('a short name is what it was in every place that makes one, so no address, id or file name changes', async () => {
+  const { slugify, newAgriId, codeOf } = await import('../lib/product-paths.js');
+  const lower = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const was = {
+    certificate: [(s) => shared.shortName(s).slice(0, 60) || 'certificate', (s) => lower(String(s || '')).replace(/^-+|-+$/g, '').slice(0, 60) || 'certificate'],
+    'agriculture photo': [(s) => shared.shortName(s).slice(0, 80), (s) => lower(String(s)).replace(/^-+|-+$/g, '').slice(0, 80)],
+    size: [(s) => shared.shortName(s).slice(0, 30), (s) => lower(s).replace(/^-|-$/g, '').slice(0, 30)],
+    'packaging photo, partner logo': [shared.shortName, (s) => lower(s).replace(/^-|-$/g, '')],
+    'address of a page': [slugify, (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)],
+    'id of an agriculture product': [(s) => newAgriId(s), (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 76).replace(/-+$/, '') || `product-${codeOf(s)}`],
+  };
+  const long = Array.from({ length: 400 }, () => Array.from({ length: 30 }, () => PIECES[next(PIECES.length)]).join(''));
+  for (const [name, [now, then]] of Object.entries(was)) for (const s of [...SAID, ...long]) assert.equal(now(s), then(s), `${name}: ${JSON.stringify(s)}`);
+  assert.equal(shared.shortName('Kraft Bags, 5 kg'), 'kraft-bags-5-kg'); assert.equal(shared.shortName('ሰሊጥ'), '');
+  assert.equal(slugify('Kraft™ Bags & Crème'), 'kraft-bags-and-creme');
+});
+
+// a 3D picture's name on the buyer's computer keeps its dash at the end: nothing is saved under it
+const OWN_NAMES = ['lib/text.js', 'src/scripts/package-3d/viewer.js'];
+test('no file makes a short name in a way of its own again', () => {
+  assert.deepEqual([...code('lib'), ...code('src')].filter((f) => read(f).includes("[^a-z0-9]+/g, '-')")).sort(), OWN_NAMES);
 });
