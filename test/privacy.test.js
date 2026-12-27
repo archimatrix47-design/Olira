@@ -8,7 +8,6 @@ import { KEEP_YEARS, GOOGLE_OFF, googleToolsOn, googleSentence } from '../lib/pr
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const EMAIL = JSON.parse(read('data/contact-details.json')).emails[0];
-const LATER = 'With your request we also note which website or campaign brought you to us that day.';
 
 // the page's paragraphs as a visitor reads them (the build fills in the three values)
 function pageText() {
@@ -25,13 +24,12 @@ test('the page says the owner\'s text, kept for 3 years, and nothing the site do
     'When you send us a request, we keep what you typed and the files you attached: your name, company, email, phone, message and what you asked for. We use them to answer you, prepare your quote and work on your order.',
     'Only the Olira team that handles your request and our managers see them. They are stored on the server that runs this website and in our company mailbox. We do not sell them or pass them on for advertising.',
     `We keep a request for 3 years after our last contact with you, then delete it. You can ask us at any time what we hold about you, to correct it or to delete it: write to ${EMAIL}.`,
-    'This website counts visits without cookies. The counter keeps no address and does not recognise you the next day. If we ever use Google\'s measuring tools, this page will say so.',
+    'This website counts visits without cookies. The counter keeps no address and does not recognise you the next day. With your request we also note which website or campaign brought you to us that day. If we ever use Google\'s measuring tools, this page will say so.',
   ]);
   const src = read('src/pages/privacy.astro');
   assert.match(src, /<h1[^>]*>Privacy<\/h1>/);
-  // the source of a request is noted only once WO-17 is built: the sentence waits in a comment
-  assert.ok(src.includes(LATER), 'the sentence is kept where it goes back in');
-  assert.ok(!pageText().join(' ').includes('campaign'), 'and is not on the page');
+  // the sentence about the source came with WO-17, which notes it (test/came-from.test.js)
+  assert.match(read('lib/enquiries.js'), /if \(data\.came\) rec\.came = data\.came;/);
   assert.doesNotMatch(src, /\u2014/, 'no em dash');
 });
 
@@ -67,6 +65,7 @@ test('"keeps no address and does not recognise you the next day": the visitor is
   const src = read('lib/analytics.js');
   assert.match(src, /function visitorHash\(ip, ua, dayKey\) \{\s*return crypto\.createHash\('sha256'\)\.update\(`\$\{ip\}\|\$\{ua\}\|\$\{dayKey\}\|\$\{tokenSecret\}`\)/, 'the day is part of the hash');
   assert.match(src, /visitorHash\(clientIp\(req\), String\(req\.headers\['user-agent'\] \|\| ''\), todayKey\(\)\)/, 'and it is today\'s day');
+  assert.match(src, /if \(d\.came && key !== today\) \{ delete d\.came;/, '"that day": what brought a visitor is gone with the day');
   assert.match(src, /delete d\.visitors;/, 'a finished day keeps counts only');
   assert.doesNotMatch(src.replace(/visitorHash\(clientIp\(req\)/g, ''), /clientIp\(req\)[^;\n]*(day|analytics)\./, 'the address itself is never written into the counts');
 });

@@ -542,6 +542,9 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 
 /* SX-2: an enquiry with something written and not sent; the note that brings it back */
 .t-chip.t-draft { color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+/* what brought the enquiry (WO-17): a campaign's name is as long as somebody made it */
+.t-came { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-chip.t-came { line-height: 20px; } .a-tag.t-came { line-height: 22px; }
 .t-draft-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
 .t-draft-note p { margin: 0; flex: 1 1 260px; }
 /* "Start here" for a new colleague (SX-9): four steps that tick themselves off */

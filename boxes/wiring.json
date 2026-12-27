@@ -646,6 +646,7 @@
     "page-speed",
     "seo",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "storage",
@@ -718,6 +719,7 @@
    ],
    "offers": [
     "recordInquiry",
+    "cameFrom",
     "aggregateAnalytics",
     "analyticsPath",
     "todayKey",
@@ -735,6 +737,7 @@
     "page-speed",
     "seo",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "targets"
@@ -1505,6 +1508,11 @@
      "as": "recordInquiry"
     },
     {
+     "name": "cameFrom",
+     "from": "analytics",
+     "as": "cameFrom"
+    },
+    {
      "name": "mayConfirm",
      "from": "confirmation-limits",
      "as": "mayConfirm"
@@ -1594,6 +1602,7 @@
     "quote-pdf",
     "request-map",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -1615,6 +1624,7 @@
     "packing-list",
     "quote-pdf",
     "request-map",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -1740,6 +1750,7 @@
     "quote-pdf",
     "request-map",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-ui",
@@ -3678,6 +3689,39 @@
    "hears": [],
    "checkedBy": "test/workspace.test.js and test/api.test.js cover both lists."
   },
+  "sources": {
+   "name": "Sources and campaigns",
+   "does": "Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor.",
+   "kind": "insight",
+   "files": [
+    "lib/came-from.js"
+   ],
+   "tests": [
+    "test/came-from.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "enquiry-work",
+    "staff-ui"
+   ],
+   "usedBy": [
+    "analytics",
+    "enquiry-work"
+   ],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "enquiry-work",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "staff-accounts": {
    "name": "Staff accounts",
    "does": "Who may sign in to the workspaces, with which role, and the guards the staff routes stand behind.",
@@ -4147,6 +4191,7 @@
     "site-health",
     "site-log",
     "social-links",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",

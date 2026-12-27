@@ -7,6 +7,7 @@
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
 import { WAYS, SOURCE_LABEL, sourceOf, fromWebsite, finder, productsAsked } from '../../../lib/lead-rules.js';
+import { cameText } from '../../../lib/came-from.js';
 import { openAddEnquiry } from './add-enquiry.js';
 import { nextOf } from './lists.js';
 import { waitingForUs } from '../../../lib/follow-rules.js';
@@ -292,7 +293,7 @@ function renderList() {
       boss() ? LINE_LABEL[lineOf(l)] : null,
       l.assignee ? (isMine(l) ? 'Accepted by you' : `Held by ${l.assignee.name}`) : boss() && OPEN.includes(l.status) ? 'Not handed out' : null,
       l.files?.length ? `${l.files.length} file${l.files.length === 1 ? '' : 's'}` : null,
-      fromWebsite(l) ? null : SOURCE_LABEL[sourceOf(l)],
+      fromWebsite(l) ? cameChip(l) : SOURCE_LABEL[sourceOf(l)],
       `Received ${timeAgo(l.createdAt)}`,
     ].filter(Boolean).join('. ');
     const btn = h('button', { type: 'button', class: 't-row', 'data-id': l.id, 'aria-label': spoken, 'aria-current': l.id === selectedId ? 'true' : null, onclick: (e) => { tab = 'enquiry'; select(l.id, { focus: true, scroll: true, event: e }); } },
@@ -310,7 +311,7 @@ function renderList() {
         ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
         notSent(l) ? h('span', { class: 't-chip t-flag' }, 'Quote saved, not sent') : null,
         hasDraft(l.id) ? h('span', { class: 't-chip t-draft' }, 'Draft') : null,
-        fromWebsite(l) ? null : h('span', { class: 't-chip' }, SOURCE_LABEL[sourceOf(l)]),
+        fromWebsite(l) ? (cameChip(l) ? h('span', { class: 't-chip t-came' }, cameChip(l)) : null) : h('span', { class: 't-chip' }, SOURCE_LABEL[sourceOf(l)]),
         waitingForUs(l) ? h('span', { class: 't-chip t-flag' }, 'Waiting for us') : null,
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
         l.files?.length ? h('span', { class: 't-files' }, `${l.files.length} file${l.files.length === 1 ? '' : 's'}`) : null,
@@ -496,7 +497,7 @@ function renderDetail() {
     d.incoterm ? fact('Incoterm', d.incoterm === 'Other' ? 'Another term (see the message)' : d.incoterm) : null,
     d.window ? fact('Shipment window', d.window) : null,
     l.sample === true ? fact('Sample', 'Would like a sample first (tick box on the form)') : null,
-    fromWebsite(l) ? null : fact('How they reached us', SOURCE_LABEL[sourceOf(l)]),
+    fromWebsite(l) ? (l.came ? fact('What brought them', cameText(l) || 'Direct: typed in, a bookmark, or an app that hides the link') : null) : fact('How they reached us', SOURCE_LABEL[sourceOf(l)]),
     fact(l.addedBy ? 'Contacted us' : 'Received', `${formatDate(l.createdAt)}, ${timeAgo(l.createdAt)}`));
 
   const parts = [
@@ -510,7 +511,7 @@ function renderDetail() {
       h('div', { class: 'a-lead-meta' },
         boss() ? h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]) : null,
         h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status)),
-        fromWebsite(l) ? null : h('span', { class: 'a-tag t-source' }, SOURCE_LABEL[sourceOf(l)]),
+        fromWebsite(l) ? (cameChip(l) ? h('span', { class: 'a-tag t-source t-came' }, cameChip(l)) : null) : h('span', { class: 'a-tag t-source' }, SOURCE_LABEL[sourceOf(l)]),
         waitingForUs(l) ? h('span', { class: 'a-tag warn' }, 'Waiting for us') : null,
         notSent(l) ? h('span', { class: 'a-tag warn' }, 'Quote saved, not sent') : null,
         key.button, key.pop,
@@ -627,6 +628,8 @@ function captureDrafts(box, id) {
 }
 
 const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, v));
+// "From: Telegram, paper-bags-jan" (WO-17): what brought the visitor to the website that day, when it says something
+const cameChip = (l) => { const t = cameText(l); return t && `From: ${t}`; };
 
 const theirTime = (cc) => `Their time now: ${timeThere(cc)}`;
 // the number as the buyer typed it, the links as it is dialled, and what time it is there
