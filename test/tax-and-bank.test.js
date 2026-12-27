@@ -28,6 +28,7 @@ process.env.TAX_AND_BANK_RATE_PER_MIN = '1000';
 
 const { app } = await import('../server.js');
 const { NEVER_SEEDED } = await import('../lib/storage.js');
+const { registerTaxAndBank } = await import('../lib/tax-and-bank.js');
 let server, base;
 const UA = 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 const ask = async (method, p, token, body) => {
@@ -150,13 +151,56 @@ test('the managers get one email that a change waits, without any number in it',
   assert.equal(file().bank.ETB.value.account, '0000 0000 2222');
 });
 
+test('a confirmed change is told at once to every other manager and the accountant, without any number', async () => {
+  const words = (m) => `${m.subject} ${m.body.split('\r\n\r\n').slice(1).join(' ')}`;
+  // typed twice within ten minutes: the "waits" email is held back, the "changed" email is not
+  await settle(); smtp.clear();
+  for (const [bank, who, others] of [[OLD, selam, ['meron', 'tigist']], [NEW, meron, ['selam', 'tigist']]]) {
+    const w = (await call('POST', bankOf('ETB'), tigist.token, { bank })).waiting.ETB;
+    const r = await call('POST', `${bankOf('ETB')}/answer`, who.token, { id: w.id, confirm: true });
+    assert.deepEqual([r.status, r.mail], [200, 'told']);
+    await settle();
+    const told = smtp.mails.filter((m) => /Bank details for ETB were changed/.test(m.subject));
+    assert.deepEqual(told.map((m) => m.to[0]).sort(), others.map((n) => `${n}@example.com`), 'everybody but the one who confirmed');
+    for (const m of told) {
+      assert.match(words(m), /quotes in Ethiopian birr \(ETB\)[\s\S]*Typed in by Tigist\. Confirmed by (Selam|Meron) on \d{1,2} \w+ \d{4}[\s\S]*If you did not expect this, look at Tax and bank details now and tell the company owner\./);
+      assert.doesNotMatch(words(m), /0000|1111|2222|Example Bank|Example Trading/);
+      assert.ok(words(m).includes(`/team/${m.to[0].startsWith('tigist') ? 'accountant' : 'manager'}/#taxbank`), 'the link opens their own page');
+    }
+    smtp.clear();
+  }
+  // a refusal changes nothing on quotes, so it is told to nobody by email
+  const w = (await call('POST', bankOf('ETB'), tigist.token, { bank: OLD })).waiting.ETB;
+  assert.equal((await call('POST', `${bankOf('ETB')}/answer`, selam.token, { id: w.id, confirm: false })).mail, undefined);
+  await settle();
+  assert.equal(smtp.mails.filter((m) => /were changed/.test(m.subject)).length, 0);
+});
+
+test('the answer to a confirmation never waits for the email: a dead mail server is logged, and with nobody else there the page is told', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'olira-taxbank-mail-')), errors = [], store = new Map(), routes = {};
+  const app2 = { get() {}, post: (p, ...fns) => { routes[p] = fns.at(-1); } }, pass = (_q, _s, next) => next();
+  const selam2 = { id: 's', name: 'Selam', role: 'manager', email: 'selam@example.com' }, meron2 = { id: 'm', name: 'Meron', role: 'manager', email: 'meron@example.com' };
+  let people = { accountants: [], managers: [selam2, meron2] }, send = () => Promise.reject(new Error('refused'));
+  registerTaxAndBank(app2, { dataDir: dir, readJsonFile: (f, d) => store.get(f) ?? d, writeJsonFile: (f, v) => { store.set(f, JSON.parse(JSON.stringify(v))); return true; }, audit() {}, logError: (w, e, more) => errors.push([w, e.message, more.member]), roleAuth: () => pass, teamAuth: pass, accountsPeople: () => people, sendEmail: (...a) => send(...a), loadEmailConfig: () => ({ smtpUser: 'u', smtpPassword: 'p' }), makeRateLimiter: () => pass });
+  const post = (p, user, body) => new Promise((done) => { const res = { status() { return res; }, set() {}, json: done }; routes[p]({ params: { currency: 'ETB' }, body, user, headers: {} }, res); });
+  const change = async (bank) => (await post('/api/team/tax-and-bank/bank/:currency', selam2, { bank })).waiting.ETB.id, answer = (id) => post('/api/team/tax-and-bank/bank/:currency/answer', meron2, { id, confirm: true });
+  assert.equal((await answer(await change(OLD))).mail, 'told');
+  await settle();
+  assert.deepEqual(errors.at(-1), ['bank_details_mail_failed', 'refused', 's'], 'a failure is in the error log');
+  send = () => new Promise(() => {}); // a mail server that never answers
+  assert.equal(await Promise.race([answer(await change(NEW)).then((r) => r.mail), settle().then(() => 'it waited')]), 'told');
+  const id = await change(OLD);
+  people = { accountants: [], managers: [meron2] };
+  assert.equal((await answer(id)).mail, 'nobody', 'the one who typed it in is gone, and there is no accountant');
+});
+
 test('taking details off quotes is a change like any other', async () => {
   assert.equal((await call('POST', bankOf('EUR'), tigist.token, { remove: true })).status, 409, 'there are none');
   assert.equal((await call('POST', bankOf('USD'), tigist.token, { bank: NEW })).status, 409, 'the same as in force');
   const r = await call('POST', bankOf('USD'), tigist.token, { remove: true });
   assert.deepEqual([r.status, r.waiting.USD.value, r.bank.USD.value.account], [200, null, '0000 0000 2222']);
   const ok = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: r.waiting.USD.id, confirm: true });
-  assert.deepEqual([ok.status, ok.bank.USD], [200, null]);
+  assert.deepEqual([ok.status, ok.bank.USD, ok.mail], [200, null, 'told']);
   // and back again for the tests below
   const w = (await call('POST', bankOf('USD'), tigist.token, { bank: OLD })).waiting.USD;
   assert.equal((await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: w.id, confirm: true })).status, 200);

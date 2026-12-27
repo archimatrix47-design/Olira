@@ -155,7 +155,9 @@ async function run(c, fn, ok) {
   try { const r = await fn(); close(c, r); toast(typeof ok === 'function' ? ok(r) : ok); }
   catch (x) { toast(x.message, 'error'); if (x.status === 409) { const r = await api('/api/team/tax-and-bank').catch(() => null); if (r) close(c, r); } }
 }
-const answer = (c, w, yes) => run(c, () => send(`/bank/${c}/answer`, { id: w.id, confirm: yes }), yes ? (w.value ? `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry these bank details from now on.` : `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry no bank details from now on.`) : 'Refused. Quotes keep what they had.');
+/** What a confirmed change says: what is on quotes now, and whether the others heard of it. */
+export const confirmed = (c, on, mail) => `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry ${on ? 'these' : 'no'} bank details from now on. ${{ told: 'The other managers and the accountant get an email.', nobody: 'Nobody else could be told: there is no other manager and no accountant.', 'no mail': 'Email is not set up on this website, so tell the other managers and the accountant yourself.' }[mail] || ''}`.trim();
+const answer = (c, w, yes) => run(c, () => send(`/bank/${c}/answer`, { id: w.id, confirm: yes }), yes ? (r) => confirmed(c, !!w.value, r.mail) : 'Refused. Quotes keep what they had.');
 const back = (c) => run(c, () => send(`/bank/${c}`, { back: true }), 'Taken back. Quotes keep what they had.');
 async function takeOff(c) {
   if (!(await confirmDialog({ title: `Take the bank details for ${BANK_CURRENCIES[c]} off quotes?`, body: 'A manager has to confirm it. Until then quotes keep them.', confirm: 'Ask a manager' }))) return;

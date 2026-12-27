@@ -43,6 +43,14 @@ test('the accountant reads who has to confirm; taking off says so on every line'
   assert.match(text, /nobody can confirm it: there is no manager account\. Ask the site administrator to add one/);
 });
 
+test('after confirming, the page says whether anybody else heard of it', async () => {
+  await screen(answer({}));
+  const { confirmed } = await import('../src/scripts/team/tax-and-bank.js');
+  assert.equal(confirmed('ETB', true, 'told'), 'Confirmed. Quotes in Ethiopian birr carry these bank details from now on. The other managers and the accountant get an email.');
+  assert.equal(confirmed('ETB', false, 'nobody'), 'Confirmed. Quotes in Ethiopian birr carry no bank details from now on. Nobody else could be told: there is no other manager and no accountant.');
+  assert.match(confirmed('ETB', true, 'no mail'), /tell the other managers and the accountant yourself\.$/);
+});
+
 test('one manager alone: the page says why it waits; with a second one, who it waits for', async () => {
   const alone = answer({ mayType: true, accountants: [], waiting: { ETB: wait({ typedBy: ['Selam'], mine: true, confirmers: [] }) } });
   const page = await screen(alone, { oversees: true });
