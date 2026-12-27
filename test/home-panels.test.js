@@ -63,6 +63,15 @@ test('home-panels: every name the trip gives has its motion in site.css', () => 
   assert.match(CSS, /::view-transition-new\(agri-panel\):only-child \{ animation: vt-in-left/);
 });
 
+test('home-panels: every page says in its head that page changes are animated, before any stylesheet', () => {
+  // a browser decides when the body starts; a page that is not held back by a stylesheet has read none by then,
+  // and drops the trip with "ViewTransition opt-in disabled" (found in batch 9, once Google's fonts were gone)
+  const head = read('src/layouts/SiteLayout.astro').split('<head>')[1].split('</head>')[0];
+  const rule = head.match(/<style is:inline>@view-transition \{ navigation: auto; \} @media \(prefers-reduced-motion: reduce\) \{ @view-transition \{ navigation: none; \} \}<\/style>/);
+  assert.ok(rule, 'the rule stands in the head itself, and is off for people who asked for less motion');
+  assert.ok(rule.index < head.indexOf('<slot name="head" />') && rule.index < head.indexOf('<InterFont'), 'and comes before anything the page loads');
+});
+
 test('home-panels: no page change dips through a blank screen (the old page holds while the new fades in)', () => {
   assert.match(CSS, /::view-transition-old\(root\) \{ animation: none; \}/);
 });
