@@ -11,6 +11,7 @@ import { arrowKeys, backButton } from '../admin/tools.js';
 import { openAddEnquiry, customerList } from './add-enquiry.js';
 import { againButton } from './outcome.js';
 import { mountCustomerImport } from './customers.js';
+import { showOldRequests } from './old-requests.js';
 import { CLOSED } from './session.js';
 import { wholeMoney } from '../../../lib/text.js';
 
@@ -27,7 +28,7 @@ export async function show({ params } = {}) {
     $('#buyerSort').addEventListener('change', () => { renderList(); writeUrl(); });
     $('#buyerLine')?.addEventListener('change', () => { renderList(); writeUrl(); });
     arrowKeys($('#buyerList'), '.t-row', (key) => select(key, { push: false }));
-    if (boss()) mountCustomerImport({ onSaved: () => show({ params: new URLSearchParams(location.hash.split('?')[1] || '') }) });
+    if (boss()) mountCustomerImport({ onSaved: again });
   }
   if (params?.get('q') != null) $('#buyerSearch').value = params.get('q');
   if (params?.get('sort') && $(`#buyerSort option[value="${CSS.escape(params.get('sort'))}"]`)) $('#buyerSort').value = params.get('sort');
@@ -35,7 +36,7 @@ export async function show({ params } = {}) {
   view.setAttribute('aria-busy', 'true');
   try {
     // the customers from before the website are known here, and counted nowhere until they order
-    const [list, before] = await Promise.all([leads(), customerList()]);
+    const [list, before] = await Promise.all([leads(), customerList(), boss() && showOldRequests({ onDeleted: again })]);
     buyers = groupBuyers([...list, ...before.map(asLead)]).map(summarise);
     const want = params?.get('b');
     // a buyer answers to every name it has: company, email address and phone number
@@ -48,6 +49,7 @@ export async function show({ params } = {}) {
   finally { view.removeAttribute('aria-busy'); }
 }
 
+const again = () => show({ params: new URLSearchParams(location.hash.split('?')[1] || '') });
 const panes = () => $('[data-view="buyers"] .t-inbox');
 function writeUrl() {
   const p = new URLSearchParams();

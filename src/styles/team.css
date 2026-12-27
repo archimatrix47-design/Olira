@@ -513,10 +513,10 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-add-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .t-add-file .btn, .t-add-known .btn { min-height: 44px; }
 .t-add-more { display: grid; gap: 12px; }
-.t-add-more > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
-.t-add-more > summary::-webkit-details-marker { display: none; }
-.t-add-more > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); flex: none; }
-.t-add-more[open] > summary::before { transform: rotate(45deg); }
+:is(.t-add-more, .t-old) > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+:is(.t-add-more, .t-old) > summary::-webkit-details-marker { display: none; }
+:is(.t-add-more, .t-old) > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); flex: none; }
+:is(.t-add-more, .t-old)[open] > summary::before { transform: rotate(45deg); }
 .t-add-more[open] > summary { margin-bottom: 4px; }
 .t-add-more > .a-field + .a-field { margin-top: 12px; }
 .t-add-actions { position: sticky; bottom: 0; background: var(--surface); padding-block: 10px 0; box-shadow: 0 -1px 0 var(--line); }
@@ -529,6 +529,24 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-next-step .a-actions { display: flex; gap: 4px; padding: 0; }
 .t-next-step.is-empty { background: none; padding: 0; }
 .t-next-step .btn { min-height: 44px; }
+
+/* WO-25: the requests whose last contact is longer ago than the Privacy page allows, for the manager */
+.t-old { padding: 4px 16px; }
+.t-old > summary { font-size: .875rem; font-weight: 600; color: var(--ink-2); }
+.t-old .a-note { margin: 4px 0 8px; }
+.t-old .a-actions { padding-block: 10px; }
+.t-old .btn { min-height: 44px; }
+.t-old-list { list-style: none; margin: 0; padding: 0; }
+.t-old-list li { display: grid; grid-template-columns: 44px 11rem 7.5rem minmax(7rem, max-content) minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 4px 0; box-shadow: 0 -1px 0 var(--line); font-size: .875rem; }
+.t-old-list li > :is(.a-tag, .t-chip) { justify-self: start; }
+.t-old-tick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.t-old-tick input { width: 18px; height: 18px; accent-color: var(--accent); }
+.t-old-ref { display: flex; align-items: center; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
+.t-old-when { color: var(--ink-2); }
+@media (max-width: 760px) {
+  .t-old-list li { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 0 8px; padding-bottom: 10px; }
+  .t-old-when { grid-column: 2 / -1; }
+}
 
 /* WO-13: the manager ticks enquiries and hands them out at once; moving work */
 .t-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 8px 12px; }

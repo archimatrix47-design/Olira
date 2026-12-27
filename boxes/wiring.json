@@ -36,6 +36,7 @@
   "work-moves",
   "staff-intake",
   "customer-list",
+  "old-requests",
   "targets",
   "work-week",
   "staff-reminders",
@@ -267,7 +268,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 37,
+   "plugOrder": 38,
    "receives": [
     {
      "name": "adminAuth",
@@ -550,7 +551,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "dataDir",
@@ -699,7 +700,7 @@
     "enquiry-work",
     "team-workspace"
    ],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "dataDir",
@@ -885,7 +886,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -1225,7 +1226,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "dataDir",
@@ -1414,6 +1415,7 @@
    ],
    "usedBy": [
     "enquiry-work",
+    "old-requests",
     "staff-intake"
    ],
    "plugOrder": 24,
@@ -1454,7 +1456,10 @@
      "as": "audit"
     }
    ],
-   "offers": [],
+   "offers": [
+    "all",
+    "remove"
+   ],
    "routes": [
     "GET /api/team/customers",
     "GET /api/team/customers/template",
@@ -1673,6 +1678,7 @@
     "analytics",
     "enquiry-work",
     "manager-reports",
+    "old-requests",
     "packaging-catalogue",
     "product-pages",
     "request-map",
@@ -1681,7 +1687,7 @@
     "staff-reminders",
     "work-moves"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "rateLimit",
@@ -1845,6 +1851,7 @@
     "image-upload",
     "lead-store",
     "notices",
+    "old-requests",
     "packaging-catalogue",
     "packing-list",
     "product-pages",
@@ -1872,6 +1879,7 @@
     "lead-store",
     "manager-reports",
     "mockup-studio",
+    "old-requests",
     "packing-list",
     "quote-pdf",
     "request-map",
@@ -1999,7 +2007,8 @@
     "letGo",
     "parseIntake",
     "workspaceUrl",
-    "seen"
+    "seen",
+    "deleteLead"
    ],
    "routes": [
     "GET /api/team/inquiries",
@@ -2027,6 +2036,7 @@
     "enquiries",
     "image-upload",
     "notices",
+    "old-requests",
     "packing-list",
     "product-pages",
     "quote-pdf",
@@ -2266,6 +2276,7 @@
     "customer-list",
     "enquiries",
     "enquiry-work",
+    "old-requests",
     "quote-pdf",
     "request-map",
     "scorecard",
@@ -2625,7 +2636,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 38,
+   "plugOrder": 39,
    "receives": [
     {
      "name": "distPath",
@@ -2637,6 +2648,85 @@
    "routes": [],
    "guards": 1,
    "imports": [],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
+  "old-requests": {
+   "name": "Old requests",
+   "does": "What the Privacy page promises: the requests whose last contact is more than 3 years ago, for the manager to look at, tick and delete.",
+   "kind": "sales",
+   "files": [
+    "lib/old-requests.js",
+    "src/scripts/team/old-requests.js"
+   ],
+   "tests": [
+    "test/old-requests.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "customer-list",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "privacy",
+    "staff-accounts",
+    "staff-intake",
+    "staff-ui",
+    "storage",
+    "web-guards"
+   ],
+   "usedBy": [
+    "enquiry-work"
+   ],
+   "plugOrder": 25,
+   "receives": [
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "deleteLead",
+     "from": "enquiry-work",
+     "as": "deleteLead"
+    },
+    {
+     "name": "customers",
+     "from": "customer-list",
+     "as": "the whole box"
+    }
+   ],
+   "offers": [],
+   "routes": [
+    "GET /api/team/manager/old-requests",
+    "POST /api/team/manager/old-requests/delete"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiries",
+    "enquiry-work",
+    "privacy",
+    "staff-accounts",
+    "staff-intake",
+    "staff-ui"
+   ],
    "calls": {},
    "sends": [],
    "hears": []
@@ -3090,7 +3180,9 @@
     "site-data",
     "site-shell"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "old-requests"
+   ],
    "plugOrder": null,
    "receives": [],
    "offers": [],
@@ -3336,7 +3428,7 @@
     "work-moves",
     "work-week"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -3474,7 +3566,7 @@
     "targets",
     "team-workspace"
    ],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "dataDir",
@@ -3836,7 +3928,7 @@
     "packaging-catalogue",
     "site-log"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "dataDir",
@@ -3928,7 +4020,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "dataDir",
@@ -4274,6 +4366,7 @@
     "enquiry-work",
     "manager-reports",
     "mockup-studio",
+    "old-requests",
     "packaging-3d",
     "packaging-catalogue",
     "partners",
@@ -4430,7 +4523,8 @@
    ],
    "usedBy": [
     "customer-list",
-    "enquiry-work"
+    "enquiry-work",
+    "old-requests"
    ],
    "plugOrder": 23,
    "receives": [
@@ -4556,7 +4650,7 @@
     "team-workspace",
     "work-moves"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -4701,6 +4795,7 @@
     "manager-reports",
     "marketing-tags",
     "mockup-studio",
+    "old-requests",
     "packaging-3d",
     "packaging-catalogue",
     "packing-list",
@@ -4825,7 +4920,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 40,
+   "plugOrder": 41,
    "receives": [
     {
      "name": "PORT",
@@ -4911,7 +5006,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 39,
+   "plugOrder": 40,
    "receives": [
     {
      "name": "uploadsDir",
@@ -4993,6 +5088,7 @@
     "lead-store",
     "marketing-tags",
     "old-addresses",
+    "old-requests",
     "packaging-3d",
     "packaging-catalogue",
     "partners",
@@ -5075,7 +5171,7 @@
     "site-log",
     "team-workspace"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "dataDir",
@@ -5433,6 +5529,7 @@
     "enquiries",
     "enquiry-work",
     "marketing-tags",
+    "old-requests",
     "quote-pdf",
     "request-map",
     "search-verification",
@@ -5685,7 +5782,7 @@
     "staff-reminders",
     "team-workspace"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",

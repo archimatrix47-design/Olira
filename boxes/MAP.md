@@ -32,6 +32,7 @@ flowchart LR
   work_moves["Moving work"]
   staff_intake["Clients beyond the website"]
   customer_list["Customers before the website"]
+  old_requests["Old requests"]
   targets["Monthly targets"]
   work_week["Working week and follow-ups"]
   staff_reminders["Reminder emails to staff"]
@@ -133,6 +134,12 @@ flowchart LR
   marketing_tags --> storage
   marketing_tags --> web_guards
   old_addresses --> storage
+  old_requests --> customer_list
+  old_requests --> enquiry_work
+  old_requests --> lead_store
+  old_requests --> staff_accounts
+  old_requests --> storage
+  old_requests --> web_guards
   packaging_3d --> staff_accounts
   packaging_3d --> storage
   packaging_catalogue --> certificates
@@ -274,9 +281,10 @@ flowchart LR
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, ai-worker, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, notices, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, ai-worker, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, notices, old-requests, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, request-map, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-basics, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
+| **old-requests** | What the Privacy page promises: the requests whose last contact is more than 3 years ago, for the manager to look at, tick and delete. | customer-list, enquiries, enquiry-work, lead-store, privacy, staff-accounts, staff-intake, staff-ui, storage, web-guards | 2 | 2 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-basics, site-shell, staff-ui | 0 | 2 |
 | **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, tax-and-bank, web-guards | 2 | 15 |
 | **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, tax-and-bank, web-guards, work-week | 9 | 12 |

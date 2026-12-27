@@ -45,6 +45,7 @@ import { registerWorkMoves } from './lib/work-moves.js';
 import { registerRequestMap } from './lib/request-map.js';
 import { registerWorkWeek } from './lib/work-week.js';
 import { registerCustomerList } from './lib/customer-list.js';
+import { registerOldRequests } from './lib/old-requests.js';
 import { registerStaffIntake } from './lib/staff-intake.js';
 import { registerPackaging3d } from './lib/packaging-3d.js';
 import { registerQuotePdf } from './lib/quote-pdf.js';
@@ -98,7 +99,8 @@ const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDir
 const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, accountsInForce, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)), aiOn: later('ai-worker', 'aiOn', () => aiWorker.aiOn()), takeDraft: later('ai-worker', 'takeDraft', (...a) => aiWorker.takeDraft(...a)), forgetDrafts: later('ai-worker', 'forgetLead', (id) => aiWorker.forgetLead(id)) });
 const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen, makeRateLimiter, onHanded: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), mapMoved: later('request-map', 'moved', (...a) => maps.moved(...a)) });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen, makeRateLimiter, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)) });
-plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
+const customers = plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
+plug('old-requests', registerOldRequests, { leads, roleAuth, makeRateLimiter, logError, deleteLead: work.deleteLead, customers });
 const { targetsFor } = plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, leads });
 const { workWeek } = plug('work-week', registerWorkWeek, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, teamAuth });
 const reminders = plug('staff-reminders', registerStaffReminders, { dataDir, readJsonFile, writeJsonFile, audit, logError, teamAuth, adminAuth, sendEmail, loadEmailConfig, workWeek });

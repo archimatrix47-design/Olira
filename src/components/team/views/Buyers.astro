@@ -31,6 +31,13 @@ const { manager, pack } = Astro.props;
       <div id="customerPreview" aria-live="polite"></div>
     </div>
   )}
+  {/* only the manager, and only when something is due (old-requests.js): the Privacy page promises it (WO-25) */}
+  {manager && (
+    <details class="a-card t-old" id="oldRequests" hidden>
+      <summary id="oldRequestsLine"></summary>
+      <div id="oldRequestsList"></div>
+    </details>
+  )}
   <div class="a-card t-toolbar">
     <div class="t-toolbar-row">
       <label class="sr-only" for="buyerSearch">Search buyers</label>

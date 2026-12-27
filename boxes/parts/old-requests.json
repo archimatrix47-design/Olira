@@ -1,0 +1,28 @@
+{
+  "id": "old-requests",
+  "name": "Old requests",
+  "does": "What the Privacy page promises: the requests whose last contact is more than 3 years ago, for the manager to look at, tick and delete.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/old-requests.js",
+    "src/scripts/team/old-requests.js"
+  ],
+  "tests": [
+    "test/old-requests.test.js"
+  ],
+  "uses": [
+    "customer-list",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "privacy",
+    "staff-accounts",
+    "staff-intake",
+    "staff-ui",
+    "storage",
+    "web-guards"
+  ],
+  "data": [],
+  "reads": []
+}
