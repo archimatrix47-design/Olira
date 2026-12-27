@@ -31,7 +31,7 @@ async function desk(lead = {}, { slow = 0 } = {}) {
   await real.add({ id: 'inq_1_aaaa', createdAt: ago(2), name: 'Enat', email: '', phone: '0911 000 107', message: '', line: 'pack', product: 'Pizza boxes', status: 'read', source: 'call', assignee: { id: 'hana', name: 'Hana', at: ago(2) }, ...lead });
   const roles = { hana: 'pack', dawit: 'pack', meron: 'manager' };
   const app = express(); app.use(express.json());
-  registerWorkspace(app, { dataDir: dir, leads, audit: () => {}, logError: () => {}, makeRateLimiter: () => (_q, _s, next) => next(), readTeam: () => ({ members: [] }), loadEmailConfig: () => ({}), sendEmail: async () => { throw new Error('no email here'); }, teamAuth: (req, _res, next) => { const id = req.headers['x-who']; req.user = { id, name: id, role: roles[id] }; next(); } });
+  registerWorkspace(app, { dataDir: dir, leads, audit: () => {}, logError: () => {}, makeRateLimiter: () => (_q, _s, next) => next(), readTeam: () => ({ members: Object.entries(roles).map(([id, role]) => ({ id, name: id, role })) }), loadEmailConfig: () => ({}), sendEmail: async () => { throw new Error('no email here'); }, teamAuth: (req, _res, next) => { const id = req.headers['x-who']; req.user = { id, name: id, role: roles[id] }; next(); } });
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   servers.push(server);
   const ask = async (who, what, body) => { const r = await realFetch(`http://127.0.0.1:${server.address().port}/api/team/inquiries/inq_1_aaaa${what}`, { method: 'POST', headers: { 'x-who': who, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { http: r.status, ...(await r.json()) }; };

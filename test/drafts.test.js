@@ -47,3 +47,36 @@ test('someone else signing in on this device never sees them; 14 days is the mos
   draftsFor('abebe', Date.now() + 15 * 86400000);
   assert.equal(hasDraft('inq_5'), false);
 });
+
+// SEC-5: two tabs in one browser. A second copy of the module is the second tab; both share the device's storage.
+const tab2 = await import('../src/scripts/team/drafts.js?tab=2');
+
+test('SEC-5: after signing out in one tab, a second tab writes nothing back to the device', () => {
+  draftsFor('abebe'); tab2.draftsFor('abebe');
+  tab2.keepDraft('inq_6', email);
+  clearDrafts(); // "Sign out" in the first tab
+  assert.equal(tab2.keepDraft('inq_6', email), false);
+  assert.equal(store.has('teamDrafts'), false, 'the second tab is left or closed: still nothing');
+  assert.equal(tab2.hasDraft('inq_6'), false);
+});
+
+test('SEC-5: the old tab never replaces the drafts of the person who signed in next; two tabs of one person keep both drafts', () => {
+  tab2.draftsFor('abebe');
+  tab2.keepDraft('inq_7', email);
+  draftsFor('hana');
+  keepDraft('inq_8', { ...email, reply: { subject: '', body: 'From Hana' } });
+  tab2.keepDraft('inq_7', email); tab2.dropDraft('inq_7');
+  const d = JSON.parse(store.get('teamDrafts'));
+  assert.deepEqual([d.owner, Object.keys(d.items)], ['hana', ['inq_8']]);
+  tab2.draftsFor('hana');
+  tab2.keepDraft('inq_9', email);
+  keepDraft('inq_10', email);
+  assert.deepEqual(Object.keys(JSON.parse(store.get('teamDrafts')).items).sort(), ['inq_10', 'inq_8', 'inq_9']);
+});
+
+test('SEC-5: a sign-in belongs to this tab only while the stored one is the same person\'s', () => {
+  const token = (uid) => `h.${Buffer.from(JSON.stringify({ uid, name: 'Zoë' })).toString('base64url')}.s`;
+  assert.equal(tab2.stillSignedIn('abebe', token('abebe')), true, 'renewed while used: another token, the same person');
+  assert.equal(tab2.stillSignedIn('abebe', token('hana')), false);
+  for (const gone of [null, '', 'junk', 'a.b.c']) assert.equal(tab2.stillSignedIn('abebe', gone), false);
+});

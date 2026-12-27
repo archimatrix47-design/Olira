@@ -6,7 +6,7 @@ import '../common.js'; // theme toggle and the live logo
 import '../admin/motion.js'; // keyboard or pointer, for motion decisions
 import { $, $$, api, useTokenKey, getToken, setToken, whenSessionExpires } from '../admin/api.js';
 import { startNews } from './news.js';
-import { draftsFor, clearDrafts } from './drafts.js';
+import { draftsFor, clearDrafts, stillSignedIn } from './drafts.js';
 import * as inbox from './inbox.js';
 import * as lists from './lists.js';
 import * as account from './account.js';
@@ -125,6 +125,20 @@ whenSessionExpires((why) => {
   toSignIn(why === 'choose' ? 'choose' : 'expired');
 });
 
+// a second tab in the same browser (SEC-5): when someone signs out in one, or the next person signs in,
+// the other goes to the sign-in page too. It once kept the first person's name on screen and saved
+// what was typed there under the second person's.
+let leaving = false;
+function sameSignIn() {
+  if (leaving || expiredShown || !session.user || stillSignedIn(session.user.id, getToken())) return;
+  leaving = true;
+  initialised.clear();
+  toSignIn();
+}
+addEventListener('storage', (e) => { if (e.key === TEAM_KEY || e.key === null) sameSignIn(); });
+addEventListener('pageshow', (e) => { if (e.persisted) sameSignIn(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sameSignIn(); });
+
 function route() {
   if (panel.hidden) return;
   const [requested] = location.hash.slice(1).split('?');
@@ -162,6 +176,7 @@ addEventListener('hashchange', () => {
 });
 
 signOut.addEventListener('click', async () => {
+  leaving = true; // this tab goes there itself, below
   try { await api('/api/admin/logout', { method: 'POST' }); } catch (e) {}
   clearDrafts(); // nothing written is left on the device (SX-2)
   setToken(null);

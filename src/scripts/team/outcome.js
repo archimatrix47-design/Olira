@@ -121,7 +121,9 @@ export function againButton(l, onDone) {
     btn.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/again`, { method: 'POST', body: { code } });
-      putLead(r.inquiry); putLead(r.made); onDone?.(r.inquiry);
+      putLead(r.inquiry);
+      if (!r.made) { onDone?.(r.inquiry); toast(`This order was made already, and is with the other team now: ${r.movedOn}.`); return; }
+      putLead(r.made); onDone?.(r.inquiry);
       toast(r.unchanged ? 'This order was copied already. Here it is.' : 'A new order for this client. Check the lines and prices, then save and send the quote.');
       location.hash = `#inbox?lead=${encodeURIComponent(r.made.id)}`;
     } catch (x) { toast(x.message, 'error'); btn.disabled = false; }
