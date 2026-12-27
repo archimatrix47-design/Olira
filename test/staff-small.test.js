@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // one line ending, whatever the checkout
 
 test('SX-11: the jump row stays one line that can be pushed sideways; one message at a time, above the Save bar', () => {
   const css = read('src/styles/team.css');

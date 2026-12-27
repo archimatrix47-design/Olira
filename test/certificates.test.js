@@ -195,3 +195,63 @@ test('a team can attach only certificates with a file that have not expired', as
   assert.equal(ok.status, 503);
   assert.equal((await ok.json()).code, 'no_smtp');
 });
+
+test('SX-14: a certification without its paper is published only when the admin says so; "Keep it hidden" keeps it off every public place', async () => {
+  const now = Date.parse('2026-09-30T12:00:00Z');
+  const { onWebsite } = await import('../lib/certificates.js');
+  assert.equal(certStatus({ name: 'A', hidden: true }, now), 'hidden');
+  assert.equal(certStatus({ name: 'A', hidden: true, file: '/uploads/certificates/a-1.pdf' }, now), 'valid', 'the paper ends the hiding');
+  assert.equal(certStatus({ name: 'A', hidden: true, validUntil: '2026-09-29' }, now), 'expired');
+  assert.equal(onWebsite({ name: 'A', hidden: true }, now), false);
+  assert.equal(onWebsite({ name: 'A' }, now), true, 'published as copy on request');
+  assert.equal(onWebsite({ name: 'A', validUntil: '2026-09-29' }, now), false);
+  assert.equal(cleanCertification({ name: 'ISO 22000', hidden: true }).cert.hidden, true);
+  assert.equal(cleanCertification({ name: 'ISO 22000', hidden: true, file: '/uploads/certificates/iso-22000-1.pdf' }).cert.hidden, undefined);
+  assert.equal(cleanCertification({ name: 'ISO 22000', hidden: 'yes' }).cert.hidden, undefined, 'only a real yes');
+
+  const admin = await adminToken();
+  const r = await req('POST', '/api/certifications', { token: admin, body: { certification: { name: 'Hidden ISO 22000', hidden: true } } });
+  assert.equal(r.status, 200);
+  const saved = (await r.json()).certification;
+  assert.equal(saved.status, 'hidden');
+  const pub = await (await req('GET', '/api/certifications')).json();
+  assert.ok(!pub.some((c) => c.id === saved.id), 'the public list leaves it out');
+  assert.equal((await req('GET', '/api/certifications?scope=all')).status, 401, 'the full list is the admin\'s');
+  const all = await (await req('GET', '/api/certifications?scope=all', { token: admin })).json();
+  assert.equal(all.find((c) => c.id === saved.id)?.status, 'hidden');
+  // published later: the same record saved without the flag
+  await req('POST', '/api/certifications', { token: admin, body: { certification: { id: saved.id, name: 'Hidden ISO 22000' } } });
+  assert.ok((await (await req('GET', '/api/certifications')).json()).some((c) => c.id === saved.id && c.status === 'no-proof'));
+
+  // every public place uses the same rule
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(read('src/components/site/CertList.astro'), /certifications\.filter\(\(c\) => onWebsite\(c\)\)/);
+  assert.match(read('src/lib/llms.ts'), /certifications\.filter\(\(c\) => onWebsite\(c\)\)/);
+  assert.match(read('src/lib/seo.ts'), /const shownCerts = \(\) => certifications\.filter\(\(c: any\) => onWebsite\(c\)\);/);
+  assert.doesNotMatch(read('src/lib/seo.ts'), /certifications\.map/, 'structured data and the FAQ name only what is shown');
+  assert.match(read('src/scripts/certs.js'), /c\.status !== 'expired' && c\.status !== 'hidden'/);
+  // the admin is asked, "Keep it hidden" first
+  const admin_js = read('src/scripts/admin/certifications.js');
+  assert.match(admin_js, /if \(!certification\.file && editingCert\?\.status !== 'no-proof'\) \{\n\s*certification\.hidden = !\(await confirmDialog\(\{\n\s*title: `Publish \$\{certification\.name\} without its paper\?`,[\s\S]*?confirm: 'Publish without it', cancel: 'Keep it hidden',/);
+  assert.match(admin_js, /api\('\/api\/certifications\?scope=all'\)/);
+  assert.match(read('src/scripts/admin/api.js'), /dlg\.querySelector\('button\[value="cancel"\]'\)\.textContent = cancel;/);
+});
+
+test('SX-14: the admin\'s overview and the manager\'s Ask count a hidden certification, and never call the list complete', async () => {
+  const { certAlerts } = await import('../src/scripts/admin/cert-alerts.js');
+  const alerts = certAlerts([{ name: 'ISO 22000', status: 'hidden' }]);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0].title, /^1 certification is hidden until the certificate is uploaded$/);
+  const { answer } = await import('../lib/ask-rules.js');
+  const said = answer('Which certificates do we have?', { log: { certificates: { total: 2, valid: 1, expired: 0, expiringWithin60Days: 0, withoutProofFile: 0, hiddenUntilProof: 1 } }, leads: [], members: [], overdue: [] }).lines.join(' ');
+  assert.match(said, /1 is kept off the website until the certificate is uploaded\./);
+  assert.doesNotMatch(said, /Every one has its document uploaded/);
+});
+
+test('SX-14: the data the manager\'s Ask reads counts the hidden ones', async () => {
+  const { buildAiLog } = await import('../lib/ai-log.js');
+  const empty = { series: [], views: 0, uniques: 0, inquiries: 0, pages: {}, referrers: {}, devices: {}, productClicks: {}, channels: {}, campaigns: {}, langs: {}, countries: {}, entries: {}, heat: {}, events: {}, funnel: {}, eng: {}, leaves: 0, engaged: 0, secs: 0, vitals: {} };
+  const log = buildAiLog({ now: Date.now(), days: 30, cur: empty, prev: empty, inquiries: [], certificates: [{ name: 'ISO 22000', hidden: true }, { name: 'HACCP' }] });
+  assert.equal(log.certificates.hiddenUntilProof, 1);
+  assert.equal(log.certificates.withoutProofFile, 1);
+});

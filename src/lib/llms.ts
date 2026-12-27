@@ -4,11 +4,11 @@
 // they do everywhere in the page source (see ReachIcons.astro).
 import { SITE, contact, products, packagingProducts, certifications, FLEXO_MAX_COLOURS } from './site-data';
 import { agriUrl, packUrl, familyLabel, agriFaq, packFaq } from './seo';
-import { withStatus } from '../../lib/certificates.js';
+import { withStatus, onWebsite } from '../../lib/certificates.js';
 import { knownRows } from '../scripts/catalogue-panel.js'; // never a price: prices are in the quote only (WO-21)
 import { cleanSpec, specRowsOf, purityOf } from '../../lib/agri-spec.js';
 
-const certLines = () => certifications.map((c) => withStatus(c)).filter((c) => c.status !== 'expired').map((c) =>
+const certLines = () => certifications.filter((c) => onWebsite(c)).map((c) => withStatus(c)).map((c) =>
   `- ${c.name}${c.description ? `: ${c.description}` : ''}${c.issuer ? `. Issued by ${c.issuer}` : ''}${c.number ? `, no. ${c.number}` : ''}${c.validUntil ? `, valid until ${c.validUntil}` : ''}${c.file ? `. Certificate: ${SITE}${c.file}` : '. Copy on request'}${c.verifyUrl ? `. Check with the issuer: ${c.verifyUrl}` : ''}`);
 
 const intro = `# Olira Agro Industry

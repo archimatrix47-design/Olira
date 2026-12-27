@@ -30,7 +30,7 @@ const call = async (method, p, token, body) => {
   const r = await fetch(base + p, { method, headers: { 'User-Agent': UA, Origin: base, ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: r.status, ...(await r.json().catch(() => ({}))) };
 };
-const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // one line ending, whatever the checkout
 
 test('a first password set by the administrator is changed at the first sign in, and only then is the account their own', async () => {
   const a = (await call('POST', '/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).token;

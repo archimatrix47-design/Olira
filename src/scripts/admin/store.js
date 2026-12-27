@@ -41,7 +41,7 @@ export const packagingPriced = () => cached('packaging:priced', () => api('/api/
 export const setup = () => cached('setup', async () => {
   const safe = (p) => p.catch(() => null);
   const [certs, email, integrations, branding, social, contacts, status, team] = await Promise.all([
-    safe(api('/api/certifications')), safe(api('/api/email-config')), safe(api('/api/integrations')),
+    safe(api('/api/certifications?scope=all')), safe(api('/api/email-config')), safe(api('/api/integrations')),
     safe(api('/api/branding')), safe(api('/api/social-links')), safe(api('/api/contact-details')),
     safe(api('/api/admin/site-status')), safe(api('/api/admin/team')),
   ]);

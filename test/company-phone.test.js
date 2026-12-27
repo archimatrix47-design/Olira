@@ -94,7 +94,7 @@ test('Undo puts back the details as they were: once, by the admin, within 15 min
 });
 
 test('the screen: two fields with a preview, Try it on the website and Undo after a save', () => {
-  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // one line ending, whatever the checkout
   const view = read('src/components/admin/views/Company.astro'), script = read('src/scripts/admin/company.js');
   assert.match(view, /<label for="cPhoneMain">Main sales number<\/label>/);
   assert.match(view, /<label for="cPhoneOffice">Office line \(optional\)<\/label>/);

@@ -1,16 +1,17 @@
 ---
 // Certifications as buyers check them: what it is, who issued it, its number and
-// validity, and the certificate itself to open. An expired one is not shown; one
-// without its document offers a copy on request (it fills in the enquiry form).
+// validity, and the certificate itself to open. An expired one is not shown, nor one the admin keeps
+// hidden until its document arrives (SX-14); one without its document offers a copy on request (it
+// fills in the enquiry form).
 // src/scripts/certs.js renders the same markup from the live API after load.
-import { withStatus } from '../../../lib/certificates.js';
+import { withStatus, onWebsite } from '../../../lib/certificates.js';
 import { certifications } from '../../lib/site-data';
 import { askFor } from '../../scripts/cert-ask.js';
 
 interface Props { id?: string; heading?: string; askHref?: string }
 const { id = 'certList', heading = 'Certifications', askHref = '#contact' } = Astro.props;
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const shown = certifications.map((c) => withStatus(c)).filter((c) => c.status !== 'expired');
+const shown = certifications.filter((c) => onWebsite(c)).map((c) => withStatus(c));
 const meta = (c: any) => [c.issuer ? `Issued by ${c.issuer}` : '', c.number ? `certificate no. ${c.number}` : '', c.validUntil ? `valid until ${fmt(c.validUntil)}` : ''].filter(Boolean).join(', ');
 ---
 <div class="certs" data-certs={id} hidden={shown.length === 0}>

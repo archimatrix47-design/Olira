@@ -4,6 +4,10 @@
 // same structured data and the same visible text, so everything here is built
 // from the site's own data and never says more than the pages do.
 import { SITE, contact, products, packagingProducts, certifications, FAMILIES } from './site-data';
+import { onWebsite } from '../../lib/certificates.js';
+
+// only what buyers can see on the pages: not expired, not kept hidden until its paper arrives (SX-14)
+const shownCerts = () => certifications.filter((c: any) => onWebsite(c));
 import { slugify, agriSlug, packSlug } from '../../lib/product-paths.js'; // shared with the server's visitor counts
 import { EU_COFFEE, isCoffee } from '../scripts/eu-coffee.js';
 
@@ -46,7 +50,7 @@ export function organizationGraph(sameAs: string[] = []) {
         { '@type': 'ContactPoint', contactType: 'customer service', email: contact.email, availableLanguage: ['English', 'Amharic'], url: `${SITE}/packaging/#quote`, areaServed: 'ET' },
       ],
       brand: [{ '@id': AGRO_ID }, { '@id': PACK_ID }],
-      ...(certifications.length ? { hasCredential: certifications.map((c: { name: string; description?: string }) => ({ '@type': 'EducationalOccupationalCredential', name: c.name, description: c.description || undefined })) } : {}),
+      ...(shownCerts().length ? { hasCredential: shownCerts().map((c: { name: string; description?: string }) => ({ '@type': 'EducationalOccupationalCredential', name: c.name, description: c.description || undefined })) } : {}),
       ...(sameAs.length ? { sameAs } : {}),
     },
     { '@type': 'Brand', '@id': AGRO_ID, name: 'Olira Agro', url: `${SITE}/agriculture/`, description: 'Agricultural exports: Humera sesame, pulses, spices and coffee from Ethiopia.' },
@@ -76,7 +80,7 @@ const tons = (moq: string) => { const m = String(moq || '').match(/([\d.]+)\s*MT
 export function agriFaq() {
   const named = products.map((p: { name: string }) => p.name);
   const mins = products.map((p: { moq: string }) => tons(p.moq)).filter((n: number | null): n is number => n != null);
-  const certs = certifications.map((c: { name: string }) => c.name);
+  const certs = shownCerts().map((c: { name: string }) => c.name);
   return [
     { q: 'What does Olira Agro export?', a: `${list(named)}, all from Ethiopia.` },
     ...(mins.length ? [{ q: 'What is the minimum order?', a: `From ${Math.min(...mins)} MT to ${Math.max(...mins)} MT, depending on the product. Each product's minimum is on its page.` }] : []),

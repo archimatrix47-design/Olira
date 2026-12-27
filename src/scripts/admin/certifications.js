@@ -17,6 +17,7 @@ export const CERT_STATUS = {
   expiring: ['Expires soon', 'warn'],
   expired: ['Expired, taken off the website', 'warn'],
   'no-proof': ['No certificate uploaded', 'warn'],
+  hidden: ['Hidden until its certificate is uploaded', 'warn'],
 };
 const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -33,13 +34,13 @@ export async function showCertifications() {
 }
 
 async function loadCerts() {
-  try { certs = await api('/api/certifications'); renderCerts(); } catch (e) { toast(e.message, 'error'); }
+  try { certs = await api('/api/certifications?scope=all'); renderCerts(); } catch (e) { toast(e.message, 'error'); }
 }
 
 function renderCerts() {
   const ul = $('#certList');
   const count = (st) => certs.filter((c) => c.status === st).length;
-  const gaps = count('no-proof') + count('expired') + count('expiring');
+  const gaps = count('no-proof') + count('hidden') + count('expired') + count('expiring');
   $('#certSummary').textContent = certs.length
     ? `${certs.length} ${certs.length === 1 ? 'certification' : 'certifications'}: ${count('valid') + count('expiring')} with the certificate on the website${gaps ? `, ${gaps} need attention` : ''}.`
     : '';
@@ -47,7 +48,7 @@ function renderCerts() {
     ul.replaceChildren(h('li', { class: 'a-empty', style: 'display:block' }, h('strong', {}, 'None listed'), 'The certifications are hidden on the website until you add one.'));
     return;
   }
-  const order = { expired: 0, 'no-proof': 1, expiring: 2, valid: 3 };
+  const order = { expired: 0, 'no-proof': 1, hidden: 1, expiring: 2, valid: 3 };
   ul.replaceChildren(...certs.slice().sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name)).map((c) => {
     const [label, tone] = CERT_STATUS[c.status] || ['', ''];
     const when = c.status === 'expiring' ? `in ${c.daysLeft} ${c.daysLeft === 1 ? 'day' : 'days'}, ${fmtDate(c.validUntil)}` : c.validUntil ? `Valid until ${fmtDate(c.validUntil)}` : 'No expiry date set';
@@ -120,8 +121,17 @@ async function saveCert(e) {
   if (!certification.name) return fail(certField('name'), 'Give the certification its name, for example "ISO 22000:2018".');
   if (certification.validFrom && certification.validUntil && certification.validUntil < certification.validFrom) return fail(certField('validUntil'), '"Valid until" is before "valid from".');
   if (certification.verifyUrl && !/^https:\/\//i.test(certification.verifyUrl)) return fail(certField('verifyUrl'), 'The register link must start with https://');
+  // without its paper: ask before it goes on the website, "Keep it hidden" first (SX-14). One already
+  // shown without it stays as the admin chose before.
+  if (!certification.file && editingCert?.status !== 'no-proof') {
+    certification.hidden = !(await confirmDialog({
+      title: `Publish ${certification.name} without its paper?`,
+      body: 'Buyers would see its name with "Copy on request" and no certificate to open and check. Kept hidden, it goes on the website as soon as you upload the certificate.',
+      confirm: 'Publish without it', cancel: 'Keep it hidden',
+    }));
+  }
   const r = await save($('#certSave'), () => api('/api/certifications', { method: 'POST', body: { certification } }),
-    certification.file ? `${certification.name} saved. Buyers can open the certificate on the website.` : `${certification.name} saved. Upload the certificate so buyers can check it.`);
+    certification.file ? `${certification.name} saved. Buyers can open the certificate on the website.` : certification.hidden ? `${certification.name} saved, hidden from the website until you upload the certificate.` : `${certification.name} saved. Upload the certificate so buyers can check it.`);
   if (!r) return;
   await loadCerts();
   const saved = certs.find((c) => c.id === r.certification.id);

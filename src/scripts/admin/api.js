@@ -87,11 +87,12 @@ export function onePress(fn) {
   };
 }
 
-export function confirmDialog({ title, body, confirm = 'Delete' }) {
+export function confirmDialog({ title, body, confirm = 'Delete', cancel = 'Cancel' }) {
   const dlg = $('#confirmDialog');
   $('#confirmTitle').textContent = title;
   $('#confirmBody').textContent = body;
   $('#confirmOk').textContent = confirm;
+  dlg.querySelector('button[value="cancel"]').textContent = cancel; // the safe choice, first and focused
   dlg.returnValue = '';
   return new Promise((resolve) => {
     dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });

@@ -26,7 +26,7 @@ const lists = $$('[data-certs] ul');
 if (lists.length) {
   getJSON('/api/certifications').then((all) => {
     if (!Array.isArray(all)) return;
-    const shown = all.filter((c) => c.status !== 'expired');
+    const shown = all.filter((c) => c.status !== 'expired' && c.status !== 'hidden'); // SX-14
     for (const ul of lists) {
       ul.replaceChildren(...shown.map((c) => item(c, ul.dataset.askHref || '#contact')));
       ul.closest('[data-certs]').hidden = shown.length === 0;

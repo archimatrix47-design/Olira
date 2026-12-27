@@ -54,7 +54,7 @@ test('more than twice or less than half is a jump; nothing to compare with is no
 });
 
 test('both screens ask before they save a jump, and the save says what changed with Undo', () => {
-  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // one line ending, whatever the checkout
   const minimums = read('src/scripts/team/minimums.js'), quote = read('src/scripts/team/quote.js');
   assert.match(minimums, /bigJump\(f\.saved\(\), READ\[f\.kind\]\(f\.input\.value\)\)/);
   assert.match(minimums, /confirmDialog\(\{ title: jumps\.length === 1 \? 'Is this number right\?'/);
