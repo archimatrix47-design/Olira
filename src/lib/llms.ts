@@ -18,8 +18,8 @@ const intro = `# Olira Agro Industry
 - Email: ${contact.email}
 - Address: ${contact.addressLines.join(', ')}, Ethiopia
 - Phone and WhatsApp: shown on the website behind the call and WhatsApp buttons
-- Agricultural enquiries: ${SITE}/agriculture/#contact (product, volume and destination port; answered within 24 hours)
-- Packaging quotes: ${SITE}/packaging/#quote (packing list with sizes, quantities and print colours; usually answered within 24 hours)`;
+- Agricultural enquiries: ${SITE}/agriculture/#contact (product, volume and destination port; answered within one working day)
+- Packaging quotes: ${SITE}/packaging/#quote (packing list with sizes, quantities and print colours; usually answered within one working day)`;
 
 export function llmsShort() {
   return `${intro}

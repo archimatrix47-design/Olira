@@ -413,7 +413,7 @@ for (const form of $$('form[data-endpoint]')) {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showSent(body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within 24 hours.' : 'Thank you. Your request is in and our team will reply within 24 hours.', reply, sent, payload.email);
+      showSent(body instanceof FormData ? 'Thank you. Your request and files are in, and our packaging team will reply within one working day.' : 'Thank you. Your request is in and our team will reply within one working day.', reply, sent, payload.email);
       if (payload.bundle) formHooks.sent?.();
       try { window.gtag('event', 'form_submission', { form_name: 'inquiry', product: payload.product }); window.trackConversion({ product: payload.product }); } catch (err) {}
     } catch (err) {
