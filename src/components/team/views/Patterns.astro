@@ -26,7 +26,8 @@
       <p class="a-warn" id="ptWarn" role="alert"></p>
       <div class="a-actions t-ww-save"><button class="btn btn-primary" type="submit" id="ptSave">Save the steps</button><span class="a-note rm-pt-dirty">Not saved yet.</span></div>
     </form>
-    <section class="a-card rm rm-pt-live" aria-labelledby="h-ptLive">
+    <!-- it scrolls by itself beside a long list, so the keyboard can stand on it -->
+    <section class="a-card rm rm-pt-live" aria-labelledby="h-ptLive" tabindex="0">
       <h2 id="h-ptLive">How a new map will look</h2>
       <div id="ptLive"></div>
     </section>

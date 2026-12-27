@@ -4,6 +4,7 @@
    (staff-theme.css): green for what is done, amber for what is missing, always with a word or a tick. */
 
 .t-lead-tabs { justify-self: start; }
+.t-lead-tabs + .t-detail-head { margin-top: 8px; }
 
 /* the Map tab takes the width of the screen: the list and its filters step aside */
 @media (min-width: 761px) {
@@ -132,7 +133,7 @@ button.rm-doc:hover { border-color: var(--ink-2); }
 .rm-row .t-follow-when:not(.is-soon) { color: var(--danger); }
 .rm-work-list + .a-note { margin-top: 12px; }
 .rm-row-map > span:last-child { margin-top: 5px; font-variant-numeric: tabular-nums; }
-.a-rows .rm-missing { color: var(--warn); font-weight: 600; }
+.a-rows .rm-missing, .rm-line .rm-missing { color: var(--warn); font-weight: 600; }
 .rm-dots { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px; }
 .rm-dots i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--viz-b); }
 .rm-dots i.is-done { background: var(--good); border-color: var(--good); }
@@ -182,6 +183,7 @@ button.rm-doc:hover { border-color: var(--ink-2); }
 .rm-pt-form[data-dirty] .rm-pt-dirty { display: inline; }
 .rm-pt .t-ww-save { align-items: center; }
 .rm-pt-live { position: sticky; top: calc(var(--t-sticky, 60px) + 8px); max-height: calc(100dvh - var(--t-sticky, 60px) - 24px); overflow: auto; }
+.rm-pt-live:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rm-pt-live h2 { font-size: 1.0625rem; letter-spacing: 0; }
 @media (max-width: 1100px) {
   .rm-pt { grid-template-columns: minmax(0, 1fr); }

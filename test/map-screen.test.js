@@ -104,6 +104,13 @@ test('the tab: the title, the line under it, the count on the tab; nothing to pr
   const now = buttons(rec);
   assert.ok(['Add a step', 'Print', 'Send to a colleague', '1 Quote', 'Logo is missing'].every((b) => now.includes(b)), now.join(' | '));
   assert.ok(!now.includes('Mark done'), 'not while its document is missing');
+  // one look at the top says it, on a phone too, where the step itself is a scroll away
+  const top = (l) => words(all({ children: mapTab(l, ctx), className: '' }, (e) => e.className === 'rm-line')[0]);
+  assert.match(top(rec), /^1 of 9 steps done\. Next: Artwork received, waiting for the client since .* Logo is missing\.$/);
+  assert.doesNotMatch(top({ ...rec, status: 'lost' }), /missing/, 'a lost request waits for nothing');
+  const page = (l) => words({ textContent: mapTab(l, ctx).map((e) => e.textContent).join(' ') });
+  assert.match(page({ ...rec, map: undefined, status: 'quoted' }), /It starts by itself when the order is won/);
+  assert.match(page({ ...rec, map: undefined, status: 'won' }), /won before the maps began/);
   fillDoc(rec, at(rec, 'Artwork received'), { doc: at(rec, 'Artwork received').docs[0].id, file: 'f1' }, HANA, { newId });
   assert.ok(buttons(rec).includes('Mark done'));
   assert.deepEqual(buttons({ ...rec, status: 'lost' }), ['Print', '\u2713 Quote: P-2041', '\u2713 Logo.pdf']);

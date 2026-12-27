@@ -6,7 +6,7 @@ import { $, h, api, toast, confirmDialog, onePress, formatDate } from '../admin/
 import { askDialog } from '../admin/ask-dialog.js';
 import { session, lineOf, stageName, OPEN, loadName } from './session.js';
 import { sourceOf, scoreOf, latestQuote, worthOf } from '../../../lib/lead-rules.js';
-import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, staffFor, keeperOf, noteOn, moneyIn, nextSteps, missingDocs, cleanMoney } from '../../../lib/map-rules.js';
+import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, staffFor, keeperOf, noteOn, moneyIn, nextSteps, missingDocs, missingNow, missingText, cleanMoney } from '../../../lib/map-rules.js';
 import { CURRENCIES, money as cash } from '../../../lib/quote-rules.js';
 import { dayKey } from '../../../lib/format.js';
 import { historyOf } from './buyer-groups.js';
@@ -44,17 +44,17 @@ export function mapTab(l, ctx) {
   if (!l.map) {
     return [h('section', { class: 'rm', 'aria-labelledby': 'mapTitle', 'data-focus-scope': `map-${l.id}` }, title,
       h('div', { class: 'a-empty' }, h('strong', {}, 'No map yet'),
-        may ? 'It shows the steps of this request, who does each, the documents and what is missing. It starts by itself when the order is won; you can start it now.' : `This request is ${stageName(l.status)}: a map starts on an open request or a won order.`,
+        may ? `It shows the steps of this request, who does each, the documents and what is missing. ${l.status === 'won' ? 'This order was won before the maps began: you can start its map now.' : 'It starts by itself when the order is won; you can start it now.'}` : `This request is ${stageName(l.status)}: a map starts on an open request or a won order.`,
         may ? h('div', { class: 'a-actions rm-start' }, btn('Start the map', onePress(() => send(l, ctx, '', {}, 'The map started.')), 'btn-primary')) : null))];
   }
-  const p = progressOf(l.map), bar = h('span', {}), share = p.of ? p.done / p.of : 1;
+  const p = progressOf(l.map), missing = may ? missingText(missingNow(l.map)) : '', bar = h('span', {}), share = p.of ? p.done / p.of : 1;
   bar.style.setProperty('--done', String(share));
   const acts = { doc: (s, d) => openDoc(l, s, d, ctx) };
   if (may) Object.assign(acts, { step: (s) => stepSheet(l, s, ctx), add: (s, d) => addDocument(l, s, d, ctx), done: onePress((s) => markDone(l, s, ctx)) });
   const board = mapBoard(l, clientBox(l, ctx.all, session.user?.id), { acts, week: session.week });
   return [h('section', { class: 'rm', 'aria-labelledby': 'mapTitle' },
     h('header', { class: 'rm-head', 'data-focus-scope': `map-${l.id}` },
-      h('div', { class: 'rm-title' }, title, h('p', { class: 'rm-line' }, headline(l.map)), h('div', { class: 'rm-bar', 'aria-hidden': 'true' }, bar)),
+      h('div', { class: 'rm-title' }, title, h('p', { class: 'rm-line' }, headline(l.map), missing ? h('strong', { class: 'rm-missing' }, ` ${missing}.`) : null), h('div', { class: 'rm-bar', 'aria-hidden': 'true' }, bar)),
       h('div', { class: 'a-actions rm-actions' },
         may ? btn('Add a step', () => addStep(l, ctx)) : null,
         btn('Print', () => printMap(l, ctx.all)),
@@ -281,7 +281,7 @@ function fitPage(sheet, page) {
 /** The map on one page, black on white: the lines that are done are thick, the others thin and dashed. */
 export function printMap(l, all) {
   const sheet = $('#printSheet'), board = mapBoard(l, clientBox(l, all, session.user?.id), { week: session.week });
-  const page = h('div', { class: 'rm-print' }, h('h1', {}, mapTitle(l)), h('p', {}, headline(l.map)), board, h('p', { class: 'rm-print-foot' }, `Printed ${formatDate(new Date().toISOString())}${session.user?.name ? ` by ${session.user.name}` : ''}. Thick lines: done.`));
+  const page = h('div', { class: 'rm-print' }, h('h1', {}, mapTitle(l)), h('p', {}, headline(l.map), h('strong', {}, missingNow(l.map).length ? ` ${missingText(missingNow(l.map))}.` : '')), board, h('p', { class: 'rm-print-foot' }, `Printed ${formatDate(new Date().toISOString())}${session.user?.name ? ` by ${session.user.name}` : ''}. Thick lines: done.`));
   sheet.replaceChildren(page);
   // the lines are drawn from where the boxes stand, so the page stands out of sight for a moment
   sheet.classList.add('is-measured');

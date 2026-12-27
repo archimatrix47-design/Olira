@@ -3,7 +3,7 @@
 // opens the map. What is late and what is next comes from lib/map-rules.js, as everywhere.
 import { $, $$, h, toast } from '../admin/api.js';
 import { session, leads, LINE_LABEL, memberName } from './session.js';
-import { inWork, dueThisWeek, notYetPaid, wonWithoutMap, progressOf, stateOf, isReady, isClosed, nextText, keeperOf } from '../../../lib/map-rules.js';
+import { missingText, inWork, dueThisWeek, notYetPaid, wonWithoutMap, progressOf, stateOf, isReady, isClosed, nextText, keeperOf } from '../../../lib/map-rules.js';
 import { dueText, groupOf } from '../../../lib/follow-rules.js';
 import { askedFor } from './map-tab.js';
 import { peopleFor } from './map-fields.js';
@@ -54,7 +54,6 @@ export function dots(map) {
 function row(r, now) {
   const { rec, next } = r, p = progressOf(rec.map), group = r.due === null ? '' : groupOf(r.due, now, session.week);
   const holder = keeperOf(rec), others = r.people.filter((id) => id !== holder?.id);
-  const missing = r.missing.map((m) => m.doc);
   return h('li', { class: r.late ? 'is-late' : null }, h('a', { class: 'a-row-link rm-row', href: `#inbox?lead=${encodeURIComponent(rec.id)}&tab=map` },
     h('div', { class: 'grow' },
       h('strong', {}, rec.company || rec.name || 'Unknown'),
@@ -62,7 +61,7 @@ function row(r, now) {
     h('div', { class: 'rm-row-map' }, dots(rec.map), h('span', {}, `${p.done} of ${p.of} done`)),
     h('div', { class: 'rm-row-next' },
       h('span', { class: 't-follow-what' }, nextText(rec.map, next[0]), next.length > 1 ? `, and ${next.length - 1} more` : ''),
-      missing.length ? h('span', { class: 'rm-missing' }, `${missing.slice(0, 2).join(' and ')}${missing.length > 2 ? ` and ${missing.length - 2} more` : ''} ${missing.length === 1 ? 'is' : 'are'} missing`) : null,
+      r.missing.length ? h('span', { class: 'rm-missing' }, missingText(r.missing)) : null,
       h('span', {}, [holder ? `Held by ${holder.id === session.user?.id ? 'you' : holder.name}` : 'Nobody holds it', others.length ? `with ${others.map((id) => (id === session.user?.id ? 'you' : memberName(id))).join(', ')}` : null].filter(Boolean).join(', '))),
     h('span', { class: `t-follow-when${r.late ? '' : ' is-soon'}` }, r.due === null ? '' : group === 'later' ? dueText({ due: r.due, group: 'soon' }, now) : dueText({ due: r.due, group }, now))));
 }

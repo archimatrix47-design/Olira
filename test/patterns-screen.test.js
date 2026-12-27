@@ -89,6 +89,10 @@ test('a step that is taken out: what waited for it alone waits for the step abov
   assert.deepEqual(list[2].after, ['a', 'b'], 'the list itself is not changed');
 });
 
+test('the picture beside the steps scrolls by itself, so the keyboard reaches it', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/components/team/views/Patterns.astro'), 'utf8'), /<section class="a-card rm rm-pt-live"[^>]* tabindex="0">/);
+});
+
 test('the screen says that a running map stays as it is, on the page and after saving', () => {
   assert.match(fs.readFileSync(path.join(ROOT, 'src/components/team/views/Patterns.astro'), 'utf8'), /A map that is already running stays as it is when you change them here\./);
   assert.match(fs.readFileSync(path.join(ROOT, 'src/scripts/team/manager/patterns.js'), 'utf8'), /the maps that are running stay as they are/);
