@@ -18,7 +18,8 @@
     "src/components/team/views/AiWorker.astro",
     "src/scripts/admin/ai-worker.js",
     "src/components/admin/views/AiWorker.astro",
-    "src/styles/ai-worker.css"
+    "src/styles/ai-worker.css",
+    "scripts/ai-test-worker.mjs"
   ],
   "tests": [
     "test/actions.test.js",

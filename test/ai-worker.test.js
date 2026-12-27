@@ -618,6 +618,31 @@ test('an enquiry it has no open job for is in nothing it is given', async () => 
   assert.equal(all.length, 1); assert.equal(/marmalade/.test(JSON.stringify(all)), false);
 });
 
+/* ================= the stand-in with fixed rules (scripts/ai-test-worker.mjs) ================= */
+
+test('the test worker speaks to this computer only', async () => {
+  const { localOnly, work } = await import('../scripts/ai-test-worker.mjs');
+  for (const ok of ['http://localhost:3456', 'http://127.0.0.1:3456', 'http://[::1]:3456']) assert.ok(localOnly(ok));
+  for (const no of ['https://oliraagroindustry.com', 'http://localhost.evil.example', 'http://localhost@evil.example', 'http://192.168.1.5:3456', 'https://localhost:3456', 'ftp://localhost', 'localhost:3456', '', undefined, 'http://127.0.0.1.nip.io']) { assert.throws(() => localOnly(no), /this computer only|not an address/, String(no)); }
+  let asked = 0; const real = globalThis.fetch; globalThis.fetch = () => { asked++; throw new Error('asked'); };
+  try { await assert.rejects(work({ url: 'https://oliraagroindustry.com', key: 'olira_ai_x' }), /this computer only/); } finally { globalThis.fetch = real; }
+  assert.equal(asked, 0, 'nothing was sent');
+});
+
+test('the test worker answers every kind of job in its form, and nothing it writes is held back', async () => {
+  const { work } = await import('../scripts/ai-test-worker.mjs');
+  await begin(Object.fromEntries(TASK_IDS.flatMap((t) => TASKS[t].lines.map((line) => [`${t}:${line}`, TASKS[t].most === 'self' ? 'ask' : TASKS[t].most]))), { limits: { answers: 60 } });
+  const id = await arrive({ message: 'A price for 2000 pizza boxes, please.', quantity: '2000' }), ag = await arrive({ line: 'agri', product: 'Sesame', message: 'We want 20 MT, and a sample.' });
+  await call('POST', `/api/team/inquiries/${id}/activity`, hana.token, { type: 'note', text: 'Looks good' });
+  const said = await work({ url: base, key });
+  assert.deepEqual(said.filter((x) => x.status !== 200), []);
+  assert.ok(['sort', 'first-answer', 'quote', 'summary'].every((t) => said.some((x) => x.task === t)));
+  const shown = [...await drafts(id), ...await drafts(ag, abebe)];
+  assert.equal(shown.length, 5);
+  assert.deepEqual(shown.filter((d) => d.problems.length).map((d) => [d.task, d.problems]), []);
+  assert.deepEqual(shown.find((d) => d.task === 'quote').quote.items.map((i) => [i.item, i.qty, i.price]), [['Pizza boxes', 2000, 14]]);
+});
+
 test('an email that could not leave leaves the draft where it was', async () => {
   await begin({ 'first-answer': 'ask' });
   const id = await arrive(), [j] = await jobs(); await hand(j.id, answerTo(j));
