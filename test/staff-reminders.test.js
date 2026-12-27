@@ -76,6 +76,21 @@ test('several waiting at once go in one email per line; each team reads only its
   assert.equal(n.mails[2].subject, 'An agriculture enquiry has waited past the accept limit');
 });
 
+test('old enquiries are not emailed about: the first run after a deploy names only the last week\'s', async () => {
+  const n = notes();
+  const list = [site('old1', 'pack', addis('2026-08-03', '10:00')), site('old2', 'agri', addis('2026-12-10', '10:00')), site('fresh', 'pack', addis('2027-01-04', '11:00'))];
+  await n.run(addis('2027-01-04', '13:00'), list);
+  assert.equal(n.mails.length, 1, 'packaging only: agriculture has nothing from this week');
+  assert.equal(n.mails[0].subject, 'A packaging enquiry has waited past the accept limit');
+  assert.ok(/Buyer fresh/.test(n.mails[0].html) && !/Buyer old/.test(n.mails[0].html));
+  // they are not forgotten: the 08:00 list counts them as late
+  await n.run(addis('2027-01-05', '08:00'), list);
+  assert.ok(n.mails.slice(1).some((m) => m.to.includes('hana@example.com') && /Buyer old1/.test(m.html)), 'in the morning list');
+  // and one still waiting when its note is cleared away after 60 days is not emailed about a second time
+  const later = await n.run(addis('2027-03-10', '10:00'), list);
+  assert.equal(later.filter((s) => s.kind === 'waited').length, 0);
+});
+
 test('the late email waits for opening hours', async () => {
   const n = notes();
   const late = site('eve', 'agri', addis('2027-01-04', '12:00')); // due at 16:00
