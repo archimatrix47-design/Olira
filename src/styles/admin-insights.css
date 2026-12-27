@@ -241,6 +241,8 @@
 .a-test-result { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--fill-1); font-size: .875rem; color: var(--ink); }
 .a-test-result.is-ok { background: color-mix(in srgb, var(--good) 12%, transparent); }
 .a-test-result.is-error { background: var(--danger-subtle); color: var(--danger); }
+.a-test-result p { margin: 0 0 6px; }
+.a-test-result summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; } /* the helper's details (WO-12 follow-up) */
 
 /* the activity log: a day heading, then time and what happened */
 .a-activity { list-style: none; margin: 0; padding: 0; display: grid; }

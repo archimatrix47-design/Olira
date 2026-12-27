@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import express from 'express';
-import { remindersDue, runReminders, morningLine, handOverMail, registerStaffReminders } from '../lib/staff-reminders.js';
+import { remindersDue, runReminders, noteRun, morningLine, handOverMail, registerStaffReminders } from '../lib/staff-reminders.js';
 import { DEFAULT_WEEK } from '../lib/working-time.js';
 import { fakeSmtp } from './fake-smtp.js';
 
@@ -171,10 +171,10 @@ function script(dir, port, at, env = {}) {
     // every mail and database setting given, so nothing is read from a .env: only the pretend server is reached
     env: { ...process.env, DATA_DIR: dir, UPLOADS_DIR: path.join(dir, 'uploads'), EMAIL_CONFIG_PATH: path.join(dir, 'email-config.json'), INTEGRATIONS_CONFIG_PATH: path.join(dir, 'integrations-config.json'), SMTP_HOST: '127.0.0.1', SMTP_PORT: String(port), SMTP_USER: 'robot@example.com', SMTP_PASSWORD: 'pretend', SMTP_FROM_NAME: 'Olira', RECIPIENT_EMAIL: 'inbox@example.com', DB_NAME: '', DB_USER: '', DB_PASSWORD: '', SITE_ENV: '', NODE_ENV: 'test', REMINDERS_AT: new Date(at).toISOString(), ...env },
   });
-  let out = '';
+  let out = '', err = '';
   child.stdout.on('data', (d) => { out += d; });
-  child.stderr.on('data', (d) => { out += d; });
-  return new Promise((resolve) => child.on('close', (code) => resolve({ code, out })));
+  child.stderr.on('data', (d) => { out += d; err += d; }); // err: what cron would mail
+  return new Promise((resolve) => child.on('close', (code) => resolve({ code, out, err })));
 }
 
 test('the cron script sends each email once, also run again as a new process, and never two runs at once', async () => {
@@ -207,6 +207,61 @@ test('the cron script sends each email once, also run again as a new process, an
   } finally { await smtp.close(); }
 });
 
+const note = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'reminders-sent.json'), 'utf8'));
+
+test('no mail account the job can see: noted for the admin, mailed by cron once a day, cleared when it is back', async () => {
+  const smtp = await fakeSmtp();
+  try {
+    const dir = folder([site('s1', 'agri', addis('2027-01-04', '08:30'))]);
+    const none = { SMTP_USER: '', SMTP_PASSWORD: '' };
+    let r = await script(dir, smtp.port, addis('2027-01-04', '13:30'), none);
+    assert.match(r.err, /no mail account is set up where this job can see it.*Email delivery: type the mail account's password and press Save/);
+    assert.equal(note(dir).problem, 'no_mail_account');
+    assert.ok(note(dir).lastRun);
+    // a quarter of an hour later, and all day: noted, not mailed again
+    r = await script(dir, smtp.port, addis('2027-01-04', '13:45'), none);
+    assert.equal(r.err, '', 'cron mails nothing the second time that day');
+    assert.equal(note(dir).problem, 'no_mail_account');
+    // the next day it is told once more
+    r = await script(dir, smtp.port, addis('2027-01-05', '08:40'), none);
+    assert.match(r.err, /no mail account/);
+    // the account is there again: sent, and the problem is off the note
+    r = await script(dir, smtp.port, addis('2027-01-05', '08:45'));
+    assert.match(r.out, /sent/);
+    assert.equal(note(dir).problem, undefined);
+    assert.ok(smtp.mails.length >= 1);
+  } finally { await smtp.close(); }
+});
+
+test('an email that keeps failing is mailed by cron once a day, and named for the admin until it goes', async () => {
+  const smtp = await fakeSmtp();
+  const closed = await fakeSmtp();
+  const deadPort = closed.port;
+  await closed.close();
+  try {
+    const dir = folder([site('s1', 'agri', addis('2027-01-04', '08:30'))]);
+    let r = await script(dir, deadPort, addis('2027-01-04', '13:30'));
+    assert.match(r.err, /could not send to abebe@example\.com, meron@example\.com, tigist@example\.com: .*told once a day/);
+    assert.deepEqual(note(dir).failures.map((f) => f.to.length), [3]);
+    r = await script(dir, deadPort, addis('2027-01-04', '13:45'));
+    assert.match(r.out, /0 sent, 1 failed/, 'the log has every run');
+    assert.equal(r.err, '', 'cron mails it once that day');
+    r = await script(dir, smtp.port, addis('2027-01-04', '14:00'));
+    assert.match(r.out, /1 sent/);
+    assert.equal(note(dir).failures, undefined, 'a good run clears it');
+    assert.deepEqual(note(dir).told, {});
+  } finally { await smtp.close(); }
+});
+
+test('deploy.sh asks whether scripts see a mail account: yes or no, nothing else', async () => {
+  const dir = folder([]);
+  const check = (env) => new Promise((resolve) => { const c = spawn(process.execPath, ['scripts/staff-reminders.mjs', '--mail-check'], { cwd: ROOT, env: { ...process.env, DATA_DIR: dir, UPLOADS_DIR: path.join(dir, 'uploads'), EMAIL_CONFIG_PATH: path.join(dir, 'email-config.json'), SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'robot@example.com', SMTP_PASSWORD: 'secret-value', DB_NAME: '', DB_USER: '', DB_PASSWORD: '', ...env } }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', () => resolve(o)); });
+  assert.equal(await check({}), 'yes\n');
+  assert.equal(await check({ SMTP_USER: '', SMTP_PASSWORD: '' }), 'no\n');
+  assert.equal(await check({ SITE_ENV: 'staging' }), 'yes\n', 'also on staging, which sends none');
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts/deploy.sh'), 'utf8'), /node scripts\/staff-reminders\.mjs --mail-check 2>\/dev\/null \|\| echo no/);
+});
+
 test('the cron script sends nothing on staging, with the switch off, or without a mail account; a failed send is tried again', async () => {
   const smtp = await fakeSmtp();
   try {
@@ -232,4 +287,17 @@ test('the cron script sends nothing on staging, with the switch off, or without 
     assert.match(r.out, /1 sent/);
     assert.equal(smtp.mails.length, 1);
   } finally { await smtp.close(); }
+});
+
+test('noteRun: each problem and each failing address once a day; a problem gone is told again at once if it comes back', () => {
+  const sent = {};
+  const fail = { to: ['abebe@exmaple.com'], error: 'Recipient address rejected' };
+  assert.equal(noteRun(sent, { now: addis('2027-01-04', '08:00'), failures: [fail] }).length, 1);
+  assert.equal(noteRun(sent, { now: addis('2027-01-04', '08:15'), failures: [fail] }).length, 0);
+  assert.equal(noteRun(sent, { now: addis('2027-01-04', '08:30'), failures: [fail, { to: ['hana@exmaple.com'], error: 'x' }] }).length, 1, 'another address is told');
+  assert.equal(noteRun(sent, { now: addis('2027-01-05', '08:00'), failures: [fail] }).length, 1, 'the next day');
+  noteRun(sent, { now: addis('2027-01-05', '08:15') });
+  assert.equal(sent.failures, undefined);
+  assert.equal(noteRun(sent, { now: addis('2027-01-05', '08:30'), failures: [fail] }).length, 1, 'back again the same day: told');
+  assert.deepEqual(sent.failures, [{ to: ['abebe@exmaple.com'], error: 'Recipient address rejected' }]);
 });

@@ -1261,7 +1261,8 @@
     "src/components/admin/views/Email.astro"
    ],
    "tests": [
-    "test/mail.test.js"
+    "test/mail.test.js",
+    "test/email-source.test.js"
    ],
    "data": [
     "email-config.json"

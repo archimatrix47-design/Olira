@@ -87,6 +87,8 @@ if [ -d "$VENV_LIB" ] && [ -f "$APP/package-lock.json" ]; then
   fi
 fi
 npm install
+# the reminder emails' cron job (WO-12) reads the mail account as this shell does: can it see one? yes or no only
+echo "deploy:   mail     cron scripts see a mail account: $(DATA_DIR="$DATA" SITE_ENV="$SITE_ENV" node scripts/staff-reminders.mjs --mail-check 2>/dev/null || echo no)"
 # the versions that will run, in the log, so a deploy shows what it installed
 # (read from node_modules directly: sharp, for one, does not let require() load its package.json)
 node -e "const fs = require('fs'); for (const n of ['express', 'multer', 'body-parser', 'qs', 'nodemailer', 'sharp']) { try { console.log('deploy:   ' + n + ' ' + JSON.parse(fs.readFileSync('node_modules/' + n + '/package.json', 'utf8')).version); } catch (e) { console.log('deploy:   ' + n + ' missing'); } }"

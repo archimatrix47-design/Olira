@@ -10,6 +10,7 @@
     <span class="a-status" id="emailState">Checking</span>
   </div>
   <form class="a-form a-settings" id="emailForm" novalidate>
+    <p class="hint a-card" id="emailSource" role="status" hidden></p>
     <div class="a-card a-group">
       <div class="a-field"><label for="eHost">SMTP server</label><input class="input" id="eHost" name="smtpHost" required placeholder="smtp.gmail.com" autocomplete="off"></div>
       <div class="a-field"><label for="ePort">Port</label><input class="input" id="ePort" name="smtpPort" required inputmode="numeric" placeholder="587" aria-describedby="ePortHint"><p class="hint" id="ePortHint">587 for TLS, 465 for SSL.</p></div>
@@ -31,5 +32,6 @@
     <p class="hint">Sent with the account above: to the person the manager hands an enquiry to, to a team when an enquiry waits past its accept limit, and a morning list at 08:00, Monday to Saturday, to those with something due. Each person can switch the morning email off for themselves.</p>
     <label class="a-check"><input type="checkbox" id="remindOn"><span>Send reminder emails to staff</span></label>
     <p class="hint" id="remindRun" role="status" aria-live="polite"></p>
+    <div class="a-test-result is-error" id="remindProblem" role="status" hidden></div>
   </div>
 </section>

@@ -117,7 +117,14 @@ test('the admin\'s one switch stops the hand-over email too', async () => {
   await settle();
   assert.equal(smtp.mails.length, 0);
   assert.equal((await call('POST', '/api/admin/reminders', a, { on: true })).on, true);
-  assert.deepEqual(await call('GET', '/api/admin/reminders', a), { status: 200, on: true, lastRun: null });
+  assert.deepEqual(await call('GET', '/api/admin/reminders', a), { status: 200, on: true, lastRun: null, problem: null, failures: [] });
+  // what the cron job noted: the admin's screen names it
+  fs.writeFileSync(path.join(tmp, 'reminders-sent.json'), JSON.stringify({ lastRun: '2027-01-04T10:30:00.000Z', problem: 'no_mail_account', failures: [{ to: ['abebe@exmaple.com'], error: 'Recipient address rejected' }], told: {}, 'waited:x': '2027-01-04T10:30:00.000Z' }));
+  const r = await call('GET', '/api/admin/reminders', a);
+  assert.equal(r.problem, 'no_mail_account');
+  assert.deepEqual(r.failures, [{ to: ['abebe@exmaple.com'], error: 'Recipient address rejected' }]);
+  assert.ok(!('waited:x' in r) && !('told' in r), 'only what the screen shows');
+  fs.rmSync(path.join(tmp, 'reminders-sent.json'));
 });
 
 test('anything new: a small count of what each may see, from the moment the list was loaded', async () => {
