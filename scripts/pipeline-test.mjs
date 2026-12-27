@@ -189,7 +189,7 @@ test('6. agriculture input: the sesame specification', async () => {
   const list = (await req('GET', '/api/products')).json;
   const sesame = list.find((p) => p.id === 'cleaned-natural-sesame-seeds');
   assert.ok(sesame, 'the seeded sesame product');
-  const r = await req('POST', '/api/products', { token: T.agri, body: { product: { ...sesame, spec: { moisture: '6% max', aflatoxin: '4 ppb total max', hsCode: '1207.40', terms: 'FOB Djibouti <b>only</b>', bogus: 'dropped' } } } });
+  const r = await req('POST', '/api/products', { token: T.agri, body: { product: { ...sesame, spec: { moisture: '6% max', aflatoxin: '4 ppb total max', hsCode: '1207.40', terms: 'FOB Djibouti <b>only</b>', samples: '1 kg, courier at cost', bogus: 'dropped' } } } });
   assert.equal(r.status, 200, r.text);
   // the manager's working week (WO-29): Saturday closed; the forms' hours line follows it at the build
   const ww = (await req('GET', '/api/team/work-week', { token: T.mgr })).json.week;
@@ -208,7 +208,7 @@ test('7. storage: what was entered is stored clean, in its normal form', () => {
   assert.equal(box.secretField, undefined, 'unknown fields are not stored');
   assert.ok(fs.existsSync(path.join(UPLOADS, 'packaging', path.basename(T.photo))), 'the photo file exists');
   const sesame = readData('products.json').find((p) => p.id === 'cleaned-natural-sesame-seeds');
-  assert.deepEqual(Object.keys(sesame.spec).sort(), ['aflatoxin', 'hsCode', 'moisture', 'terms'], 'only known specification fields');
+  assert.deepEqual(Object.keys(sesame.spec).sort(), ['aflatoxin', 'hsCode', 'moisture', 'samples', 'terms'], 'only known specification fields');
   assert.ok(fs.existsSync(path.join(UPLOADS, 'certificates', path.basename(T.certFile))), 'the certificate document exists');
   assert.deepEqual(readData('contact-details.json').phones, PHONES, 'the numbers are kept for the reveal');
 });
@@ -286,7 +286,32 @@ test('9. build: pages, structured data, llms.txt and sitemap come from the data'
   assert.equal(box3d?.shape3d, 'mailer', 'the product page carries its package');
   assert.equal(box3d?.live, true, 'and the switches as they were at build time');
   assert.ok(read('sitemap.xml').includes(T.boxPath), 'the sitemap lists the page');
+  // the questions the teams' facts switch on (WO-15): on the page, in its search data and in the guide, word for word
+  const faqOf = (page) => {
+    const html = read(path.join(page, 'index.html'));
+    const shown = [...html.matchAll(/<details class="faq-item"[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>\s*<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => [m[1], m[2]]);
+    const data = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])['@graph'] || []).find((n) => n['@type'] === 'FAQPage');
+    assert.deepEqual(data.mainEntity.map((x) => x.name), shown.map(([q]) => q), `${page}: the same questions in the search data`);
+    return Object.fromEntries(data.mainEntity.map((x) => [x.name, x.acceptedAnswer.text]));
+  };
+  const agriQ = faqOf('agriculture'), packQ = faqOf('packaging');
+  assert.equal(agriQ['Do you send samples?'], 'Cleaned Natural Sesame Seeds: 1 kg, courier at cost. Ask us about the other products.');
+  for (const q of ['What are the payment terms?', 'What is the lead time?']) assert.equal(agriQ[q], undefined, `no answer to "${q}" before the team enters one`);
+  assert.match(packQ['What packaging does Olira make?'], /^Paper bags \(\d+ products\), /, 'the first answer starts with a capital');
+  assert.match(packQ['What is the smallest order?'], /Pipeline Test Box.*: 5,000 units\. Ask us about the other products\.$/);
+  assert.match(packQ['How long does an order take?'], /: 12 working days from artwork approval\. Ask us/);
+  // the sitemap: each page with the day its product was saved, no page with a day it does not know (WO-15)
+  const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10), map = read('sitemap.xml');
+  const dayOf = (loc) => map.split('<url>').find((u) => u.includes(`${loc}</loc>`))?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1] ?? null;
+  assert.equal(dayOf(T.boxPath), today, 'saved in this run');
+  assert.equal(dayOf('/agriculture/cleaned-natural-sesame-seeds/'), today);
+  assert.equal(dayOf('/agriculture/ethiopian-coffee/'), null, 'never saved since the site keeps the day: no date, not today');
+  assert.equal(dayOf('/packaging/pizza-boxes/'), readData('packaging-products.json').find((p) => p.name === 'Pizza boxes').updatedAt.slice(0, 10), 'its own day');
+  assert.notEqual(dayOf('/packaging/pizza-boxes/'), today);
+  assert.doesNotMatch(map, /<priority>/);
   const llms = read('llms.txt') + read('llms-full.txt');
+  assert.ok(read('llms.txt').includes(`- Last updated: ${today}\n`), 'the guide says when something was last saved');
+  assert.ok(llms.includes('**Do you send samples?**\nCleaned Natural Sesame Seeds: 1 kg'), 'and answers the same questions');
   for (const v of ['Pipeline Test Box', '4 ppb total max', '1207.40']) assert.ok(llms.includes(v), `llms.txt has "${v}"`);
   // agriculture: the specification and the certificate document
   const sesame = read(path.join('agriculture', 'cleaned-natural-sesame-seeds', 'index.html'));

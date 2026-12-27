@@ -2,14 +2,18 @@
 // links, /llms-full.txt has every product's details. Built from the same data as
 // the pages, so it says nothing the pages do not. Phone numbers stay out, as
 // they do everywhere in the page source (see ReachIcons.astro).
-import { SITE, contact, products, packagingProducts, certifications, FLEXO_MAX_COLOURS } from './site-data';
+import { SITE, contact, products, packagingProducts, packagingSaves, certifications, FLEXO_MAX_COLOURS } from './site-data';
 import { agriUrl, packUrl, familyLabel, agriFaq, packFaq } from './seo';
 import { withStatus, onWebsite } from '../../lib/certificates.js';
+import { newestDay } from '../../lib/freshness.js';
 import { knownRows } from '../scripts/catalogue-panel.js'; // never a price: prices are in the quote only (WO-21)
 import { cleanSpec, specRowsOf, purityOf } from '../../lib/agri-spec.js';
 
 const certLines = () => certifications.filter((c) => onWebsite(c)).map((c) => withStatus(c)).map((c) =>
   `- ${c.name}${c.description ? `: ${c.description}` : ''}${c.issuer ? `. Issued by ${c.issuer}` : ''}${c.number ? `, no. ${c.number}` : ''}${c.validUntil ? `, valid until ${c.validUntil}` : ''}${c.file ? `. Certificate: ${SITE}${c.file}` : '. Copy on request'}${c.verifyUrl ? `. Check with the issuer: ${c.verifyUrl}` : ''}`);
+
+// the day a product or a certificate was last saved; no line when none says (WO-15)
+const updated = newestDay([...products, ...Object.values(packagingSaves), ...certifications]);
 
 const intro = `# Olira Agro Industry
 
@@ -19,7 +23,7 @@ const intro = `# Olira Agro Industry
 - Address: ${contact.addressLines.join(', ')}, Ethiopia
 - Phone and WhatsApp: shown on the website behind the call and WhatsApp buttons
 - Agricultural enquiries: ${SITE}/agriculture/#contact (product, volume and destination port; answered within one working day)
-- Packaging quotes: ${SITE}/packaging/#quote (packing list with sizes, quantities and print colours; usually answered within one working day)`;
+- Packaging quotes: ${SITE}/packaging/#quote (packing list with sizes, quantities and print colours; usually answered within one working day)${updated ? `\n- Last updated: ${updated}` : ''}`;
 
 export function llmsShort() {
   return `${intro}

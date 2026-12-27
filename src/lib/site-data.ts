@@ -31,6 +31,7 @@ export interface Product {
   purity?: string; moq?: string; specs?: string[]; image?: string | null;
   spec?: Record<string, string>;   // the specification sheet (lib/agri-spec.js)
   searchName?: string;             // "Name buyers search for": the title and search text only (WO-15)
+  updatedAt?: string;              // the last save, for the sitemap and the AI guide (WO-15)
 }
 export interface Certification {
   id: string; name: string; description?: string; image?: string | null;
@@ -64,6 +65,7 @@ export interface PackagingProduct {
   id: string; name: string; handle?: string; family?: string; description?: string; moq?: string; specs?: string[];
   sizes?: PackagingSize[]; minOrder?: number | null; printColours?: number | null;
   leadTimeDays?: number | null; // working days
+  updatedAt?: string;           // the last save (packagingSaves below)
   shape3d?: string | null; board3d?: string; // the studio's 3D view, lib/box-styles.js
   image?: string | null; imageDark?: string | null; width?: number | null; height?: number | null;
   quad?: number[][] | null; safeTop?: number; site?: boolean; team?: boolean;
@@ -81,6 +83,8 @@ const sitePackaging = read<PackagingProduct[]>('packaging-products.json', [])
 /** Each product's 3D shape and board whatever the switches say: for a product page, which asks the live switches before it draws. */
 export const packaging3d: Record<string, { shape3d: string | null; board3d: string }> = Object.fromEntries(
   sitePackaging.map((p) => [p.id, { shape3d: p.shape3d ?? null, board3d: p.board3d || 'kraft' }]));
+/** When each product was last saved, for the sitemap and the AI guide (WO-15); the pages' own lists do without it. */
+export const packagingSaves: Record<string, { updatedAt?: string }> = Object.fromEntries(sitePackaging.map((p) => [p.id, { updatedAt: p.updatedAt }]));
 export const packagingProducts = sitePackaging
   .map(({ id, name, handle, family, description, moq, specs, sizes, minOrder, printColours, leadTimeDays, shape3d, board3d, image, imageDark, width, height, quad, safeTop }) => ({
     id, name, handle: handle || '', family: family || 'bags', description: description || '', moq: moq || '', specs: specs || [],
