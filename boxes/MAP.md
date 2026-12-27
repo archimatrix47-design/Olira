@@ -42,6 +42,7 @@ flowchart LR
   site_health["Site health check"]
   site_log["Performance log"]
   ai_access["AI access"]
+  ai_worker["AI worker"]
   scorecard["Weekly scorecard"]
   admin_tools["Activity and health"]
   old_addresses["Old addresses"]
@@ -64,6 +65,17 @@ flowchart LR
   ai_access --> staff_accounts
   ai_access --> storage
   ai_access --> web_guards
+  ai_worker --> admin_sign_in
+  ai_worker --> agri_catalogue
+  ai_worker --> ai_access
+  ai_worker --> certificates
+  ai_worker --> enquiry_work
+  ai_worker --> lead_store
+  ai_worker --> packaging_catalogue
+  ai_worker --> staff_accounts
+  ai_worker --> storage
+  ai_worker --> web_guards
+  ai_worker --> work_week
   analytics --> admin_sign_in
   analytics --> agri_catalogue
   analytics --> lead_store
@@ -111,6 +123,7 @@ flowchart LR
   enquiry_work --> storage
   enquiry_work --> tax_and_bank
   enquiry_work --> web_guards
+  enquiry_work -.-> ai_worker
   enquiry_work -.-> request_map
   enquiry_work -.-> staff_reminders
   lead_store --> storage
@@ -255,11 +268,11 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | staff-ui | 0 | 4 |
+| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | admin-sign-in, agri-catalogue, ai-access, certificates, enquiries, enquiry-work, lead-store, packaging-catalogue, product-pages, request-map, site-basics, staff-accounts, staff-ui, storage, web-guards, work-week | 10 | 8 |
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, ai-worker, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, request-map, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-shell, staff-ui | 0 | 2 |

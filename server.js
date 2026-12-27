@@ -48,6 +48,7 @@ import { registerCustomerList } from './lib/customer-list.js';
 import { registerStaffIntake } from './lib/staff-intake.js';
 import { registerPackaging3d } from './lib/packaging-3d.js';
 import { registerQuotePdf } from './lib/quote-pdf.js';
+import { registerAiWorker } from './lib/ai-worker.js';
 
 // Before any box is plugged in: boxes read the environment when they are set up.
 dotenv.config();
@@ -92,9 +93,9 @@ const { readSocialLinks } = plug('social-links', registerSocialLinks, { dataDir,
 const { companyAddress } = plug('contact', registerContact, { dataDir, readJsonFile, writeJsonFile, audit, adminAuth, checkOrigin, isAdminRequest, makeRateLimiter, readSocialLinks });
 
 /* ---------- enquiries, from arrival to the sale ---------- */
-const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'removeLeadFiles', (old) => { if (old.files?.length) work.removeLeadFiles(old.id); }) });
+const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'letGo', (old) => work.letGo(old)) });
 const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDirs, leads, teamAuth, makeRateLimiter, audit, logError, companyAddress, readBranding, forPaper });
-const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)) });
+const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)), aiOn: later('ai-worker', 'aiOn', () => aiWorker.aiOn()), takeDraft: later('ai-worker', 'takeDraft', (...a) => aiWorker.takeDraft(...a)), forgetDrafts: later('ai-worker', 'forgetLead', (id) => aiWorker.forgetLead(id)) });
 const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen, makeRateLimiter, onHanded: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), mapMoved: later('request-map', 'moved', (...a) => maps.moved(...a)) });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen, makeRateLimiter, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)) });
 plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });
@@ -110,6 +111,7 @@ plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEm
 const { runHealthChecks } = plug('site-health', registerHealth, { dataDir, uploadsDir, distPath, analyticsPath, isLoginDisabled, leads, readJsonFile, teamAuth });
 const { buildLog, history } = plug('site-log', registerSiteLog, { dataDir, distPath, readJsonFile, logError, leads, aggregateAnalytics, todayKey, firstTracked, catalogue, agriProducts, listCertificates: certificates.list, runHealthChecks, targetsFor });
 const ai = plug('ai-access', registerAiAccess, { dataDir, readJsonFile, writeJsonFile, adminAuth, roleAuth, makeRateLimiter, audit, buildLog, history });
+const aiWorker = plug('ai-worker', registerAiWorker, { dataDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, roleAuth, teamAuth, makeRateLimiter, workerAuth: ai.workerAuth, workerKeys: ai.workerKeys, leads, readTeam, seen: work.seen, catalogue, agriProducts, listedNames: certificates.listedNames, workWeek });
 plug('scorecard', registerScorecard, { dataDir, readJsonFile, writeJsonFile, logError, roleAuth, leads, workWeek, aggregateAnalytics, firstTracked });
 plug('admin-tools', registerAdminTools, { adminAuth, rateLimit, auditLogPath, dataDir, uploadsDir, distPath, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, audit, logError, healthChecks: runHealthChecks, leads, aggregateAnalytics });
 

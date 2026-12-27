@@ -46,6 +46,7 @@
   ],
   "uses": [
     "agri-catalogue",
+    "ai-worker",
     "branding",
     "certificates",
     "contact",

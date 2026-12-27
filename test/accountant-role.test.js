@@ -74,8 +74,8 @@ const OPEN_TO_THE_ACCOUNTANT = new Set([
 /* Not behind the staff guard at all: signing in and out, and what the public pages ask. */
 const SIGNING = new Set(['POST /api/team/login', 'POST /api/admin/login', 'POST /api/admin/logout', 'GET /api/admin/verify']);
 
-/* Read with an AI reader's key, never with a staff sign-in: to these a staff token is no key at all. */
-const BY_KEY = new Set(['GET /api/ai/log', 'GET /api/ai/history', 'GET /api/ai/schema']);
+/* Read with an AI reader's key, or the AI worker's two (WO-37), never with a staff sign-in: to these a staff token is no key at all. */
+const BY_KEY = new Set(['GET /api/ai/log', 'GET /api/ai/history', 'GET /api/ai/schema', 'GET /api/ai/jobs', 'POST /api/ai/jobs/:id']);
 
 test('walked with an accountant\'s token, every staff and admin route answers 403, but the listed ones', async () => {
   const routes = app._router.stack.filter((l) => l.route).flatMap((l) => Object.keys(l.route.methods).map((m) => [m.toUpperCase(), l.route.path]));

@@ -32,6 +32,8 @@
     "backup-status.json",
     "nightly-status.json",
     "scorecard.json",
-    "tax-and-bank.json"
+    "tax-and-bank.json",
+    "ai-worker.json",
+    "ai-drafts.json"
   ]
 }

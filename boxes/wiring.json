@@ -46,6 +46,7 @@
   "site-health",
   "site-log",
   "ai-access",
+  "ai-worker",
   "scorecard",
   "admin-tools",
   "old-addresses",
@@ -154,6 +155,7 @@
     "admin-panel",
     "admin-tools",
     "ai-access",
+    "ai-worker",
     "analytics",
     "branding",
     "certificates",
@@ -263,7 +265,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "adminAuth",
@@ -407,6 +409,7 @@
     "thumbs"
    ],
    "usedBy": [
+    "ai-worker",
     "analytics",
     "enquiries",
     "enquiry-work",
@@ -537,6 +540,7 @@
    ],
    "usedBy": [
     "admin-panel",
+    "ai-worker",
     "site-log",
     "team-workspace",
     "web-guards"
@@ -591,6 +595,8 @@
    ],
    "offers": [
     "readerAuth",
+    "workerAuth",
+    "workerKeys",
     "connectSource",
     "read"
    ],
@@ -638,24 +644,165 @@
     "lib/actions/index.js",
     "lib/actions/enquiries.js",
     "lib/actions/office.js",
-    "lib/ai-tasks.js"
+    "lib/ai-tasks.js",
+    "lib/ai-names.js",
+    "lib/ai-answers.js",
+    "lib/ai-jobs.js",
+    "lib/ai-worker.js"
    ],
    "tests": [
-    "test/actions.test.js"
+    "test/actions.test.js",
+    "test/ai-names.test.js",
+    "test/ai-answers.test.js",
+    "test/ai-worker.test.js"
    ],
-   "data": [],
+   "data": [
+    "ai-worker.json",
+    "ai-drafts.json"
+   ],
    "reads": [],
    "uses": [
-    "staff-ui"
+    "admin-sign-in",
+    "agri-catalogue",
+    "ai-access",
+    "certificates",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "packaging-catalogue",
+    "product-pages",
+    "request-map",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "web-guards",
+    "work-week"
    ],
-   "usedBy": [],
-   "plugOrder": null,
-   "receives": [],
-   "offers": [],
-   "routes": [],
+   "usedBy": [
+    "enquiry-work"
+   ],
+   "plugOrder": 35,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "adminAuth",
+     "from": "admin-sign-in",
+     "as": "adminAuth"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
+    },
+    {
+     "name": "workerAuth",
+     "from": "ai-access",
+     "as": "workerAuth"
+    },
+    {
+     "name": "workerKeys",
+     "from": "ai-access",
+     "as": "workerKeys"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "readTeam",
+     "from": "staff-accounts",
+     "as": "readTeam"
+    },
+    {
+     "name": "seen",
+     "from": "enquiry-work",
+     "as": "seen"
+    },
+    {
+     "name": "catalogue",
+     "from": "packaging-catalogue",
+     "as": "catalogue"
+    },
+    {
+     "name": "agriProducts",
+     "from": "agri-catalogue",
+     "as": "agriProducts"
+    },
+    {
+     "name": "listedNames",
+     "from": "certificates",
+     "as": "listedNames"
+    },
+    {
+     "name": "workWeek",
+     "from": "work-week",
+     "as": "workWeek"
+    }
+   ],
+   "offers": [
+    "aiOn",
+    "takeDraft",
+    "forgetLead",
+    "sweep"
+   ],
+   "routes": [
+    "GET /api/ai/jobs",
+    "POST /api/ai/jobs/:id",
+    "GET /api/team/inquiries/:id/drafts",
+    "POST /api/team/inquiries/:id/drafts/:draft/no",
+    "POST /api/team/inquiries/:id/drafts/:draft/undo",
+    "GET /api/team/manager/ai-worker",
+    "POST /api/team/manager/ai-worker",
+    "POST /api/team/manager/ai-worker/summary/:draft/no",
+    "GET /api/admin/ai-worker",
+    "POST /api/admin/ai-worker"
+   ],
    "guards": 0,
    "imports": [
-    "staff-ui"
+    "certificates",
+    "enquiries",
+    "enquiry-work",
+    "product-pages",
+    "request-map",
+    "site-basics",
+    "staff-ui",
+    "work-week"
    ],
    "calls": {},
    "sends": [],
@@ -927,6 +1074,7 @@
     "admin-panel",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "enquiry-work",
     "home-page",
     "manager-reports",
@@ -1479,6 +1627,7 @@
    ],
    "usedBy": [
     "agri-catalogue",
+    "ai-worker",
     "analytics",
     "enquiry-work",
     "manager-reports",
@@ -1644,6 +1793,7 @@
    "reads": [],
    "uses": [
     "agri-catalogue",
+    "ai-worker",
     "branding",
     "certificates",
     "contact",
@@ -1672,6 +1822,7 @@
    ],
    "usedBy": [
     "ai-access",
+    "ai-worker",
     "analytics",
     "customer-list",
     "enquiries",
@@ -1775,11 +1926,29 @@
      "from": "request-map",
      "as": "start",
      "late": true
+    },
+    {
+     "name": "aiOn",
+     "from": "ai-worker",
+     "as": "aiOn",
+     "late": true
+    },
+    {
+     "name": "takeDraft",
+     "from": "ai-worker",
+     "as": "takeDraft",
+     "late": true
+    },
+    {
+     "name": "forgetDrafts",
+     "from": "ai-worker",
+     "as": "forgetLead",
+     "late": true
     }
    ],
    "offers": [
     "saveIntakeFiles",
-    "removeLeadFiles",
+    "letGo",
     "parseIntake",
     "workspaceUrl",
     "seen"
@@ -2042,6 +2211,7 @@
    ],
    "usedBy": [
     "admin-tools",
+    "ai-worker",
     "analytics",
     "customer-list",
     "enquiries",
@@ -2081,7 +2251,7 @@
     {
      "name": "onDrop",
      "from": "enquiry-work",
-     "as": "removeLeadFiles",
+     "as": "letGo",
      "late": true
     }
    ],
@@ -2368,7 +2538,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 37,
+   "plugOrder": 38,
    "receives": [
     {
      "name": "distPath",
@@ -2527,6 +2697,7 @@
    ],
    "usedBy": [
     "ai-access",
+    "ai-worker",
     "analytics",
     "certificates",
     "enquiries",
@@ -2875,6 +3046,7 @@
     "admin-panel",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "enquiry-work",
     "manager-reports",
     "mockup-studio",
@@ -3060,6 +3232,7 @@
     "work-week"
    ],
    "usedBy": [
+    "ai-worker",
     "enquiry-work",
     "lead-store",
     "manager-reports",
@@ -3205,7 +3378,7 @@
     "targets",
     "team-workspace"
    ],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "dataDir",
@@ -3441,6 +3614,7 @@
    "uses": [],
    "usedBy": [
     "admin-sign-in",
+    "ai-worker",
     "analytics",
     "certificates",
     "contact",
@@ -3975,6 +4149,7 @@
     "admin-panel",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "analytics",
     "certificates",
     "customer-list",
@@ -4530,7 +4705,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 39,
+   "plugOrder": 40,
    "receives": [
     {
      "name": "PORT",
@@ -4616,7 +4791,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 38,
+   "plugOrder": 39,
    "receives": [
     {
      "name": "uploadsDir",
@@ -4673,7 +4848,9 @@
     "backup-status.json",
     "nightly-status.json",
     "scorecard.json",
-    "tax-and-bank.json"
+    "tax-and-bank.json",
+    "ai-worker.json",
+    "ai-drafts.json"
    ],
    "uses": [
     "site-basics"
@@ -4683,6 +4860,7 @@
     "admin-tools",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "analytics",
     "branding",
     "certificates",
@@ -5117,6 +5295,7 @@
     "admin-sign-in",
     "admin-tools",
     "ai-access",
+    "ai-worker",
     "analytics",
     "contact",
     "email",
@@ -5361,6 +5540,7 @@
     "storage"
    ],
    "usedBy": [
+    "ai-worker",
     "enquiries",
     "enquiry-work",
     "manager-reports",

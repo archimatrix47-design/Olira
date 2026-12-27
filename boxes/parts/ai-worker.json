@@ -3,18 +3,44 @@
   "name": "AI worker",
   "does": "The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected.",
   "kind": "sales",
+  "plugged": true,
   "files": [
     "lib/actions/index.js",
     "lib/actions/enquiries.js",
     "lib/actions/office.js",
-    "lib/ai-tasks.js"
+    "lib/ai-tasks.js",
+    "lib/ai-names.js",
+    "lib/ai-answers.js",
+    "lib/ai-jobs.js",
+    "lib/ai-worker.js"
   ],
   "tests": [
-    "test/actions.test.js"
+    "test/actions.test.js",
+    "test/ai-names.test.js",
+    "test/ai-answers.test.js",
+    "test/ai-worker.test.js"
   ],
   "uses": [
-    "staff-ui"
+    "admin-sign-in",
+    "agri-catalogue",
+    "ai-access",
+    "certificates",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "packaging-catalogue",
+    "product-pages",
+    "request-map",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "web-guards",
+    "work-week"
   ],
-  "data": [],
+  "data": [
+    "ai-worker.json",
+    "ai-drafts.json"
+  ],
   "reads": []
 }
