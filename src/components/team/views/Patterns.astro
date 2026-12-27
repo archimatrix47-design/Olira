@@ -1,0 +1,35 @@
+---
+// Manager: the steps a request goes through, one pattern for packaging and one for exports (WO-39).
+// Filled in by scripts/team/manager/patterns.js.
+---
+<section class="a-view" data-view="patterns" aria-labelledby="h-patterns" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-patterns">Steps of a request</h1>
+      <p>Every new map starts as a copy of these steps. A map that is already running stays as it is when you change them here.</p>
+    </div>
+    <div class="a-head-tools">
+      <div class="a-seg" role="radiogroup" aria-label="Business line">
+        <label><input type="radio" name="patternLine" value="pack" checked><span>Packaging</span></label>
+        <label><input type="radio" name="patternLine" value="agri"><span>Exports</span></label>
+      </div>
+      <button class="btn btn-secondary" type="button" id="ptEmpty">Start with an empty list</button>
+    </div>
+  </div>
+  <div class="rm-pt-said a-card" id="ptSaid" data-focus-scope="pattern-said"></div>
+  <div class="rm-pt">
+    <form class="rm-pt-form" id="ptForm" novalidate aria-labelledby="h-patterns">
+      <ol class="rm-pt-steps" id="ptSteps"></ol>
+      <div class="a-actions rm-pt-add">
+        <button class="btn btn-secondary" type="button" id="ptAdd">Add a step</button>
+      </div>
+      <p class="a-warn" id="ptWarn" role="alert"></p>
+      <div class="a-actions t-ww-save"><button class="btn btn-primary" type="submit" id="ptSave">Save the steps</button><span class="a-note rm-pt-dirty">Not saved yet.</span></div>
+    </form>
+    <section class="a-card rm rm-pt-live" aria-labelledby="h-ptLive">
+      <h2 id="h-ptLive">How a new map will look</h2>
+      <div id="ptLive"></div>
+    </section>
+  </div>
+  <p class="sr-only" id="ptSay" role="status" aria-live="polite"></p>
+</section>

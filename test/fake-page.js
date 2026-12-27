@@ -16,6 +16,7 @@ class FakeElement {
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'value') this.value = String(v); }
   getAttribute(k) { return this.attrs[k] ?? null; }
   removeAttribute(k) { delete this.attrs[k]; }
+  hasAttribute(k) { return k in this.attrs; }
   toggleAttribute() {} closest() { return null; } matches() { return false; }
   get children() { return this.kids.filter((k) => k instanceof FakeElement); }
   get firstElementChild() { return this.children[0] || null; }

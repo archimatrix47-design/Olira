@@ -2880,14 +2880,17 @@
     "src/scripts/team/map-fields.js",
     "src/styles/request-map.css",
     "src/components/team/views/InWork.astro",
-    "src/scripts/team/in-work.js"
+    "src/scripts/team/in-work.js",
+    "src/components/team/views/Patterns.astro",
+    "src/scripts/team/manager/patterns.js"
    ],
    "tests": [
     "test/request-map.test.js",
     "test/map-rules.test.js",
     "test/map-work.test.js",
     "test/map-screen.test.js",
-    "test/in-work.test.js"
+    "test/in-work.test.js",
+    "test/patterns-screen.test.js"
    ],
    "data": [
     "request-patterns.json"
