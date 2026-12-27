@@ -262,3 +262,14 @@ async function screens({ a, own = null, leads = [], days = 30 }) {
   assert.equal(page.text('#toasts'), '', 'no screen reported an error');
   return page;
 }
+
+test('the visitors chart keeps the name of its dots inside the card', async () => {
+  fakePage();
+  const { trendChart } = await import('../src/scripts/admin/charts.js');
+  const flat = (e) => [e, ...e.children.flatMap(flat)];
+  const svg = trendChart({ dates: ['2026-12-26', '2026-12-27'], current: [1, 2], previous: [0, 1], marks: [1, 0], label: 'x', markLabel: 'website enquiries', width: 660 });
+  const name = flat(svg).find((e) => e.textContent === 'Website enquiries');
+  const [, , , height] = svg.getAttribute('viewBox').split(' ').map(Number);
+  assert.equal(name.getAttribute('text-anchor'), 'start', 'it runs to the right, under the dots, not out of the card on the left');
+  assert.ok(Number(name.getAttribute('x')) >= 0 && Number(name.getAttribute('y')) < height - 4);
+});

@@ -48,7 +48,7 @@ export function sparkline(values, { width = 120, height = 32, label = '' } = {})
  */
 export function trendChart({ dates, current, previous, marks, label, unit = 'visitors', markLabel = 'enquiries', width = 880 }) {
   // drawn at the container's real width so text stays at its true size (never under 11px)
-  const W = Math.max(320, Math.round(width)), H = W < 560 ? 240 : 300, P = { l: 40, r: 78, t: 26, b: marks ? 56 : 30 };
+  const W = Math.max(320, Math.round(width)), H = W < 560 ? 240 : 300, P = { l: 40, r: 78, t: 26, b: marks ? 72 : 30 };
   const n = dates.length;
   const all = [...current, ...(previous || [])];
   const max = Math.max(4, ...all);
@@ -93,7 +93,8 @@ export function trendChart({ dates, current, previous, marks, label, unit = 'vis
   }
   if (marks) {
     const my = H - P.b + 30;
-    svg.append(text(P.l - 8, my + 4, markLabel.replace(/^./, (c) => c.toUpperCase()), { class: 'v-axis', 'text-anchor': 'end' }));
+    // under the dots: beside them it stuck out of the card
+    svg.append(text(P.l, my + 24, markLabel.replace(/^./, (c) => c.toUpperCase()), { class: 'v-axis', 'text-anchor': 'start' }));
     marks.forEach((m, i) => {
       if (!m) return;
       const r = Math.min(9, 3 + m * 1.5);
