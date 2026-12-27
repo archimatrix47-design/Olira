@@ -54,7 +54,8 @@ test('both product screens say it beside Save, and promise nothing before they k
     assert.match(fs.readFileSync(new URL(`../src/scripts/team/${js}.js`, import.meta.url), 'utf8'), /^\s+pagesRefresh\(\);$/m, js);
   }
   // it stands outside a field, so it needs the small grey look of a hint by name
-  assert.match(fs.readFileSync(new URL('../src/styles/admin.css', import.meta.url), 'utf8'), /\.a-field \.hint, \.hint\[data-pages-refresh\] \{ font-size: \.8125rem; color: var\(--ink-2\)/);
+  // an explanation is small and grey wherever it stands, not only inside a field (31 were not, 27 Dec 2026)
+  assert.match(fs.readFileSync(new URL('../src/styles/admin.css', import.meta.url), 'utf8'), /(^|\n)\.hint, \.a-field \.hint \{ font-size: \.8125rem; color: var\(--ink-2\)/);
 });
 
 test('the line follows the answer, and stays careful when there is none', async (t) => {

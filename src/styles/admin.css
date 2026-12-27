@@ -136,7 +136,8 @@ html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
 .a-form { display: grid; gap: 16px; }
 .a-field { display: grid; gap: 6px; align-content: start; }
 .a-field > label, .a-label { font-size: .875rem; font-weight: 600; color: var(--ink); }
-.a-field .hint, .hint[data-pages-refresh] { font-size: .8125rem; color: var(--ink-2); line-height: 1.45; }
+/* an explanation reads the same wherever it stands, inside a field or not */
+.hint, .a-field .hint { font-size: .8125rem; color: var(--ink-2); line-height: 1.45; }
 /* a company number as visitors will see it, or what is wrong with it (SX-4) */
 .a-phone-seen { margin: 0; font-size: .875rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .a-phone-seen:empty { display: none; }
