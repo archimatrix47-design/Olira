@@ -25,7 +25,8 @@
     "src/components/team/views/Quotes.astro",
     "src/scripts/team/quote-send.js",
     "lib/outcome-rules.js",
-    "src/scripts/team/outcome.js"
+    "src/scripts/team/outcome.js",
+    "src/scripts/team/drafts.js"
   ],
   "tests": [
     "test/workspace.test.js",
@@ -36,7 +37,8 @@
     "test/quote-fill.test.js",
     "test/quote-sent.test.js",
     "test/outcome.test.js",
-    "test/staff-day.test.js"
+    "test/staff-day.test.js",
+    "test/drafts.test.js"
   ],
   "uses": [
     "agri-catalogue",

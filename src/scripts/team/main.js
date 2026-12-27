@@ -6,6 +6,7 @@ import '../common.js'; // theme toggle and the live logo
 import '../admin/motion.js'; // keyboard or pointer, for motion decisions
 import { $, $$, api, useTokenKey, getToken, setToken, whenSessionExpires } from '../admin/api.js';
 import { startNews } from './news.js';
+import { draftsFor, clearDrafts } from './drafts.js';
 import * as inbox from './inbox.js';
 import * as lists from './lists.js';
 import * as account from './account.js';
@@ -92,6 +93,7 @@ async function start() {
       return;
     }
     Object.assign(session, { user: me.user, members: me.members, line: LINE, oversees: role === 'manager' });
+    draftsFor(me.user.id); // what this person was writing on this device comes back (SX-2)
     // the working week the follow-ups count with (WO-11); the owner's hours until the manager saves one
     session.week = weekOf((await api('/api/team/work-week').catch(() => null))?.week);
     await loadAway(); // who is away, and who stands in (WO-13)
@@ -158,6 +160,7 @@ addEventListener('hashchange', () => {
 
 signOut.addEventListener('click', async () => {
   try { await api('/api/admin/logout', { method: 'POST' }); } catch (e) {}
+  clearDrafts(); // nothing written is left on the device (SX-2)
   setToken(null);
   initialised.clear();
   showGate('Signing you out.', 'Sign in');

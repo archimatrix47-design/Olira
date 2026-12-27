@@ -46,7 +46,7 @@ export function defaults(l) {
   };
 }
 
-export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
+export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   // a closed enquiry keeps the quote it closed with; a new quote for this client is a new order (SX-1)
   if (CLOSED.includes(l.status)) return h('div', { class: 't-quote-closed' }, h('p', { class: 'a-note' }, `This enquiry is ${stageName(l.status)}, so its quote stays as it was. A new quote for this client is a new order.`), againButton(l, onSaved));
   const pack = lineOf(l) === 'pack';
@@ -184,6 +184,9 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
     l.quote ? h('p', { class: 'a-note' }, 'Saving a change makes a new version with its own number. The earlier version stays in the timeline.') : null);
 
   form.addEventListener('submit', (e) => { e.preventDefault(); store(mail); });
+  // typed in by someone, so kept on this device until saved (SX-2); what the form opened with is not a draft
+  if (typed) wrap.dataset.typed = '1';
+  form.addEventListener('input', () => { wrap.dataset.typed = '1'; });
   // saving is not sending: the enquiry becomes Quoted when the quote goes to the buyer;
   // a second press while the first is on its way is ignored (SX-12)
   const store = onePress(async (andSend) => {
@@ -196,6 +199,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft } = {}) {
     for (const b of [send, later]) if (b) b.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
+      delete wrap.dataset.typed; // saved: no longer a draft
       if (andSend) return onSend?.(r.inquiry);
       toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. It is not sent yet.`);
       onSaved?.(r.inquiry);

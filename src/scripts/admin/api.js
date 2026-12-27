@@ -38,6 +38,9 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   let res;
   try { res = await fetch(path, { method, headers, body: payload }); }
   catch (e) { throw new ApiError('Could not reach the server. Check the connection and try again.', 0); }
+  // a staff sign-in in use is renewed by the server (SX-2): keep the new token
+  const renewed = res.headers?.get?.('X-Session-Token');
+  if (renewed && t && getToken() === t) setToken(renewed);
   let data = null;
   try { data = await res.json(); } catch (e) {}
   if (res.status === 401 && !path.startsWith('/api/admin/login')) {

@@ -14,7 +14,9 @@
     "src/components/admin/views/StaffAccounts.astro",
     "src/components/team/views/Account.astro"
   ],
-  "tests": [],
+  "tests": [
+    "test/staff-session.test.js"
+  ],
   "checkedBy": "test/workspace.test.js signs in as each role and checks what each may reach.",
   "uses": [
     "admin-sign-in",

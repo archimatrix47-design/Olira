@@ -25,6 +25,7 @@ import { scrollBehavior, captureFocus, restoreFocus } from '../admin/motion.js';
 import { quoteBuilder, printQuote } from './quote.js';
 import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
+import { draftOf, hasDraft, keepDraft, dropDraft } from './drafts.js';
 
 let all = [];
 let bound = false;
@@ -83,6 +84,13 @@ export async function show({ params }) {
     arrowKeys($('#inboxList'), '.t-row', (id) => select(id, { push: false }));
     // the buyer's own clock keeps running while the enquiry is open
     setInterval(() => $$('[data-time-in]').forEach((el) => { el.textContent = theirTime(el.dataset.timeIn); }), 20000);
+    // what is being written is kept on this device as it is typed (SX-2)
+    const detail = $('#leadDetail');
+    let typing;
+    const keepNow = () => { clearTimeout(typing); if (detail.dataset.lead && hasForms(detail) && keepDraft(detail.dataset.lead, domDrafts(detail))) renderList(); };
+    for (const ev of ['input', 'change']) detail.addEventListener(ev, (e) => { if (e.target.closest('[data-compose], [data-quote], [data-log]')) { clearTimeout(typing); typing = setTimeout(keepNow, 400); } });
+    addEventListener('pagehide', keepNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepNow(); });
     // the quiet bar "1 new enquiry" was pressed (WO-12): the list changes now, not by itself
     addEventListener('team:news-show', (e) => { if (e.detail?.view === 'inbox') load(true, { quiet: true }); });
     // coming back to the tab after a while picks up new enquiries without a click
@@ -260,6 +268,7 @@ function renderList() {
       termChips(l).join(', ') || null,
       flagChips(l, sc.details).join(', ') || null,
       notSent(l) ? 'Quote saved, not sent' : null,
+      hasDraft(l.id) ? 'Draft kept' : null,
       boss() ? LINE_LABEL[lineOf(l)] : null,
       l.assignee ? (isMine(l) ? 'Accepted by you' : `Held by ${l.assignee.name}`) : boss() && OPEN.includes(l.status) ? 'Not handed out' : null,
       l.files?.length ? `${l.files.length} file${l.files.length === 1 ? '' : 's'}` : null,
@@ -280,6 +289,7 @@ function renderList() {
         ...termChips(l).slice(0, 2).map((c) => h('span', { class: 't-chip' }, c)),
         ...flagChips(l, sc.details).map((c) => h('span', { class: 't-chip t-flag' }, c)),
         notSent(l) ? h('span', { class: 't-chip t-flag' }, 'Quote saved, not sent') : null,
+        hasDraft(l.id) ? h('span', { class: 't-chip t-draft' }, 'Draft') : null,
         fromWebsite(l) ? null : h('span', { class: 't-chip' }, SOURCE_LABEL[sourceOf(l)]),
         waitingForUs(l) ? h('span', { class: 't-chip t-flag' }, 'Waiting for us') : null,
         l.assignee ? h('span', { class: 't-owner' }, isMine(l) ? 'You' : l.assignee.name) : null,
@@ -396,7 +406,7 @@ const bytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.m
 function renderDetail() {
   const box = $('#leadDetail');
   const l = all.find((x) => x.id === selectedId);
-  if (!l) { panes().classList.remove('is-detail'); box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose an enquiry'), 'Its details, files and reply tools open here. Arrow keys move through the list.')); return; }
+  if (!l) { leaveDraft(box); panes().classList.remove('is-detail'); box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose an enquiry'), 'Its details, files and reply tools open here. Arrow keys move through the list.')); return; }
   // keep what someone is typing when the enquiry re-renders after an action
   const keep = captureDrafts(box, l.id);
   const sc = scoreOf(l), d = sc.details, flags = flagChips(l, d);
@@ -473,9 +483,15 @@ function renderDetail() {
   if (bundleCount(l)) parts.push(section('Packing list', bundleTable(l)));
   if (l.design) parts.push(section('Design from the studio', designSummary(l)));
   if (isPack(l) || l.files?.length) parts.push(section('Files', filesPanel(l)));
+  if (keep.restored) parts.push(h('div', { class: 't-draft-note', role: 'status', 'data-focus-scope': `draft-${l.id}` },
+    h('p', {}, `What you were writing here is back, kept on this device since ${formatDate(keep.restored)}: ${['reply', 'quote', 'log'].filter((k) => keep[k]).map((k) => ({ reply: 'the email', quote: 'the quote', log: 'the note' }[k])).join(', ')}.`),
+    h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => {
+      if (!(await confirmDialog({ title: 'Clear what you were writing?', body: 'The email, quote and note written here and not sent are cleared on this device.', confirm: 'Clear it' }))) return;
+      dropDraft(l.id); delete box.dataset.lead; renderList(); renderDetail();
+    } }, 'Clear it')));
   parts.push(
     section('Reply by email', composer(l, { onSent: replace, draft: keep.reply })),
-    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote) }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote })),
+    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote) }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote, typed: keep.quoteTyped })),
     section('Log a call, message or note', logForm(l, keep.log)),
     section('Timeline', timeline(l)),
   );
@@ -533,14 +549,33 @@ function openReply(rec) {
 }
 const notSent = (l) => OPEN.includes(l.status) && !!unsentQuote(l);
 
-function captureDrafts(box, id) {
-  if (box.dataset.lead !== id) { box.dataset.lead = id; return {}; }
+/** What is written in the open enquiry's forms, word for word. */
+function domDrafts(box) {
   const val = (sel) => box.querySelector(sel)?.value;
   return {
     reply: box.querySelector('[data-compose]') ? { subject: val('[data-compose] [name=subject]'), body: val('[data-compose] [name=body]'), fromTemplate: box.querySelector('[data-compose] [name=body]').dataset.fromTemplate, quotePdf: box.querySelector('[data-compose] [name=quotePdf]')?.checked } : null,
     quote: box.querySelector('[data-quote]')?.__draft?.() || null,
+    quoteTyped: box.querySelector('[data-quote]')?.dataset.typed === '1',
     log: { type: val('[data-log] [name=type]'), text: val('[data-log] [name=text]') },
   };
+}
+const hasForms = (box) => !!box.querySelector('[data-compose], [data-log]');
+/** Leaving an enquiry: what was written in it is kept on this device (SX-2). */
+function leaveDraft(box) {
+  if (box.dataset.lead && hasForms(box)) keepDraft(box.dataset.lead, domDrafts(box));
+  delete box.dataset.lead;
+}
+// the same enquiry drawn again keeps what is on screen; another one brings back what was kept for it
+function captureDrafts(box, id) {
+  if (box.dataset.lead !== id) {
+    leaveDraft(box);
+    box.dataset.lead = id;
+    const kept = draftOf(id);
+    return kept ? { ...kept, restored: kept.at } : {};
+  }
+  const now = domDrafts(box);
+  if (keepDraft(id, now)) queueMicrotask(renderList); // sent or saved: what was kept goes, and so does "Draft"
+  return now;
 }
 
 const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, v));
