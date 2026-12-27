@@ -1,18 +1,20 @@
 {
   "id": "tax-and-bank",
   "name": "Tax and bank details",
-  "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them.",
+  "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. And VAT on a quote in birr, worked out in one place.",
   "kind": "sales",
   "plugged": true,
   "files": [
     "lib/tax-and-bank.js",
     "lib/bank-details.js",
+    "lib/vat.js",
     "src/scripts/team/tax-and-bank.js",
     "src/components/team/views/TaxAndBank.astro"
   ],
   "tests": [
     "test/tax-and-bank.test.js",
-    "test/tax-and-bank-screen.test.js"
+    "test/tax-and-bank-screen.test.js",
+    "test/quote-vat.test.js"
   ],
   "uses": [
     "email",

@@ -56,7 +56,7 @@ const readJsonFile = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf
 const writeJsonFile = (f, v) => { fs.writeFileSync(f, JSON.stringify(v)); return true; };
 const servers = [];
 test.after(() => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } });
-const QUOTE = { currency: 'ETB', items: [{ item: 'Pizza boxes', detail: 'Medium', qty: 3000, unit: 'pieces', price: 12.34567 }], extra: 500, extraLabel: 'Printing plates', terms: { port: 'Addis Ababa' }, notes: 'Thank you.' };
+const QUOTE = { currency: 'ETB', vat: 'none', items: [{ item: 'Pizza boxes', detail: 'Medium', qty: 3000, unit: 'pieces', price: 12.34567 }], extra: 500, extraLabel: 'Printing plates', terms: { port: 'Addis Ababa' }, notes: 'Thank you.' };
 const TOTAL = 'ETB 37,537.01';
 
 async function desk({ send = async () => {}, lead = {}, pdf = (box) => box } = {}) {

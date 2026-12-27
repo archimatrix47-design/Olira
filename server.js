@@ -74,7 +74,7 @@ const { sendEmail, loadEmailConfig, initializeEmailConfig } = plug('email', regi
 const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails, accountsPeople } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
 
 /* ---------- what the accountant looks after ---------- */
-plug('tax-and-bank', registerTaxAndBank, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, teamAuth, accountsPeople, sendEmail, loadEmailConfig, makeRateLimiter });
+const { vatNow, forPaper } = plug('tax-and-bank', registerTaxAndBank, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, teamAuth, accountsPeople, sendEmail, loadEmailConfig, makeRateLimiter });
 
 /* ---------- what the admin looks after ---------- */
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });
@@ -93,8 +93,8 @@ const { companyAddress } = plug('contact', registerContact, { dataDir, readJsonF
 
 /* ---------- enquiries, from arrival to the sale ---------- */
 const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'removeLeadFiles', (old) => { if (old.files?.length) work.removeLeadFiles(old.id); }) });
-const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDirs, leads, teamAuth, makeRateLimiter, audit, logError, companyAddress, readBranding });
-const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)) });
+const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDirs, leads, teamAuth, makeRateLimiter, audit, logError, companyAddress, readBranding, forPaper });
+const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)) });
 const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen, makeRateLimiter, onHanded: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), mapMoved: later('request-map', 'moved', (...a) => maps.moved(...a)) });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen, makeRateLimiter, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)) });
 plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });

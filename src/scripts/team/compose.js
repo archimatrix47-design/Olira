@@ -3,13 +3,14 @@
 // files on the enquiry. If the website cannot send, the same email opens in the
 // member's own mail app and can be logged on the timeline.
 import { h, api, toast, confirmDialog } from '../admin/api.js';
-import { detailsOf, GENERIC, unsentQuote, sentQuote } from '../../../lib/lead-rules.js';
+import { detailsOf, GENERIC, unsentQuote, sentQuote, sentOf } from '../../../lib/lead-rules.js';
+import { payable, mailWaitsForVat } from '../../../lib/vat.js';
 import { dayKey } from '../../../lib/format.js';
 import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
 import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
 import { askedFor } from './buyer-groups.js';
 import { downloadPdf, settle, canEmail, quoteText } from './quote-send.js';
-import { session, lineOf } from './session.js';
+import { session, lineOf, CLOSED } from './session.js';
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const signOff = (l) => `Kind regards,\n${session.user.name}\n${lineOf(l) === 'pack' ? 'Olira Packaging' : 'Olira Agro Industry'}`;
@@ -127,12 +128,14 @@ export function composer(l, { onSent, draft } = {}) {
   if (draft) { subject.value = draft.subject || ''; body.value = draft.body || ''; if (draft.fromTemplate) body.dataset.fromTemplate = draft.fromTemplate; }
   else { subject.value = `Re: your enquiry${l.product && !/^(Agricultural products|Packaging)$/i.test(l.product) ? ` about ${l.product}` : ''}`; }
 
-  const PLACE = /\[Save a quote below[^\]]*\]/, withQuote = (text) => text.replace('[quote]', () => (l.quote ? quoteText(l.quote) : '[Save a quote below, then choose "Insert the quote"]'));
+  // a birr quote that says nothing about VAT does not go to the buyer (WO-30): the email has no quote until it does
+  const held = !!l.quote && mailWaitsForVat(l.quote, !!sentOf(l, l.quote)), quote = held ? null : l.quote;
+  const PLACE = /\[Save a quote below[^\]]*\]/, withQuote = (text) => text.replace('[quote]', () => (quote ? quoteText(quote) : '[Save a quote below, then choose "Insert the quote"]'));
   // the saved quote as a PDF, made by the server when the email is sent
-  const pdf = l.quote ? h('input', { type: 'checkbox', name: 'quotePdf', checked: draft?.quotePdf || null }) : null;
+  const pdf = quote ? h('input', { type: 'checkbox', name: 'quotePdf', checked: draft?.quotePdf || null }) : null;
   const pdfBox = pdf ? h('fieldset', { class: 'a-fieldset t-attach' }, h('legend', { class: 'a-label' }, 'Quote'),
-    h('div', { class: 't-attach-pdf' }, h('label', { class: 'a-check' }, pdf, `Attach quote ${l.quote.number} as a PDF`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => downloadPdf(l, l.quote) }, 'Look at the PDF'))) : null;
-  const quoteGoes = () => !!l.quote && (pdf.checked || (body.value.includes(l.quote.number) && body.value.includes(money(l.quote.currency, l.quote.total))));
+    h('div', { class: 't-attach-pdf' }, h('label', { class: 'a-check' }, pdf, `Attach quote ${l.quote.number} as a PDF`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => downloadPdf(l, l.quote) }, 'Look at the PDF'))) : held ? h('p', { class: 'a-note' }, `Quote ${l.quote.number} does not say whether VAT is added, included or does not apply, so it cannot go with an email.${CLOSED.includes(l.status) ? '' : ' Choose it under "Quote" and save.'}`) : null;
+  const quoteGoes = () => !!quote && (pdf.checked || (body.value.includes(quote.number) && body.value.includes(money(quote.currency, payable(quote)))));
 
   const apply = async () => {
     const t = tpls[select.value];
@@ -166,7 +169,7 @@ export function composer(l, { onSent, draft } = {}) {
       `${c.name}${c.issuer ? `, ${c.issuer}` : ''}${c.status === 'expiring' && c.daysLeft != null ? ` (expires in ${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'})` : ''}`)));
   });
   const copyMe = session.user?.email ? h('label', { class: 'a-check' }, h('input', { type: 'checkbox', name: 'copyMe', checked: true }), `Send a copy to ${session.user.email}`) : null;
-  const insertQuote = l.quote ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => {
+  const insertQuote = quote ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => {
     const text = quoteText(l.quote);
     const at = body.selectionStart ?? body.value.length;
     body.value = PLACE.test(body.value) ? body.value.replace(PLACE, () => text) : `${body.value.slice(0, at)}${text}${body.value.slice(at)}`;
@@ -226,6 +229,7 @@ export function composer(l, { onSent, draft } = {}) {
   });
   /** Put the saved quote into the email: its text in place and the PDF ticked. What was typed stays. */
   form.__quote = () => {
+    if (!quote) return;
     const text = quoteText(l.quote), earlier = (l.quotes || []).filter((q) => q?.items).map(quoteText).find((t) => t !== text && body.value.includes(t));
     if (earlier) body.value = body.value.replace(earlier, () => text); // the version before, put in and not sent yet
     else if (PLACE.test(body.value)) body.value = body.value.replace(PLACE, () => text);

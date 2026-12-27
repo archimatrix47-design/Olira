@@ -9,6 +9,7 @@ import { sentAnotherWay, stateOf, renewQuote } from './quote-send.js';
 import { againButton } from './outcome.js';
 import { sentOf, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
 import { expiryNote, money as cash, longDate } from '../../../lib/quote-rules.js';
+import { payable } from '../../../lib/vat.js';
 import { sawFollowups } from './start-here.js';
 
 // the same 400ms rule as the inbox: a skeleton only when the wait is noticeable
@@ -109,7 +110,7 @@ export async function showQuotes({ params } = {}) {
     const shown = onlyUnsent ? rows.filter(waiting) : rows;
     if (onlyUnsent && !shown.length) { box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Every quote was sent'), 'Nothing is left to send or to settle.')); return; }
     if (!rows.length) { box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'No quotes yet'), 'Build a quote on an enquiry in the Inbox. It appears here once saved.')); return; }
-    const money = (q) => cash(q.currency, q.total);
+    const money = (q) => cash(q.currency, payable(q)); // the total of its paper
     // how long it still holds is only news on the current quote of an open enquiry
     const note = (l, q, current) => (current && OPEN.includes(l.status) ? expiryNote(q.validUntil) : '');
     box.replaceChildren(h('table', { class: 'a-table t-quotes' },

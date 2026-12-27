@@ -164,7 +164,7 @@ test('the route: no email goes to the client, the same press is one enquiry, and
 test('a client with no email, no message and no reference: quoted at once and sent by WhatsApp, details corrected, the next step kept', async () => {
   const d = await desk();
   const id = (await d.ask('hana', '/new-enquiry', { phone: '0911 000 107', name: 'Enat', product: 'Pizza boxes', promise: { what: 'price', on: dayKey() } })).inquiry.id;
-  const QUOTE = { currency: 'ETB', items: [{ item: 'Pizza boxes', detail: 'Medium', qty: 3000, unit: 'pieces', price: 20 }], extra: 0, validUntil: dayKey(NOW + 14 * DAY), terms: {}, notes: '' };
+  const QUOTE = { currency: 'ETB', vat: 'none', items: [{ item: 'Pizza boxes', detail: 'Medium', qty: 3000, unit: 'pieces', price: 20 }], extra: 0, validUntil: dayKey(NOW + 14 * DAY), terms: {}, notes: '' };
   const q = await d.ask('hana', `/inquiries/${id}/quote`, { quote: QUOTE });
   assert.deepEqual([q.http, q.inquiry.status, q.inquiry.quote.total], [200, 'contacted', 60000]);
   const sent = await d.ask('hana', `/inquiries/${id}/quote/sent`, { number: q.inquiry.quote.number, how: 'telegram' });

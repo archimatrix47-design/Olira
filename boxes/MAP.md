@@ -109,6 +109,7 @@ flowchart LR
   enquiry_work --> quote_pdf
   enquiry_work --> staff_accounts
   enquiry_work --> storage
+  enquiry_work --> tax_and_bank
   enquiry_work --> web_guards
   enquiry_work -.-> request_map
   enquiry_work -.-> staff_reminders
@@ -131,6 +132,7 @@ flowchart LR
   quote_pdf --> lead_store
   quote_pdf --> staff_accounts
   quote_pdf --> storage
+  quote_pdf --> tax_and_bank
   quote_pdf --> web_guards
   request_map --> enquiry_work
   request_map --> lead_store
@@ -256,16 +258,16 @@ flowchart LR
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, web-guards, work-moves, work-week | 15 | 25 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, request-map, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-shell, staff-ui | 0 | 2 |
-| **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, web-guards | 1 | 15 |
+| **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, tax-and-bank, web-guards | 2 | 15 |
 | **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards, work-week | 9 | 12 |
 | **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
 | **staff-reminders** | Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, site-basics, staff-accounts, staff-ui, staging, storage, work-week | 4 | 4 |
 | **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, lead-store, scorecard, staff-accounts, staff-ui, storage | 2 | 5 |
-| **tax-and-bank** | Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. | email, quote-pdf, site-basics, staff-accounts, staff-ui, storage, web-guards | 5 | 4 |
+| **tax-and-bank** | Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. And VAT on a quote in birr, worked out in one place. | email, quote-pdf, site-basics, staff-accounts, staff-ui, storage, web-guards | 5 | 5 |
 | **work-moves** | Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 6 | 1 |
 | **work-week** | The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it. | enquiry-work, request-map, staff-accounts, staff-ui, storage | 2 | 5 |
 

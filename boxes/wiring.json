@@ -1628,6 +1628,7 @@
     "staff-ui",
     "storage",
     "targets",
+    "tax-and-bank",
     "web-guards",
     "work-moves",
     "work-week"
@@ -1722,6 +1723,11 @@
      "as": "quotePdf"
     },
     {
+     "name": "vatNow",
+     "from": "tax-and-bank",
+     "as": "vatNow"
+    },
+    {
      "name": "handedOver",
      "from": "staff-reminders",
      "as": "handedOver",
@@ -1775,6 +1781,7 @@
     "staff-intake",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {
@@ -1792,6 +1799,9 @@
     ],
     "packaging-catalogue": [
      "/api/packaging-products"
+    ],
+    "tax-and-bank": [
+     "/api/team/quote-terms"
     ],
     "work-moves": [
      "/api/team/hand-out"
@@ -2889,6 +2899,7 @@
     "lead-store",
     "staff-accounts",
     "storage",
+    "tax-and-bank",
     "web-guards"
    ],
    "usedBy": [
@@ -2941,18 +2952,25 @@
      "name": "readBranding",
      "from": "branding",
      "as": "readBranding"
+    },
+    {
+     "name": "forPaper",
+     "from": "tax-and-bank",
+     "as": "forPaper"
     }
    ],
    "offers": [
     "quotePdf"
    ],
    "routes": [
+    "GET /api/team/inquiries/:id/quotes/:number/paper",
     "GET /api/team/inquiries/:id/quotes/:number/pdf"
    ],
    "guards": 0,
    "imports": [
     "enquiry-work",
-    "image-upload"
+    "image-upload",
+    "tax-and-bank"
    ],
    "calls": {},
    "sends": [],
@@ -4773,17 +4791,19 @@
   },
   "tax-and-bank": {
    "name": "Tax and bank details",
-   "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them.",
+   "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. And VAT on a quote in birr, worked out in one place.",
    "kind": "sales",
    "files": [
     "lib/tax-and-bank.js",
     "lib/bank-details.js",
+    "lib/vat.js",
     "src/scripts/team/tax-and-bank.js",
     "src/components/team/views/TaxAndBank.astro"
    ],
    "tests": [
     "test/tax-and-bank.test.js",
-    "test/tax-and-bank-screen.test.js"
+    "test/tax-and-bank-screen.test.js",
+    "test/quote-vat.test.js"
    ],
    "data": [
     "tax-and-bank.json"
@@ -4799,6 +4819,8 @@
     "web-guards"
    ],
    "usedBy": [
+    "enquiry-work",
+    "quote-pdf",
     "team-workspace"
    ],
    "plugOrder": 7,

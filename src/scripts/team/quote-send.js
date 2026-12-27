@@ -5,6 +5,7 @@ import { h, api, toast, getToken, formatDate, timeAgo } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { sentOf } from '../../../lib/lead-rules.js';
 import { SENT_ANOTHER_WAY, money, unitMoney, longDate, renewedQuote } from '../../../lib/quote-rules.js';
+import { payable, vatRows, howToAccept, NOT_AN_INVOICE, waitsForVat, mailWaitsForVat, PAPER } from '../../../lib/vat.js';
 import { helloText } from './buyer-groups.js';
 
 export const HOW = { email: 'by email', whatsapp: 'by WhatsApp', telegram: 'by Telegram', hand: 'by hand', mailbox: 'from their own mailbox' };
@@ -43,7 +44,8 @@ export function quoteText(q) {
     t.packing ? `Packing: ${t.packing}` : null, t.shipment ? `Shipment: ${t.shipment}` : null, t.leadTime ? `Lead time: ${t.leadTime}` : null,
     t.payment ? `Payment: ${t.payment}` : null, q.validUntil ? `Valid until: ${longDate(q.validUntil)}` : null,
   ].filter(Boolean);
-  return [`Quote ${q.number}`, ...lines, `Total: ${cash(q.total)}`, '', ...terms, q.notes ? `\n${q.notes}` : ''].join('\n').trim();
+  const vat = vatRows(q, cash).map(([k, v]) => `${k}: ${v}`), last = q.paper >= PAPER ? [`\n${howToAccept(q.number)}\n${NOT_AN_INVOICE}`] : [];
+  return [`Quote ${q.number}`, ...lines, ...vat, `Total: ${cash(payable(q))}`, '', ...terms, ...(q.notes ? [`\n${q.notes}`] : []), ...last].join('\n').trim();
 }
 
 /** "Renew for 7 days" on an expired quote (WO-11): the same quote as a new version, valid a week from today, still to be sent. */
@@ -51,7 +53,8 @@ export async function renewQuote(l) {
   const quote = renewedQuote(l.quote), day = quote.validUntil;
   try {
     const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
-    toast(`Quote ${r.inquiry.quote.number} made, valid until ${longDate(day)}. Send it to the buyer.`);
+    const made = r.inquiry.quote, rate = made.vat?.rate;
+    toast(`Quote ${made.number} made, valid until ${longDate(day)}.${rate && rate !== l.quote.vat?.rate ? ` VAT is ${rate}% now.` : ''} ${waitsForVat(made) ? 'Open it and choose about VAT, then send it.' : 'Send it to the buyer.'}`);
     return r.inquiry;
   } catch (e) { toast(e.message, 'error'); return null; }
 }
@@ -88,15 +91,18 @@ async function sharePdf(l, q) {
 }
 
 /** Under "Quote" on the enquiry: the state of the saved quote and what can be done with it. */
-export function quoteBar(l, { onChange, onSend, onPrint }) {
+export function quoteBar(l, { onChange, onSend, onPrint, onVat }) {
   const q = l.quote;
   if (!q) return null;
   const sent = sentOf(l, q), btn = (text, onclick, cls = 'btn-secondary') => h('button', { class: `btn ${cls} btn-sm`, type: 'button', onclick }, text);
+  // a birr quote without the choice about VAT is a draft; one from before the choice existed may be printed, not emailed (WO-30)
+  const first = mailWaitsForVat(q, !!sent), choose = first && onVat ? btn('Choose about VAT', onVat, 'btn-primary') : null;
+  if (waitsForVat(q)) return h('div', { class: 't-quote-bar' }, h('p', {}, h('span', { class: 'a-tag warn' }, 'Draft'), ' ', h('span', { title: formatDate(q.at) }, `Saved ${timeAgo(q.at)}${q.by?.name ? ` by ${q.by.name}` : ''}. It does not say yet whether VAT is added, included or does not apply. Until it does, it cannot be sent, printed or made into a PDF.`)), choose ? h('div', { class: 'a-actions' }, choose) : null);
   return h('div', { class: 't-quote-bar' },
     h('p', {}, h('span', { class: `a-tag${sent ? '' : ' warn'}` }, sent ? 'Sent' : NOT_SENT), ' ',
       h('span', { title: formatDate(sent ? new Date(sent.at).toISOString() : q.at) }, sent ? `${stateOf(l, q).replace(/^Sent (.)/, (_, a) => a.toUpperCase())}.` : `Saved ${timeAgo(q.at)}${q.by?.name ? ` by ${q.by.name}` : ''}. ${canEmail(l) ? 'The buyer does not have it yet.' : 'This enquiry has no email address: send the PDF by WhatsApp or print it, then say so here.'}`)),
     h('div', { class: 'a-actions' },
-      !sent && canEmail(l) ? btn('Send by email', onSend, 'btn-primary') : null,
+      !sent && canEmail(l) ? (first ? choose : btn('Send by email', onSend, 'btn-primary')) : null,
       // a phone hands the PDF to WhatsApp or Telegram; a laptop copies the quote as text or downloads it
       canShare() ? btn('Share the PDF', () => sharePdf(l, q), !sent && !canEmail(l) ? 'btn-primary' : 'btn-secondary') : null,
       btn('Copy the quote as text', () => copyText(l, q)),

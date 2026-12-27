@@ -546,7 +546,7 @@ function renderDetail() {
     } }, 'Clear it')));
   parts.push(
     section('Reply by email', composer(l, { onSent: (rec) => (rec ? replace(rec) : gone(l.id)), draft: keep.reply })),
-    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote) }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote, typed: keep.quoteTyped })),
+    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote), onVat: CLOSED.includes(l.status) ? null : openVat }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote, typed: keep.quoteTyped })),
     section('Log a call, message or note', logForm(l, keep.log)),
     section('Timeline', timeline(l)),
   );
@@ -601,6 +601,15 @@ function openReply(rec) {
   if (selectedId !== rec.id || !form) return;
   form.__quote();
   form.closest('section').scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+}
+/** "Choose about VAT" on a draft: the quote form opens at that question. */
+function openVat() {
+  const form = $('#leadDetail [data-quote]');
+  if (!form) return;
+  form.open = true;
+  const first = [...form.querySelectorAll('[name=vat]')].find((i) => !i.disabled);
+  first?.closest('fieldset').scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  first?.focus({ preventScroll: true });
 }
 const notSent = (l) => OPEN.includes(l.status) && !!unsentQuote(l);
 

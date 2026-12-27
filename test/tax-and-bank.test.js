@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fakeSmtp } from './fake-smtp.js';
+import { pdfText } from './pdf-words.js';
 import { checkBank, checkTax, bankLines, lastFour } from '../lib/bank-details.js';
 
 const smtp = await fakeSmtp();
@@ -33,7 +34,8 @@ let server, base;
 const UA = 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 const ask = async (method, p, token, body) => {
   const r = await fetch(base + p, { method, redirect: 'manual', headers: { 'User-Agent': UA, ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
-  return { status: r.status, text: await r.text() };
+  const bytes = Buffer.from(await r.arrayBuffer());
+  return { status: r.status, bytes, text: bytes.toString('utf8') };
 };
 const call = async (...a) => { const r = await ask(...a); let j = {}; try { j = JSON.parse(r.text); } catch { /* not JSON */ } return { status: r.status, ...j }; };
 const PASSWORD = 'member-password-123';
@@ -239,7 +241,7 @@ test('the logs name who and when, with the last four digits at most', async () =
   for (const t of [...audit, ...page.map((x) => x.text), ...shown.map((x) => x.text)]) assert.doesNotMatch(t, /0000|Example Bank|Example Trading/, t);
 });
 
-test('the made-up numbers are in no answer but the page of the accountant and the manager', async () => {
+test('the made-up numbers are in no answer but the page of the accountant and the manager, and the quote itself', async () => {
   // plain values that stand out, in force for every currency, and the tax number
   const tax = 'TAXNO 7777 7777', account = 'ACCT 8888 8888', bank = { bank: 'Example Bank Findme', branch: '', name: 'Findme Example Trading', account, swift: 'FINDMEXX' };
   assert.equal((await call('POST', ALL, tigist.token, { tax: { registered: true, rate: '12.5', taxNumber: tax } })).status, 200);
@@ -250,21 +252,23 @@ test('the made-up numbers are in no answer but the page of the accountant and th
   await call('POST', bankOf('USD'), tigist.token, { bank: { ...bank, account: 'ACCT 9999 9999' } }); // and one that waits
   await call('POST', '/api/inquiry', null, { name: 'Test Buyer', email: 'buyer@example.com', message: 'A price, please.', product: 'Pizza boxes', line: 'pack' });
   const lead = JSON.parse(fs.readFileSync(path.join(tmp, 'inquiries.json'), 'utf8'))[0];
+  const quote = (await call('POST', `/api/team/inquiries/${lead.id}/quote`, hana.token, { quote: { currency: 'ETB', vat: 'none', items: [{ item: 'Pizza boxes', qty: 1, unit: 'pieces', price: 1 }] } })).inquiry.quote;
   await call('POST', '/api/admin/ai-access', admin, { enabled: true });
   const key = (await call('POST', '/api/admin/ai-access/keys', admin, { name: 'A made-up reader' })).key;
   assert.equal((await ask('GET', '/api/ai/log?days=30', key)).status, 200, 'the AI reader reads');
   const found = (t) => /7777 ?7777|8888 ?8888|9999 ?9999|findme/i.test(t);
-  const paths = app._router.stack.filter((l) => l.route?.methods.get).map((l) => l.route.path).map((p) => (p instanceof RegExp ? '/google12345678.html' : `/${String(p).replace(/^\//, '')}`.replace('/inquiries/:id', `/inquiries/${lead.id}`).replace(/:\w+(\([^)]*\))?\??/g, 'x1').replace(/\*/g, 'x1')));
+  const paths = app._router.stack.filter((l) => l.route?.methods.get).map((l) => l.route.path).map((p) => (p instanceof RegExp ? '/google12345678.html' : `/${String(p).replace(/^\//, '')}`.replace('/inquiries/:id', `/inquiries/${lead.id}`).replace(':number', quote.number).replace(/:\w+(\([^)]*\))?\??/g, 'x1').replace(/\*/g, 'x1')));
   const extra = ['/', '/agriculture/', '/packaging/', '/llms.txt', '/robots.txt', '/sitemap.xml', '/data/tax-and-bank.json', '/tax-and-bank.json', '/team/accountant/', '/team/manager/', '/api/team/manager/scorecard?by=month', '/api/team/manager/ai-log?days=30', '/api/ai/log?days=30', '/api/ai/history', '/api/ai/schema'];
   const seen = [];
   for (const p of [...new Set([...paths, ...extra])]) {
     for (const [who, token] of [['nobody', null], ['the admin', admin], ['packaging', hana.token], ['the manager', meron.token], ['the accountant', tigist.token], ['an AI reader', key]]) {
       if (/logout/.test(p)) continue;
       const r = await ask('GET', p, token);
-      if (found(r.text)) seen.push(`${p} for ${who}`);
+      if (found(r.text) || (r.text.startsWith('%PDF') && found(pdfText(r.bytes)))) seen.push(`${p} for ${who}`);
     }
   }
-  assert.deepEqual(seen, [`${ALL} for the manager`, `${ALL} for the accountant`]);
+  const own = ['paper', 'pdf'].flatMap((x) => ['packaging', 'the manager'].map((who) => `/api/team/inquiries/${lead.id}/quotes/${quote.number}/${x} for ${who}`));
+  assert.deepEqual(seen.sort(), [...own, `${ALL} for the manager`, `${ALL} for the accountant`].sort());
   // the files: only their own one
   const files = fs.readdirSync(tmp, { recursive: true }).filter((f) => fs.statSync(path.join(tmp, f)).isFile() && found(fs.readFileSync(path.join(tmp, f), 'utf8')));
   assert.deepEqual(files, ['tax-and-bank.json']);

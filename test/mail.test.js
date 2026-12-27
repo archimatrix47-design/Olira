@@ -177,7 +177,7 @@ test('"Save and send" through a mail server: the buyer gets the quote as a PDF w
   const token = await admin(), pack = await member(token, { name: 'Sara Pack', email: 'sara.pack@example.com', role: 'pack' }), agri = await member(token, { name: 'Abel Agri', email: 'abel.agri@example.com', role: 'agri' });
   assert.equal((await req('POST', '/api/inquiry', { body: { name: 'Quote Buyer', email: 'quote.buyer@example.com', message: '3,000 pizza boxes, please.', product: 'Pizza boxes', line: 'pack' } })).status, 200);
   const now = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inquiries.json'), 'utf8')).find((i) => i.email === 'quote.buyer@example.com');
-  const id = now().id, quote = { currency: 'ETB', items: [{ item: 'Pizza boxes', qty: 3000, unit: 'pieces', price: 12.34567 }], extra: 500 };
+  const id = now().id, quote = { currency: 'ETB', vat: 'none', items: [{ item: 'Pizza boxes', qty: 3000, unit: 'pieces', price: 12.34567 }], extra: 500 };
   const saved = (await json(await req('POST', `/api/team/inquiries/${id}/quote`, { token: pack.token, body: { quote } }))).inquiry.quote;
   const pdfOf = (who) => req('GET', `/api/team/inquiries/${id}/quotes/${saved.number}/pdf`, { token: who.token });
   assert.deepEqual([(await pdfOf(pack)).status, (await pdfOf(agri)).status, (await pdfOf({})).status], [200, 404, 401], 'the PDF is for the line\'s team only');

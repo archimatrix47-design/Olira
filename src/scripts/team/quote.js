@@ -9,6 +9,7 @@ import { session, lineOf, CLOSED, stageName } from './session.js';
 import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
 import { canEmail } from './quote-send.js';
+import { VAT_CURRENCY, VAT_KINDS, vatLabel, whyNoVat, workOut, quoteTotal, payable, waitsForVat } from '../../../lib/vat.js';
 import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -26,6 +27,13 @@ async function products(line) {
       : await api('/api/products');
   } catch (e) { return []; } // asked again with the next enquiry
   return catalogues[line];
+}
+
+// the VAT choices there are: whether Olira is registered and the rate, as the accountant entered them (WO-30)
+let known = null, knownAt = 0;
+async function quoteTerms(again = false) {
+  if (again || !known || Date.now() - knownAt > 60000) { known = (await api('/api/team/quote-terms')).vat; knownAt = Date.now(); }
+  return known;
 }
 
 /** What the quote form opens with. */
@@ -54,7 +62,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   const pack = lineOf(l) === 'pack';
   const q = draft || defaults(l);
   const wrap = h('details', { class: 't-quote', 'data-quote': '', open: draft || !l.quote ? null : null });
-  const summary = h('summary', {}, l.quote ? `Quote ${l.quote.number}, ${money(l.quote.currency, l.quote.total)}, saved ${staffDate(l.quote.at)}` : 'Build a quote');
+  const summary = h('summary', {}, l.quote ? `Quote ${l.quote.number}, ${money(l.quote.currency, payable(l.quote))}, saved ${staffDate(l.quote.at)}` : 'Build a quote');
   const listId = `names-${l.id}`;
   const datalist = h('datalist', { id: listId });
   products(lineOf(l)).then((list) => {
@@ -65,7 +73,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
 
   const rows = h('div', { class: 't-lines' });
   let opened = []; // the lines the form opened with, also when some were removed since
-  const total = h('strong', { class: 't-quote-total' });
+  const total = h('strong', { class: 't-quote-total' }), before = h('span', { class: 't-quote-before', hidden: true });
   const currency = h('select', { class: 'input', 'aria-label': 'Currency' }, ['USD', 'EUR', 'ETB'].map((c) => h('option', { value: c, selected: q.currency === c || null }, c)));
 
   let lineNo = 0;
@@ -122,6 +130,28 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   const extraLabel = h('input', { class: 'input', name: 'extraLabel', maxlength: '80', 'aria-label': 'Other charge', placeholder: pack ? 'Printing plates' : 'Other charges' });
   extraLabel.value = q.extraLabel || '';
 
+  /* VAT (WO-30): asked on a quote in birr, with nothing chosen before; a draft can be saved without it */
+  const vatNote = h('p', { class: 'a-note', id: `vat-note-${l.id}` }), saved = l.quote?.vat;
+  let vatTerms = null, vatDown = false; // what the server says there is to choose from
+  const vatOpts = VAT_KINDS.map((kind) => { const input = h('input', { type: 'radio', name: 'vat', value: kind }), text = h('span', {}, vatLabel(kind)); input.checked = (typeof q.vat === 'string' ? q.vat : q.vat?.kind) === kind; input.addEventListener('change', recalc); return { kind, input, text }; });
+  const vatField = h('fieldset', { class: 'a-fieldset t-vat', 'aria-describedby': `vat-note-${l.id}` }, h('legend', { class: 'a-label' }, 'VAT'), h('div', { class: 't-vat-choices' }, vatOpts.map((o) => h('label', { class: 'a-check' }, o.input, o.text))), vatNote);
+  const vatKind = () => (currency.value === VAT_CURRENCY ? vatOpts.find((o) => o.input.checked)?.kind || '' : '');
+  const vatRate = () => (['added', 'included'].includes(vatKind()) ? vatTerms?.rate ?? null : null);
+  function drawVat() {
+    const why = vatTerms ? whyNoVat(vatTerms) : vatDown ? 'The VAT rate could not be read. Open the enquiry again to choose.' : 'Reading the VAT rate.', rate = whyNoVat(vatTerms) ? null : vatTerms.rate;
+    for (const { kind, input, text } of vatOpts) {
+      text.textContent = vatLabel(kind, rate);
+      if (kind === 'none') continue;
+      input.disabled = !!why;
+      if (why && (vatTerms || vatDown)) input.checked = false; // no rate any more: the choice has to be made again
+    }
+    vatField.hidden = currency.value !== VAT_CURRENCY;
+    vatNote.textContent = [why,
+      saved?.rate && rate && saved.rate !== rate ? `This quote was saved with ${saved.rate}%. The rate is ${rate}% now: save it again to use it.` : '',
+      !l.quote && l.again?.quote?.vatBefore === 'included' ? 'In the quote this was copied from, VAT was included in the prices.' : '',
+      vatKind() ? '' : 'Choose one before the quote goes to the buyer. You can save it without.'].filter(Boolean).join(' ');
+  }
+
   // nothing typed is not 0
   const number = (v) => (String(v).trim() === '' ? NaN : Number(String(v).replace(/[,\s]/g, '')));
   function read() {
@@ -133,24 +163,29 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     const val = (n) => wrap.querySelector(`[name=${n}]`)?.value.trim() || '';
     return {
       currency: currency.value, items, extra: Number(String(extraAmount.value).replace(/,/g, '')) || 0, extraLabel: extraLabel.value.trim(),
-      validUntil: val('validUntil'), notes: val('notes'), toName: val('toName'), toCompany: val('toCompany'),
+      vat: vatKind(), vatRate: vatRate(), validUntil: val('validUntil'), notes: val('notes'), toName: val('toName'), toCompany: val('toCompany'),
       terms: pack ? { port: val('port'), leadTime: val('leadTime'), payment: val('payment') } : { incoterm: val('incoterm'), port: val('port'), payment: val('payment'), shipment: val('shipment'), packing: val('packing') },
     };
   }
   function recalc() {
-    let sum = 0;
+    const typed = [];
     for (const tr of rows.children) {
       const qty = Number(String(tr.querySelector('[name=qty]').value).replace(/,/g, '')) || 0;
       const price = Number(String(tr.querySelector('[name=price]').value).replace(/,/g, '')) || 0;
       tr.querySelector('.t-line-total').textContent = qty && price ? money(currency.value, qty * price) : '';
-      sum += qty * price;
+      typed.push({ qty, price });
     }
-    sum += Number(String(extraAmount?.value || '').replace(/,/g, '')) || 0;
-    total.textContent = `Total ${money(currency.value, sum)}`;
+    const sum = quoteTotal(typed, Number(String(extraAmount?.value || '').replace(/,/g, ''))), kind = vatKind(), r = workOut(sum, vatRate() ? kind : 'none', vatRate());
+    before.hidden = !vatRate();
+    before.textContent = vatRate() ? `Before VAT ${money(currency.value, r.before)}, VAT ${vatRate()}%${kind === 'included' ? ' included' : ''} ${money(currency.value, r.vat)}` : '';
+    total.textContent = `Total ${money(currency.value, r.total)}`;
+    drawVat();
   }
   currency.addEventListener('change', () => { for (const tr of rows.children) tr.__currency(); recalc(); });
   (q.items?.length ? q.items : [{}]).forEach(addRow);
   opened = [...rows.children];
+
+  quoteTerms().then((t) => { vatTerms = t; }, () => { vatDown = true; }).then(recalc);
 
   const table = rows;
 
@@ -177,11 +212,12 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     table,
     h('div', { class: 'row', style: '--gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => (rows.children.length < MAX_QUOTE_LINES ? addRow({ unit: pack ? 'pieces' : 'MT' }) : toast(`A quote can hold up to ${MAX_QUOTE_LINES} lines.`, 'error')) }, 'Add a line')),
     h('div', { class: 't-extra' }, extraLabel, extraAmount),
+    vatField,
     terms,
     spelled.length ? h('div', { class: 'a-three' }, ...spelled) : null,
     spelled.length ? h('p', { class: 'a-note' }, 'The PDF has no letters for what the buyer typed, so the quote uses these instead.') : null,
     field('Notes for the buyer', 'notes', q.notes, { tag: 'textarea', maxlength: '1500', rows: '3' }),
-    h('div', { class: 't-quote-foot' }, total, h('div', { class: 'a-actions' }, send, later)),
+    h('div', { class: 't-quote-foot' }, h('div', {}, before, total), h('div', { class: 'a-actions' }, send, later)),
     mail ? null : h('p', { class: 'a-note' }, 'This enquiry has no email address. Save the quote, then download or share the PDF and press "I sent it another way".'),
     l.quote ? h('p', { class: 'a-note' }, 'Saving a change makes a new version with its own number. The earlier version stays in the timeline.') : null);
 
@@ -196,6 +232,8 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     if (!quote.items.length) return toast('Add at least one line with a product.', 'error');
     const bad = quote.items.find((it) => !it.qty || !(it.price >= 0));
     if (bad) return toast(`Give "${bad.item}" a quantity and a unit price.`, 'error');
+    // a draft may wait for it; what goes to the buyer may not
+    if (andSend && quote.currency === VAT_CURRENCY && !quote.vat) { toast('Choose about VAT: added, included, or does not apply.', 'error'); return (vatOpts.find((o) => !o.input.disabled) || vatOpts[0]).input.focus(); }
     const problems = andSend ? unwritable(l, { ...quote, by: session.user }, session.user?.email) : [];
     if (problems.length) return toast(cannotWrite(problems), 'error');
     if (!(await pricesLookRight(quote))) return;
@@ -204,9 +242,9 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
       delete wrap.dataset.typed; // saved: no longer a draft
       if (andSend) return onSend?.(r.inquiry);
-      toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. It is not sent yet.`);
+      toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. ${waitsForVat(r.inquiry.quote) ? 'Choose about VAT before it goes to the buyer.' : 'It is not sent yet.'}`);
       onSaved?.(r.inquiry);
-    } catch (x) { toast(x.message, 'error'); }
+    } catch (x) { toast(x.message, 'error'); if (x.data?.code === 'vat_rate') quoteTerms(true).then((t) => { vatTerms = t; recalc(); }, () => {}); }
     finally { for (const b of [send, later]) if (b) b.disabled = false; }
   });
 
@@ -257,7 +295,10 @@ async function companyDetails() {
 
 export async function printQuote(l, q) {
   if (!q) return toast('Save the quote first.', 'error');
-  const s = quoteSheet(l, q, await companyDetails(), q.by?.id === session.user?.id ? session.user?.email : '');
+  // the tax number and the bank details are given for this paper only, and not for a draft without the choice about VAT
+  let own = {};
+  if (q.paper) { try { own = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quotes/${encodeURIComponent(q.number)}/paper`); } catch (x) { return toast(x.message, 'error'); } }
+  const s = quoteSheet(l, q, await companyDetails(), q.by?.id === session.user?.id ? session.user?.email : '', own);
   const sheet = $('#printSheet');
   // replaceChildren writes "null" for a part that is not there, so only the parts that are there go in
   sheet.replaceChildren(...[
@@ -273,10 +314,12 @@ export async function printQuote(l, q) {
           h('td', {}, h('strong', {}, r.item), r.detail ? h('span', {}, r.detail) : null),
           ...[r.qty, r.price, r.amount].map((x) => h('td', { class: 'num' }, x)))),
         s.extra ? h('tr', {}, h('td', {}, s.extra.label), h('td'), h('td'), h('td', { class: 'num' }, s.extra.amount)) : null),
-      h('tfoot', {}, h('tr', {}, h('td', { colspan: '3' }, 'Total'), h('td', { class: 'num' }, s.total)))),
+      h('tfoot', {}, s.sums.map(([k, v]) => h('tr', { class: 'p-sum' }, h('td', { colspan: '3' }, k), h('td', { class: 'num' }, v))), h('tr', {}, h('td', { colspan: '3' }, 'Total'), h('td', { class: 'num' }, s.total)))),
     s.terms.length ? h('dl', { class: 'p-terms' }, s.terms.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))) : null,
     s.notes ? h('p', { class: 'p-notes' }, s.notes) : null,
-    h('footer', { class: 'p-foot' }, s.foot),
+    s.bank.length ? h('section', { class: 'p-bank' }, h('strong', {}, 'Bank details'), h('dl', { class: 'p-terms' }, s.bank.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))))) : null,
+    s.accept ? h('p', { class: 'p-accept' }, s.accept) : null,
+    h('footer', { class: 'p-foot' }, s.foot, s.kind ? h('span', {}, s.kind) : null),
   ].filter(Boolean));
   const img = sheet.querySelector('img');
   await new Promise((r) => { if (img.complete) r(); else { img.onload = r; img.onerror = r; } });

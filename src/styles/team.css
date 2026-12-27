@@ -122,6 +122,15 @@
 .t-extra { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: var(--s-4); max-width: 460px; }
 .t-quote-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: var(--s-5); border-top: 1px solid var(--line); }
 .t-quote-total { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.t-quote-before { display: block; font-size: .875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.t-quote-before[hidden] { display: none; }
+/* VAT on a quote in birr (WO-30) */
+.t-vat-choices { display: flex; flex-wrap: wrap; gap: 0 var(--s-6); }
+.t-vat-choices .a-check { min-height: 44px; }
+.t-vat-choices input:disabled + span { color: var(--ink-3); }
+.t-vat .a-note { margin: 0; }
+.t-vat .a-note:empty { display: none; }
+.t-vat legend { padding: 0; }
 
 /* log */
 .t-log { display: grid; gap: 10px; }
@@ -261,8 +270,14 @@
   .t-print td span { display: block; color: #555; font-size: 9pt; }
   .t-print .num { text-align: right; font-variant-numeric: tabular-nums; }
   .t-print tfoot td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid #111; font-size: 11.5pt; }
+  .t-print tfoot .p-sum td { font-weight: 400; font-size: 10.5pt; padding-bottom: 2px; }
+  .t-print tfoot tr + tr td { border-top: 0; }
   .t-print .p-terms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; margin: 0 0 14px; }
   .t-print .p-notes { white-space: pre-wrap; margin: 0 0 14px; }
+  .t-print .p-bank { break-inside: avoid; margin-top: 18px; }
+  .t-print .p-bank .p-terms { margin-top: 6px; }
+  .t-print .p-accept { margin: 0; font-weight: 600; }
+  .t-print .p-foot span { display: block; }
   .t-print .p-foot { margin-top: 26px; padding-top: 10px; border-top: 1px solid #ddd; font-size: 9pt; color: #555; }
 }
 
