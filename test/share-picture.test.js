@@ -106,7 +106,7 @@ test('every build makes them, from the photos the teams uploaded', () => {
   assert.match(read('astro.config.mjs'), /'astro:build:done': \(\{ dir, logger \}\) => makeShares\(fileURLToPath\(dir\)/);
   assert.match(read('astro.config.mjs'), /integrations: \[sharePictures\]/);
   assert.match(read('scripts/deploy.sh'), /UPLOADS="\$HOME_DIR\/\$APP_NAME-uploads"\n/);
-  assert.match(read('scripts/deploy.sh'), /DATA_DIR="\$DATA" UPLOADS_DIR="\$UPLOADS" SITE_ENV="\$SITE_ENV" npm run build/);
+  assert.match(read('scripts/deploy.sh'), /DATA_DIR="\$DATA" UPLOADS_DIR="\$UPLOADS" SITE_ENV="\$SITE_ENV" \/bin\/sh "\$APP\/scripts\/build-pages\.sh"/);
   assert.match(read('scripts/nightly-build.sh'), /DATA_DIR="\$DATA" UPLOADS_DIR="\$APP-uploads" SITE_ENV/);
 });
 

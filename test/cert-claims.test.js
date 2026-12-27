@@ -131,7 +131,7 @@ test('no page types a certificate as fixed text: each such line asks the rule, a
     const text = read(f).replace(/\{listedCerts\.has\('ISO 22000'\)[^}]*\}/g, '').replace(/^\s*(\/\/|\*|<!--).*$/gm, '').replace(/ \/\/ .*$/gm, '');
     assert.deepEqual(certsNamed(text), [], `${f} names a certificate as fixed text`);
   }
-  assert.match(read('src/lib/site-data.ts'), /export const products = read<Product\[\]>\('products\.json', \[\]\)\.map\(\(p\) => withoutLapsed\(p, listedCerts\)/);
+  assert.match(read('src/lib/site-data.ts'), /export const products = \(withIds\(read<Product\[\]>\('products\.json', \[\]\)\) as Product\[\]\)\.map\(\(p\) => withoutLapsed\(p, listedCerts\)/);
   assert.match(read('src/lib/site-data.ts'), /withoutLapsed\(withoutPrices\(normalise\(raw\)\), listedCerts\)/);
   // the mark, and the script that acts on it, on both kinds of page
   for (const f of ['src/pages/index.astro', 'src/pages/agriculture.astro']) assert.match(read(f), /data-cert-claim=\{f\.claim\}/, f);

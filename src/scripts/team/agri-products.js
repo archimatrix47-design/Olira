@@ -140,9 +140,9 @@ function bind() {
     if (first) return first.focus();
     const specs = field('specs').value.split('\n').map((x) => x.trim()).filter(Boolean);
     if (specs.length > 20) return toast('Keep the key points to 20 lines or fewer.', 'error');
-    // the server files a new product under a slug of its name; never overwrite another product that way
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
-    if (!editingId && items.some((p) => p.id === slug)) {
+    // the server refuses it too (two people adding at the same time)
+    const plain = (x) => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!editingId && items.some((p) => plain(p.name) === plain(name))) {
       field('name').setAttribute('aria-invalid', 'true');
       $('#pNameErr').textContent = 'A product with this name already exists. Edit that one, or choose another name.';
       $('#pNameErr').hidden = false;
@@ -168,6 +168,7 @@ function bind() {
       fill(saved);
       renderList(saved.id);
     } catch (x) {
+      if (x.field === 'name') { const err = $('#pNameErr'); err.textContent = x.message; err.hidden = false; field('name').setAttribute('aria-invalid', 'true'); field('name').focus(); }
       if (x.field === 'searchName') { const err = $('#pSearchNameErr'); err.textContent = x.message; err.hidden = false; field('searchName').setAttribute('aria-invalid', 'true'); field('searchName').focus(); }
       toast(x.message, 'error'); done();
     }

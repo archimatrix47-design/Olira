@@ -1254,15 +1254,16 @@
    "does": "Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time.",
    "kind": "tools",
    "files": [
-    "scripts/deploy.sh",
-    "scripts/restart-app.sh",
     "scripts/backup-data.sh",
-    "scripts/nightly-build.sh",
-    "scripts/uptime-check.sh",
+    "scripts/build-pages.sh",
     "scripts/convert-to-webp.mjs",
+    "scripts/deploy.sh",
     "scripts/gen-contours.mjs",
     "scripts/indexnow.mjs",
-    "scripts/precompress.mjs"
+    "scripts/nightly-build.sh",
+    "scripts/precompress.mjs",
+    "scripts/restart-app.sh",
+    "scripts/uptime-check.sh"
    ],
    "tests": [
     "scripts/pipeline-test.mjs",
@@ -3185,6 +3186,7 @@
     "packaging-catalogue",
     "privacy",
     "share-pictures",
+    "site-data",
     "sources"
    ],
    "plugOrder": null,
@@ -3299,6 +3301,7 @@
     "certificates",
     "packaging-3d",
     "packaging-catalogue",
+    "seo",
     "social-links",
     "work-week"
    ],
@@ -3324,6 +3327,7 @@
     "certificates",
     "packaging-3d",
     "packaging-catalogue",
+    "seo",
     "social-links",
     "work-week"
    ],
@@ -3936,7 +3940,8 @@
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
-    "storage"
+    "storage",
+    "web-guards"
    ],
    "usedBy": [
     "customer-list",
@@ -3978,6 +3983,11 @@
      "name": "seen",
      "from": "enquiry-work",
      "as": "seen"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
     },
     {
      "name": "handedOver",
@@ -4754,6 +4764,7 @@
     "test/csp.test.js",
     "test/white-hat-2.test.js",
     "test/white-hat-3.test.js",
+    "test/white-hat-4.test.js",
     "test/white-hat.test.js"
    ],
    "data": [],
@@ -4776,7 +4787,9 @@
     "quote-pdf",
     "request-map",
     "search-verification",
-    "staff-accounts"
+    "staff-accounts",
+    "staff-intake",
+    "work-moves"
    ],
    "plugOrder": 3,
    "receives": [
@@ -4860,7 +4873,8 @@
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
-    "storage"
+    "storage",
+    "web-guards"
    ],
    "usedBy": [
     "enquiry-work",
@@ -4938,6 +4952,11 @@
      "name": "seen",
      "from": "enquiry-work",
      "as": "seen"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
     },
     {
      "name": "onHanded",

@@ -49,7 +49,7 @@ export interface Contacts {
 export const certifications = read<Certification[]>('certifications.json', []);
 /** The certificates buyers can see now, by name: a product's words that name another one are left out (lib/cert-claims.js, the server does the same). */
 export const listedCerts = namesOf(certifications.filter((c) => onWebsite(c)));
-export const products = read<Product[]>('products.json', []).map((p) => withoutLapsed(p, listedCerts) as Product);
+export const products = (withIds(read<Product[]>('products.json', [])) as Product[]).map((p) => withoutLapsed(p, listedCerts) as Product);
 
 // Packaging products, managed in the admin. Those with a photo and print corners are also the mockup studio's bags.
 // normalise() is the server's own: older records read as bags with the three studio sizes.
@@ -58,6 +58,7 @@ import { view3dLive } from '../../lib/box-styles.js';
 import { weekOf, hoursLine } from '../../lib/working-time.js';
 import { onWebsite } from '../../lib/certificates.js';
 import { namesOf, withoutLapsed } from '../../lib/cert-claims.js';
+import { withIds } from '../../lib/product-paths.js';
 export { FAMILIES };
 // No price: the team's prices are for our quotes only and never reach a page (WO-21, withoutPrices).
 export interface PackagingSize { id: string; label: string; w: number | null; d: number | null; h: number | null; minOrder: number | null }

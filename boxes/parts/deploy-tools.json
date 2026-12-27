@@ -4,15 +4,16 @@
   "does": "Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time.",
   "kind": "tools",
   "files": [
-    "scripts/deploy.sh",
-    "scripts/restart-app.sh",
     "scripts/backup-data.sh",
-    "scripts/nightly-build.sh",
-    "scripts/uptime-check.sh",
+    "scripts/build-pages.sh",
     "scripts/convert-to-webp.mjs",
+    "scripts/deploy.sh",
     "scripts/gen-contours.mjs",
     "scripts/indexnow.mjs",
-    "scripts/precompress.mjs"
+    "scripts/nightly-build.sh",
+    "scripts/precompress.mjs",
+    "scripts/restart-app.sh",
+    "scripts/uptime-check.sh"
   ],
   "tests": [
     "scripts/pipeline-test.mjs",

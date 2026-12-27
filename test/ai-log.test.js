@@ -35,7 +35,7 @@ const cur = aggregate({
   entries: { '/': 8, '/abebe-sample/': 1 },
   productClicks: { 'Cleaned Natural Sesame': 6, 'Call me on +251 900 00 33 44': 1 },
   referrers: { 'google.com': 5, direct: 5, 'abebe kebede': 1 },
-  campaigns: { 'spring-launch / email / sesame': 4, 'Abebe Sample': 1 },
+  campaigns: { 'telegram / post / sesame': 5, 'spring-launch / email / sesame': 4, 'Abebe Sample': 1 },
   events: { bundle_add: 3, view_3d: 2, reveal_phone: 1 },
   eng: { '/packaging/': { n: 5, engaged: 3, secs: 200, deep: 2, b: [1, 1, 1, 1, 1] } },
 });
@@ -58,8 +58,8 @@ test('the figures are what the staff screens count', () => {
   assert.deepEqual(log.traffic.totals, { views: 40, visitors: 12, enquiries: 3, enquiriesPer100Visitors: 25, viewsPerVisitor: 3.33, engagedShare: 0.6, averageSecondsOnPage: 42 });
   assert.deepEqual(log.traffic.pages.map((p) => [p.path, p.views]), [['/', 20], ['/packaging/', 10], ['(other pages)', 6], ['/packaging/pizza-boxes/', 4]], 'made-up addresses are summed, never named');
   assert.equal(log.traffic.pages[1].engagedShare, 0.6);
-  assert.deepEqual(log.traffic.referrers.map((r) => r.name), ['direct', 'google.com', '(other)']);
-  assert.deepEqual(log.traffic.campaigns.map((r) => r.name), ['spring-launch / email / sesame'], 'a one-off tag is left out');
+  assert.deepEqual(log.traffic.referrers.map((r) => r.name), ['direct', 'Google', '(other)']);
+  assert.deepEqual(log.traffic.campaigns.map((r) => r.name), ['(other)', 'telegram / post / sesame'], 'a tag the link maker cannot have written is only counted (SEC-18)');
   assert.deepEqual(log.traffic.busiestHours[0], { weekday: 'Monday', hourAddisAbaba: 14, views: 9 });
   assert.deepEqual(log.funnel.thisPeriod.reachedPackaging, 6);
   assert.deepEqual(log.actions.bundle_add, { count: 3, previous: 1, meaning: ACTIONS.bundle_add });

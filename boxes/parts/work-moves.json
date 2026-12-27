@@ -21,7 +21,8 @@
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
-    "storage"
+    "storage",
+    "web-guards"
   ],
   "data": [
     "away.json"

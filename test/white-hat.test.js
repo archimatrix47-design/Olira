@@ -150,12 +150,12 @@ test('small hardening: one-line subjects, odd product ids, made-up countries, br
   const admin = await adminToken();
   await req('POST', '/api/admin/team', { token: admin, body: { member: { name: 'Agri Ids', email: 'agri.ids@example.com', role: 'agri', password: 'member-password-12' } } });
   const agri = (await (await req('POST', '/api/team/login', { body: { email: 'agri.ids@example.com', password: 'member-password-12' } })).json()).token;
-  for (const id of [{ x: 1 }, '../escape', 'a b']) {
-    const r = await req('POST', '/api/products', { token: agri, body: { product: { id, name: 'Odd Id Beans', category: 'Pulses', description: 'Test beans.' } } });
+  for (const [n, id] of [{ x: 1 }, '../escape', 'a b'].entries()) {
+    const r = await req('POST', '/api/products', { token: agri, body: { product: { id, name: `Odd Id Beans ${n}`, category: 'Pulses', description: 'Test beans.' } } });
     assert.equal(r.status, 200, JSON.stringify(id));
   }
   const ids = (await (await req('GET', '/api/products')).json()).map((p) => p.id);
-  assert.ok(ids.includes('odd-id-beans') && !ids.some((i) => typeof i !== 'string' || /[./ ]/.test(i)), 'the id is made from the name');
+  assert.ok(['odd-id-beans-0', 'odd-id-beans-1', 'odd-id-beans-2'].every((i) => ids.includes(i)) && !ids.some((i) => typeof i !== 'string' || /[./ ]/.test(i)), 'the id is made from the name');
 
   await fetch(base + '/api/track', { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'CF-IPCountry': 'FR' }, body: JSON.stringify({ path: '/' }) });
   const mgr = (await (await req('POST', '/api/team/login', { body: { email: 'act.manager@example.com', password: 'member-password-12' } })).json()).token;
