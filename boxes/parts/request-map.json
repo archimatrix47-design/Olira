@@ -11,13 +11,16 @@
     "src/scripts/team/map-board.js",
     "src/scripts/team/map-tab.js",
     "src/scripts/team/map-fields.js",
-    "src/styles/request-map.css"
+    "src/styles/request-map.css",
+    "src/components/team/views/InWork.astro",
+    "src/scripts/team/in-work.js"
   ],
   "tests": [
     "test/request-map.test.js",
     "test/map-rules.test.js",
     "test/map-work.test.js",
-    "test/map-screen.test.js"
+    "test/map-screen.test.js",
+    "test/in-work.test.js"
   ],
   "uses": [
     "enquiries",

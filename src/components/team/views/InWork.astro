@@ -1,0 +1,26 @@
+---
+// Workspace screen: requests in work (WO-39). Filled in by scripts/team/in-work.js.
+interface Props { manager: boolean }
+const { manager } = Astro.props;
+---
+<section class="a-view" data-view="work" aria-labelledby="h-work" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-work">Requests in work</h1>
+      <p>{manager ? 'Every request with a map, in both lines: how far it is, what it waits for and which document is missing. The late ones first. Press one to open its map.' : 'Every request of your line with a map: how far it is, what it waits for and which document is missing. The late ones first. Press one to open its map.'}</p>
+    </div>
+    <div class="a-head-tools">
+      {manager && (
+        <div class="a-seg" role="radiogroup" aria-label="Business line">
+          <label><input type="radio" name="workLine" value="all" checked><span>Both lines</span></label>
+          <label><input type="radio" name="workLine" value="agri"><span>Agriculture</span></label>
+          <label><input type="radio" name="workLine" value="pack"><span>Packaging</span></label>
+        </div>
+      )}
+      <label class="a-period"><span>Person</span><select class="input" id="workWho"><option value="">Anyone</option></select></label>
+      <label class="a-check"><input type="checkbox" id="workClient"> Waiting for the client</label>
+    </div>
+  </div>
+  <p class="t-follow-sum" id="workSum" aria-live="polite"></p>
+  <div id="workList"></div>
+</section>

@@ -15,7 +15,7 @@ import { mapBoard, stepLine, docText } from './map-board.js';
 import { whoField, readDays, readDocs, peopleFor } from './map-fields.js';
 
 const MAY = [...OPEN, 'won'];
-const CAME = { website: 'came by the website', call: 'came by phone', whatsapp: 'came by WhatsApp', telegram: 'came by Telegram', visit: 'came to the office', fair: 'met at a trade fair', referral: 'came by referral', mailbox: 'came by email', customer: 'an old customer', reorder: 'ordered before' };
+const CAME = { website: 'came through the website', call: 'came by phone', whatsapp: 'came by WhatsApp', telegram: 'came by Telegram', visit: 'came to the office', fair: 'met at a trade fair', referral: 'came by referral', mailbox: 'came by email', customer: 'an old customer', reorder: 'ordered before' };
 const GENERIC = /^(Agricultural products|Packaging|Not specified|Other|Several products)?$/i;
 
 /** What the client asked for, in a line: the product and the quantity, or the start of their message. */
