@@ -1,0 +1,30 @@
+{
+  "id": "request-map",
+  "name": "Request map",
+  "does": "A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/request-map.js",
+    "lib/map-rules.js"
+  ],
+  "tests": [
+    "test/request-map.test.js",
+    "test/map-rules.test.js"
+  ],
+  "uses": [
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "site-basics",
+    "staff-accounts",
+    "staff-reminders",
+    "staff-ui",
+    "storage",
+    "work-week"
+  ],
+  "data": [
+    "request-patterns.json"
+  ],
+  "reads": []
+}

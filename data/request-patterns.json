@@ -1,0 +1,232 @@
+{
+  "agri": {
+    "rev": 0,
+    "checked": null,
+    "steps": [
+      {
+        "id": "s_a3a3621289bab89a",
+        "name": "Quote",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above",
+        "tick": "quote"
+      },
+      {
+        "id": "s_dd931860277167fd",
+        "name": "Sample (if asked)",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_1c9ec4d8e18cede7",
+        "name": "Contract",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_e4f2fe43115580ba",
+        "name": "Payment terms agreed",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_cde579fb0578aa75",
+        "name": "Export permit",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_578582b543bd2f45",
+        "name": "Lot ready and tested",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_275132806225f624",
+        "name": "Certificates: origin, plant health, others the buyer needs",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_b3bb85b42b40c279",
+        "name": "Customs and loading",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_04138d0e1e7ab58f",
+        "name": "Shipping papers to the buyer",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above"
+      },
+      {
+        "id": "s_4bc8fecada184ba9",
+        "name": "Paid",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [],
+        "after": "above",
+        "pay": "paid"
+      }
+    ]
+  },
+  "pack": {
+    "rev": 0,
+    "checked": null,
+    "steps": [
+      {
+        "id": "s_a3daaeac41aa84f7",
+        "name": "Quote",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [
+          "Quote"
+        ],
+        "after": "above",
+        "tick": "quote"
+      },
+      {
+        "id": "s_9a7d3c43c56ed958",
+        "name": "Artwork received",
+        "who": {
+          "kind": "client"
+        },
+        "days": null,
+        "docs": [
+          "Logo"
+        ],
+        "after": "above"
+      },
+      {
+        "id": "s_a1b3f32045e1e04a",
+        "name": "Design approved",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [
+          "Mockup",
+          "The client's yes"
+        ],
+        "after": "above"
+      },
+      {
+        "id": "s_27e000cd7e1874e4",
+        "name": "Order confirmed",
+        "who": {
+          "kind": "client"
+        },
+        "days": null,
+        "docs": [
+          "Signed quote"
+        ],
+        "after": "above",
+        "tick": "won"
+      },
+      {
+        "id": "s_42246bd4edac7a17",
+        "name": "Deposit",
+        "who": {
+          "kind": "client"
+        },
+        "days": 4,
+        "docs": [
+          "Bank slip"
+        ],
+        "after": "above",
+        "pay": "deposit"
+      },
+      {
+        "id": "s_27693bb3168b77a3",
+        "name": "Printing",
+        "who": {
+          "kind": "role",
+          "name": "Press"
+        },
+        "days": 4,
+        "docs": [
+          "Job sheet"
+        ],
+        "after": "above"
+      },
+      {
+        "id": "s_3f1528a819290053",
+        "name": "Checked",
+        "who": {
+          "kind": "holder"
+        },
+        "days": null,
+        "docs": [
+          "Photo of the first bags"
+        ],
+        "after": "above"
+      },
+      {
+        "id": "s_aa01538704fa5dc8",
+        "name": "Delivered",
+        "who": {
+          "kind": "role",
+          "name": "Driver"
+        },
+        "days": null,
+        "docs": [
+          "Delivery note"
+        ],
+        "after": "above"
+      },
+      {
+        "id": "s_bc208f60953b037c",
+        "name": "Paid",
+        "who": {
+          "kind": "role",
+          "name": "Accountant"
+        },
+        "days": null,
+        "docs": [
+          "Official receipt number"
+        ],
+        "after": "above",
+        "pay": "paid"
+      }
+    ]
+  }
+}

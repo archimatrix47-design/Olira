@@ -38,6 +38,7 @@
   "targets",
   "work-week",
   "staff-reminders",
+  "request-map",
   "analytics",
   "confirmation-limits",
   "enquiries",
@@ -260,7 +261,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "adminAuth",
@@ -524,7 +525,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "dataDir",
@@ -652,7 +653,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -963,7 +964,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -1393,12 +1394,13 @@
     "manager-reports",
     "packaging-catalogue",
     "product-pages",
+    "request-map",
     "site-shell",
     "staff-intake",
     "staff-reminders",
     "work-moves"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "rateLimit",
@@ -1558,6 +1560,7 @@
     "packing-list",
     "product-pages",
     "quote-pdf",
+    "request-map",
     "site-basics",
     "staff-accounts",
     "staff-intake",
@@ -1579,6 +1582,7 @@
     "mockup-studio",
     "packing-list",
     "quote-pdf",
+    "request-map",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -1660,6 +1664,12 @@
      "from": "staff-reminders",
      "as": "handedOver",
      "late": true
+    },
+    {
+     "name": "startMap",
+     "from": "request-map",
+     "as": "start",
+     "late": true
     }
    ],
    "offers": [
@@ -1696,6 +1706,7 @@
     "packing-list",
     "product-pages",
     "quote-pdf",
+    "request-map",
     "site-basics",
     "staff-accounts",
     "staff-intake",
@@ -1922,6 +1933,7 @@
     "enquiries",
     "enquiry-work",
     "quote-pdf",
+    "request-map",
     "site-health",
     "site-log",
     "staff-intake",
@@ -2229,7 +2241,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "distPath",
@@ -2853,6 +2865,128 @@
    "sends": [],
    "hears": []
   },
+  "request-map": {
+   "name": "Request map",
+   "does": "A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager.",
+   "kind": "sales",
+   "files": [
+    "lib/request-map.js",
+    "lib/map-rules.js"
+   ],
+   "tests": [
+    "test/request-map.test.js",
+    "test/map-rules.test.js"
+   ],
+   "data": [
+    "request-patterns.json"
+   ],
+   "reads": [],
+   "uses": [
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "site-basics",
+    "staff-accounts",
+    "staff-reminders",
+    "staff-ui",
+    "storage",
+    "work-week"
+   ],
+   "usedBy": [
+    "enquiry-work",
+    "work-moves"
+   ],
+   "plugOrder": 27,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "repoDataDir",
+     "from": "storage",
+     "as": "repoDataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "readTeam",
+     "from": "staff-accounts",
+     "as": "readTeam"
+    },
+    {
+     "name": "seen",
+     "from": "enquiry-work",
+     "as": "seen"
+    },
+    {
+     "name": "handedOver",
+     "from": "staff-reminders",
+     "as": "handedOver"
+    }
+   ],
+   "offers": [
+    "start",
+    "moved",
+    "readPatterns"
+   ],
+   "routes": [
+    "GET /api/team/request-patterns",
+    "POST /api/team/request-patterns/:line",
+    "POST /api/team/request-patterns/:line/right",
+    "POST /api/team/inquiries/:id/map",
+    "POST /api/team/inquiries/:id/map/steps",
+    "POST /api/team/inquiries/:id/map/steps/:step",
+    "POST /api/team/inquiries/:id/map/steps/:step/docs",
+    "POST /api/team/inquiries/:id/map/undo",
+    "POST /api/team/inquiries/:id/map/send"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiries",
+    "enquiry-work",
+    "site-basics",
+    "staff-ui",
+    "work-week"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "search-verification": {
    "name": "Search verification",
    "does": "Proves to Google and others that the site is ours.",
@@ -2980,6 +3114,7 @@
     "customer-list",
     "enquiries",
     "enquiry-work",
+    "request-map",
     "site-log",
     "staff-accounts",
     "staff-intake",
@@ -3065,7 +3200,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "dataDir",
@@ -3144,7 +3279,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "dataDir",
@@ -3439,6 +3574,7 @@
     "packaging-catalogue",
     "partners",
     "quote-pdf",
+    "request-map",
     "social-links",
     "staff-intake",
     "staff-reminders",
@@ -3697,6 +3833,7 @@
     "email",
     "enquiry-work",
     "manager-reports",
+    "request-map",
     "staff-accounts",
     "staff-intake",
     "team-workspace",
@@ -3847,6 +3984,7 @@
     "packaging-catalogue",
     "packing-list",
     "partners",
+    "request-map",
     "site-log",
     "social-links",
     "staff-accounts",
@@ -3960,7 +4098,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "PORT",
@@ -4046,7 +4184,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "uploadsDir",
@@ -4126,6 +4264,7 @@
     "packaging-catalogue",
     "partners",
     "quote-pdf",
+    "request-map",
     "search-verification",
     "site-health",
     "site-log",
@@ -4486,6 +4625,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "request-map",
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
@@ -4573,6 +4713,12 @@
      "from": "staff-reminders",
      "as": "handedOver",
      "late": true
+    },
+    {
+     "name": "mapMoved",
+     "from": "request-map",
+     "as": "moved",
+     "late": true
     }
    ],
    "offers": [
@@ -4626,6 +4772,7 @@
     "enquiries",
     "enquiry-work",
     "manager-reports",
+    "request-map",
     "site-data",
     "staff-accounts",
     "staff-reminders",
