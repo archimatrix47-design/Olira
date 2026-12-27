@@ -140,7 +140,7 @@ test('SEC-15: a step of someone else is passed on by them, by who holds the requ
   // dawit neither holds the request nor does the step
   let r = await give('dawit', 'dawit');
   assert.equal(r.http, 403);
-  assert.equal(r.error, 'hana holds this request. Ask them, or the manager, to give the step to someone else.');
+  assert.equal(r.error, 'hana holds this request. Ask them, or a manager, to give the step to someone else.');
   assert.equal((await act('dawit', PASS, { to: people.dawit.id, step: s.id, days: 2 }, '/map/send')).http, 403, 'the same answer on the other road');
   assert.deepEqual(stepOf(stored(PASS), 'Printing').who, s.who, 'unchanged');
   assert.equal((await act('dawit', PASS, { days: 3 }, `/map/steps/${s.id}`)).http, 200, 'its days may be set by the team');
@@ -153,7 +153,7 @@ test('SEC-15: a step of someone else is passed on by them, by who holds the requ
   assert.equal((await give('dawit', 'meron')).http, 200);
   r = await give('dawit', 'dawit');
   assert.equal(r.http, 403);
-  assert.equal(r.error, 'meron does this step and hana holds the request. Ask one of them, or the manager, to give the step to someone else.');
+  assert.equal(r.error, 'meron does this step and hana holds the request. Ask one of them, or a manager, to give the step to someone else.');
   assert.equal((await give('meron', 'hana', other)).http, 200, 'the manager may always');
   // a new step for a colleague: they hear of it too
   await settle(); smtp.clear();
