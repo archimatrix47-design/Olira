@@ -200,7 +200,7 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 5 |
+| **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 6 |
 | **admin-tools** | The admin activity log, a test email, the site health card and the overview counts. | admin-sign-in, analytics, email, lead-store, site-health, staff-ui, staging, storage, web-guards | 7 | 3 |
 | **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
 | **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 4 | 7 |
@@ -228,7 +228,7 @@ flowchart LR
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, site-basics, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, web-guards, work-moves, work-week | 15 | 23 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, site-basics, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, web-guards, work-moves, work-week | 15 | 24 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-shell, staff-ui | 0 | 2 |
@@ -266,7 +266,7 @@ flowchart LR
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
 | **staff-ui** | What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard. | admin-sign-in, admin-tools, agri-catalogue, analytics, branding, certificates, contact, email, enquiry-work, marketing-tags, packaging-catalogue, social-links, staff-accounts | 0 | 12 |
-| **team-workspace** | The workspace page for each team and the manager: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 5 |
+| **team-workspace** | The workspace page for each team and the manager: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 6 |
 
 ## Tools
 

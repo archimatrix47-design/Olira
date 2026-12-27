@@ -8,7 +8,8 @@
     "src/pages/team/agriculture.astro",
     "src/pages/team/packaging.astro",
     "src/pages/team/manager.astro",
-    "src/scripts/team/main.js"
+    "src/scripts/team/main.js",
+    "src/components/team/views/Help.astro"
   ],
   "tests": [],
   "checkedBy": "Browser journeys on the sandbox (visitor and staff paths), and the whole-page build comparison.",

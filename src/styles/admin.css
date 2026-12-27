@@ -539,3 +539,9 @@ html[data-input="keyboard"] .a-dialog, html[data-input="keyboard"] .a-dialog::ba
 .a-ask-a .a-ask-ideas { margin-top: 10px; }
 .a-ask-check { margin-top: 10px; font-size: .875rem; }
 .a-ask-check a { color: var(--link, var(--accent)); }
+/* Help: the one-page guide (SX-9), in the workspaces and the admin */
+.t-help .a-card { max-width: 76ch; }
+.t-help h2 + .t-help-steps { margin-top: 10px; }
+.t-help .t-help-steps + h2 { margin-top: 24px; }
+.t-help-steps { display: grid; gap: 10px; margin: 0; padding-left: 22px; line-height: 1.55; }
+.t-help-steps li::marker { color: var(--ink-2); }

@@ -15,7 +15,8 @@
     "src/components/team/views/Account.astro"
   ],
   "tests": [
-    "test/staff-session.test.js"
+    "test/staff-session.test.js",
+    "test/first-morning.test.js"
   ],
   "checkedBy": "test/workspace.test.js signs in as each role and checks what each may reach.",
   "uses": [

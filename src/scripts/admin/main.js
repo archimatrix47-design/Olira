@@ -26,6 +26,7 @@ const VIEWS = {
   security: showSecurity,
   activity: activity.show,
   ai: ai.show,
+  help: () => {}, // the guide is plain text in the page (SX-9)
 };
 const initialised = new Set();
 

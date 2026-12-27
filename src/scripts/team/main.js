@@ -22,6 +22,7 @@ const VIEWS = {
   followups: lists.showFollowups,
   quotes: lists.showQuotes,
   account: account.show,
+  help: () => {}, // the guide is plain text in the page (SX-9)
   buyers: (opts) => import('./buyers.js').then((m) => m.show(opts)),
 };
 if (LINE === 'manager') {

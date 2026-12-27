@@ -27,6 +27,7 @@ import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 import { draftOf, hasDraft, keepDraft, dropDraft } from './drafts.js';
 import { foundElsewhere } from './find.js';
+import { START_STEPS, startDone, showStart, startState, hideStart } from './start-here.js';
 
 let all = [];
 let bound = false;
@@ -257,6 +258,7 @@ function filtered() {
 }
 
 function renderList() {
+  renderStart();
   const list = filtered(), ul = $('#inboxList');
   const f = $('input[name="inboxFilter"]:checked').value;
   if (boss()) renderBulk(list);
@@ -312,6 +314,25 @@ function renderList() {
     const pick = boss() ? h('label', { class: 't-pick' }, OPEN.includes(l.status) ? h('input', { type: 'checkbox', checked: picked.has(l.id) || null, 'aria-label': `Tick ${l.name || 'this enquiry'} to hand out`, onchange: (e) => { if (e.target.checked) picked.add(l.id); else picked.delete(l.id); renderBulk(filtered()); } }) : null) : null;
     return h('li', { class: [waiting(l) ? 'is-new' : '', boss() ? 't-pickable' : ''].filter(Boolean).join(' '), 'data-focus-scope': `row-${l.id}` }, pick, btn);
   }), ...(also ? [also] : []));
+}
+
+/** "Start here" for a new colleague (SX-9): four steps that tick themselves off. */
+function renderStart() {
+  const box = $('#startHere');
+  if (!box) return;
+  const me = session.user?.id, st = startState(me);
+  const done = startDone(all, me, st.followups);
+  if (boss() || !me || !showStart({ since: session.user.since, done, hidden: st.hidden })) { box.hidden = true; return; }
+  const n = START_STEPS.filter(([k]) => done[k]).length;
+  box.replaceChildren(
+    h('div', { class: 't-start-head' }, h('h2', { id: 'startHereTitle' }, 'Start here'), h('span', {}, `${n} of ${START_STEPS.length} done`)),
+    h('ol', { class: 't-start-steps' }, ...START_STEPS.map(([k, title, text]) => h('li', { class: done[k] ? 'is-done' : null },
+      h('span', { class: 't-start-tick', 'aria-hidden': 'true' }, done[k] ? '\u2713' : ''),
+      h('span', {}, h('strong', {}, title), h('span', { class: 'sr-only' }, done[k] ? ', done.' : ', not done yet.'), ` ${text}`)))),
+    h('p', { class: 't-start-foot' }, 'Everything else is under Help in the menu. ',
+      h('a', { href: '#help' }, 'Open Help'),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { hideStart(me); box.hidden = true; $('#inboxSearch')?.focus(); } }, 'Hide this list')));
+  box.hidden = false;
 }
 
 const panes = () => $('[data-view="inbox"] .t-inbox');

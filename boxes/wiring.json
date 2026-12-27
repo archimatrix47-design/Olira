@@ -59,7 +59,8 @@
     "src/scripts/admin/main.js",
     "src/scripts/admin/setup.js",
     "src/scripts/admin/form-help.js",
-    "src/components/admin/views/Overview.astro"
+    "src/components/admin/views/Overview.astro",
+    "src/components/admin/views/Help.astro"
    ],
    "tests": [],
    "data": [],
@@ -1521,7 +1522,8 @@
     "lib/outcome-rules.js",
     "src/scripts/team/outcome.js",
     "src/scripts/team/drafts.js",
-    "src/scripts/team/find.js"
+    "src/scripts/team/find.js",
+    "src/scripts/team/start-here.js"
    ],
    "tests": [
     "test/workspace.test.js",
@@ -3397,7 +3399,8 @@
     "src/components/team/views/Account.astro"
    ],
    "tests": [
-    "test/staff-session.test.js"
+    "test/staff-session.test.js",
+    "test/first-morning.test.js"
    ],
    "data": [
     "team.json"
@@ -4241,7 +4244,8 @@
     "src/pages/team/agriculture.astro",
     "src/pages/team/packaging.astro",
     "src/pages/team/manager.astro",
-    "src/scripts/team/main.js"
+    "src/scripts/team/main.js",
+    "src/components/team/views/Help.astro"
    ],
    "tests": [],
    "data": [],

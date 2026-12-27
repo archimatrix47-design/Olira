@@ -73,10 +73,12 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/api/team/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.token) {
+      // still on the password the administrator typed: choose their own first. The session is kept
+      // only in this page until then, so leaving it means signing in, and being asked, again (SX-9)
+      if (data.member?.mustChange) { firstPassword(data.token, password, data.member.role); return; }
       useTokenKey(TEAM_KEY); setToken(data.token);
       // straight into the workspace the administrator put this account on
       location.replace(destination(data.member?.role));
-      return;
       return;
     }
     err.textContent = data.error || (res.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : 'That email and password do not match.');
@@ -85,3 +87,38 @@ form.addEventListener('submit', async (e) => {
     err.textContent = 'Could not reach the server. Check the connection and try again.'; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
 });
+
+/* ---------- the first sign in: an own password (SX-9) ---------- */
+function firstPassword(token, first, role) {
+  form.hidden = true;
+  const box = $('#teamFirstPass'), input = $('#tNewPass'), error = $('#tNewPassError');
+  box.hidden = false;
+  input.focus();
+  const say = (text) => { error.textContent = text; error.hidden = !text; if (text) input.focus(); };
+  $('#tToggleNew').addEventListener('click', (e) => {
+    const showIt = input.type === 'password';
+    input.type = showIt ? 'text' : 'password';
+    e.currentTarget.textContent = showIt ? 'Hide' : 'Show';
+    e.currentTarget.setAttribute('aria-pressed', String(showIt));
+  });
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const next = input.value;
+    if (next.length < 12) return say('At least 12 characters, please. A short sentence works well.');
+    if (next === first) return say('That is the password the administrator gave you. Choose a new one.');
+    const btn = box.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'Saving';
+    try {
+      const res = await fetch('/api/team/password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ current: first, next }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token) {
+        useTokenKey(TEAM_KEY); setToken(data.token);
+        location.replace(destination(role));
+        return;
+      }
+      say(data.error || 'The password could not be saved. Try again.');
+    } catch (x) {
+      say('Could not reach the server. Check the connection and try again.');
+    } finally { btn.disabled = false; btn.textContent = 'Save and open my workspace'; }
+  });
+}

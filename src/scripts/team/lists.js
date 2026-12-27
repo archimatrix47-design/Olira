@@ -8,6 +8,7 @@ import { sentAnotherWay, stateOf, renewQuote } from './quote-send.js';
 import { againButton } from './outcome.js';
 import { sentOf, unsentQuote, unsentOf } from '../../../lib/lead-rules.js';
 import { expiryNote, money as cash, longDate } from '../../../lib/quote-rules.js';
+import { sawFollowups } from './start-here.js';
 
 // the same 400ms rule as the inbox: a skeleton only when the wait is noticeable
 function whileLoading(box, rows) {
@@ -18,6 +19,7 @@ function whileLoading(box, rows) {
 const leadLink = (l, text = 'Open') => h('a', { class: 'btn btn-secondary btn-sm', href: `#inbox?lead=${encodeURIComponent(l.id)}` }, text);
 
 export async function showFollowups() {
+  if (session.user?.id) sawFollowups(session.user.id); // the fourth step of "Start here" (SX-9)
   const box = $('#followupList'), sum = $('#followupSum');
   const done = whileLoading(box, 4);
   try {

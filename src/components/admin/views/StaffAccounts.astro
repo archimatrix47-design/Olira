@@ -43,6 +43,13 @@
           <button class="btn btn-ghost btn-lg" type="button" id="teamCancel" hidden>Cancel</button>
         </div>
       </form>
+      <!-- after Add person, or a new password: the text to give them, the password in it shown only now (SX-9) -->
+      <div class="a-test-result is-ok a-welcome" id="teamWelcome" role="status" hidden>
+        <p><strong id="teamWelcomeTitle"></strong></p>
+        <p>Give it to them in person or in a private message, not in a group. The password is shown only now: after Done, nobody can read it here again.</p>
+        <textarea class="input a-welcome-text" id="teamWelcomeText" rows="12" readonly aria-labelledby="teamWelcomeTitle"></textarea>
+        <div class="a-actions"><button class="btn btn-primary" type="button" id="teamWelcomeCopy">Copy the text</button><button class="btn btn-secondary" type="button" id="teamWelcomeDone">Done</button></div>
+      </div>
     </div>
   </div>
 </section>

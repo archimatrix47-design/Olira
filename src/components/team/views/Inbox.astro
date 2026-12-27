@@ -14,6 +14,7 @@ const { manager, pack, team } = Astro.props;
       <button class="btn btn-ghost btn-sm" type="button" id="inboxRefresh">Refresh</button>
     </div>
   </div>
+  {team && <section class="a-card t-start" id="startHere" aria-labelledby="startHereTitle" hidden></section>}
   <div class="a-card t-toolbar">
     <div class="a-seg" role="radiogroup" aria-label="Show">
       <label><input type="radio" name="inboxFilter" value="unassigned" checked><span>{manager ? 'Not handed out' : 'To accept'} <b data-filter-count="unassigned"></b></span></label>

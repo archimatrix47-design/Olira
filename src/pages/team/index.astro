@@ -57,6 +57,24 @@ import ThemeButton from '../../components/site/ThemeButton.astro';
     <p class="a-note">The site administrator creates staff accounts and resets passwords.</p>
   </form>
 
+  <!-- the first sign in with a password the administrator typed: choose your own (SX-9) -->
+  <form class="a-card a-login-card" id="teamFirstPass" novalidate hidden>
+    <div>
+      <h1>Choose your own password</h1>
+      <p>The password you just used was set by the site administrator, so two people know it. Choose one that only you know. You use it from now on.</p>
+    </div>
+    <div class="a-field">
+      <label for="tNewPass">New password</label>
+      <div class="a-pass">
+        <input class="input" id="tNewPass" name="next" type="password" autocomplete="new-password" minlength="12" maxlength="256" required aria-describedby="tNewPassHint tNewPassError">
+        <button class="btn btn-ghost btn-sm" type="button" id="tToggleNew" aria-pressed="false">Show</button>
+      </div>
+      <p class="hint" id="tNewPassHint">At least 12 characters. A short sentence is easy to remember and hard to guess.</p>
+      <p class="err" id="tNewPassError" role="alert" hidden></p>
+    </div>
+    <button class="btn btn-primary btn-lg" type="submit">Save and open my workspace</button>
+  </form>
+
   <p class="a-note" id="signinBusy">Checking your session…</p>
 </main>
 

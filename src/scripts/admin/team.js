@@ -13,6 +13,7 @@ const ORDER = { manager: 0, agri: 1, pack: 2 };
 
 export async function show() {
   if (!bound) { bound = true; bind(); }
+  closeWelcome(); // a password shown after a save is not shown again on the next visit
   try {
     const r = await api('/api/admin/team');
     members = r.members || [];
@@ -35,7 +36,7 @@ function renderList() {
     h('div', { class: 'grow' },
       h('strong', {}, m.name, m.active ? null : h('span', { class: 'a-tag warn', style: 'margin-left:8px' }, 'Switched off')),
       h('span', {}, `${m.email}`),
-      h('span', { class: 'a-row-meta' }, h('span', { class: `a-tag ${m.role}` }, TEAM[m.role]), m.lastLoginAt ? `Last signed in ${timeAgo(m.lastLoginAt)}` : 'Has not signed in yet')),
+      h('span', { class: 'a-row-meta' }, h('span', { class: `a-tag ${m.role}` }, TEAM[m.role]), m.lastLoginAt ? `Last signed in ${timeAgo(m.lastLoginAt)}` : 'Has not signed in yet', m.mustChange ? h('span', {}, 'Still on the first password') : null)),
     h('div', { class: 'a-row-actions' },
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Edit ${m.name}`, onclick: () => edit(m) }, 'Edit'),
       h('button', { class: 'btn btn-danger-quiet btn-sm', type: 'button', 'aria-label': `Remove ${m.name}`, onclick: () => remove(m) }, 'Remove')))));
@@ -53,6 +54,8 @@ function bind() {
     input.focus(); input.select();
     toast('Password created. Copy it now and give it to the team member privately.');
   });
+  $('#teamWelcomeCopy').addEventListener('click', copyWelcome);
+  $('#teamWelcomeDone').addEventListener('click', () => { closeWelcome(); $('#tmName').focus(); });
   $('#teamPwToggle').addEventListener('click', (e) => {
     const input = form().elements.password, showIt = input.type === 'password';
     input.type = showIt ? 'text' : 'password';
@@ -84,6 +87,7 @@ function reset() {
 
 async function edit(m) {
   if (!(await mayLeave(form(), 'the changes to this account'))) return;
+  closeWelcome();
   editingId = m.id;
   const f = form();
   f.elements.name.value = m.name;
@@ -129,6 +133,7 @@ async function submit(e) {
     if (idx >= 0) members[idx] = r.member; else members.push(r.member);
     toast(idx >= 0 ? `${r.member.name} saved.${r.handedBack ? ` ${r.handedBack} open ${r.handedBack === 1 ? 'enquiry is' : 'enquiries are'} back in To accept; the team and the managers were told.` : ''}` : `${r.member.name} can now sign in at /team/.`);
     reset();
+    if (member.password && r.member.active) welcome(r.member, member.password, idx < 0);
   } catch (x) { toast(x.message, 'error'); }
   finally { done(); }
 }
@@ -145,6 +150,40 @@ async function remove(m) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
+
+/**
+ * The text to give a new colleague, or someone whose password was set again (SX-9): where to sign
+ * in, their email and the password, shown once. They choose their own at the first sign in.
+ */
+export function welcomeText({ name, email }, password, created, origin) {
+  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  return [
+    `Hello ${first},`, '',
+    created ? 'Your account for the Olira staff workspace is ready.' : 'Your password for the Olira staff workspace was set again.', '',
+    `Sign in at: ${origin}/team/`,
+    `Email: ${email}`,
+    `${created ? 'First password' : 'Password'}: ${password}`, '',
+    'When you sign in, you choose your own password. After that only you know it.',
+    ...(created ? ['The guide for your first hour is under Help in the menu.'] : []),
+  ].join('\n');
+}
+function welcome(m, password, created) {
+  $('#teamWelcomeTitle').textContent = created ? `Give this to ${m.name}` : `The new password for ${m.name}`;
+  $('#teamWelcomeText').value = welcomeText(m, password, created, location.origin);
+  $('#teamWelcome').hidden = false;
+  $('#teamWelcomeCopy').focus();
+}
+function closeWelcome() {
+  const box = $('#teamWelcome');
+  if (!box) return;
+  box.hidden = true;
+  $('#teamWelcomeText').value = ''; // the password leaves the page
+}
+async function copyWelcome() {
+  const text = $('#teamWelcomeText');
+  try { await navigator.clipboard.writeText(text.value); toast('Copied. Paste it into a private message to them.'); }
+  catch { text.focus(); text.select(); toast('Press Ctrl+C (or Copy on a phone) to copy the selected text.'); }
+}
 
 /** How many open enquiries this person holds: a number only, the admin never sees enquiries (WO-13, SX-10). */
 const heldCount = (id) => api(`/api/admin/team/${encodeURIComponent(id)}/held`).then((r) => r.open).catch(() => null);

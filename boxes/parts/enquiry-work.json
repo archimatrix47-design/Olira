@@ -27,7 +27,8 @@
     "lib/outcome-rules.js",
     "src/scripts/team/outcome.js",
     "src/scripts/team/drafts.js",
-    "src/scripts/team/find.js"
+    "src/scripts/team/find.js",
+    "src/scripts/team/start-here.js"
   ],
   "tests": [
     "test/workspace.test.js",

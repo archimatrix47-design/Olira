@@ -8,7 +8,8 @@
     "src/scripts/admin/main.js",
     "src/scripts/admin/setup.js",
     "src/scripts/admin/form-help.js",
-    "src/components/admin/views/Overview.astro"
+    "src/components/admin/views/Overview.astro",
+    "src/components/admin/views/Help.astro"
   ],
   "tests": [],
   "checkedBy": "Browser journeys on the sandbox (visitor and staff paths), and the whole-page build comparison.",
