@@ -301,7 +301,6 @@
 
 /* ---------- minimum orders: one table, one Save ---------- */
 .t-min { display: grid; gap: 16px; }
-.t-min-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .t-min-group { padding-block: 8px 4px; }
 .t-min-group > h2 { font-size: 1.0625rem; padding: 6px 0 8px; }
 .t-min-row { position: relative; display: grid; grid-template-columns: minmax(150px, .9fr) minmax(170px, .8fr) minmax(0, 2.4fr); gap: 8px 18px; align-items: start; padding-block: 12px; }
@@ -457,9 +456,6 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
 .t-target.is-behind small { color: var(--warn); font-weight: 600; }
 .t-target.is-done small { color: var(--good); font-weight: 600; }
 .t-target.is-unset strong { color: var(--ink-2); font-weight: 500; }
-.t-targets-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 24px; }
-.t-targets-form .a-actions, .t-targets-form .err { grid-column: 1 / -1; }
-.t-targets-form fieldset { display: grid; gap: 10px; margin: 0; }
 
 /* the lead score's key: "Score 90" opens what earned it and what is missing */
 .t-score-btn { height: 28px; padding-inline: 10px; border: 0; cursor: pointer; font-family: inherit; } /* a control: the 28 px step, like the other small buttons */

@@ -497,6 +497,3 @@
 }
 :root[data-theme="dark"] { --on-danger: #1B0906; --site-stage: #15130F; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --on-danger: #1B0906; --site-stage: #15130F; } }
-
-/* the kit's progressive blur: each layer's blur radius, set per layer by ambient.js */
-.progressive-blur > i { --b: 0px; }

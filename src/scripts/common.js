@@ -1,6 +1,5 @@
-// Shared by every public page: theme toggle, sticky nav, one-time section fade,
-// Burayu contours, live admin data (contacts, logo, social links) and the
-// enquiry forms.
+// Shared by every public page: theme toggle, Burayu contours, live admin data
+// (contacts, logo, social links) and the enquiry forms.
 import { reveal } from './reach.js';
 import { withText } from './whatsapp-text.js';
 import { codeKeeper } from './send-code.js';
@@ -61,16 +60,6 @@ themeBtns.forEach((b) => b.addEventListener('click', () => {
   pressed();
   try { localStorage.setItem('olira-theme', next); } catch (e) {}
 }));
-
-const nav = $('.nav');
-if (nav) addEventListener('scroll', () => nav.classList.toggle('is-stuck', scrollY > 24), { passive: true });
-
-const targets = $$('[data-fade]');
-if (targets.length) {
-  targets.forEach((n) => n.classList.add('fade'));
-  const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: 0.1 });
-  targets.forEach((n) => io.observe(n));
-}
 
 /* ---------- contours: real Burayu topography (SRTM) ---------- */
 const svgs = $$('svg[data-contours]');

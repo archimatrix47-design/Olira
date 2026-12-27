@@ -25,7 +25,8 @@
     "test/site-chrome.test.js",
     "test/site-nav.test.js",
     "test/print.test.js",
-    "test/own-font.test.js"
+    "test/own-font.test.js",
+    "test/styles.test.js"
   ],
   "uses": [
     "analytics",

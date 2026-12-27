@@ -118,7 +118,6 @@ html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
 .a-head h1 { font-size: clamp(1.625rem, 1.3rem + .8vw, 2rem); font-weight: 700; line-height: 1.12; letter-spacing: -.022em; }
 .a-head p { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; margin-top: 4px; max-width: 72ch; }
 .a-head-tools, .a-head .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.a-view-part { display: grid; gap: 18px; align-content: start; min-width: 0; }
 
 /* a group: one white panel on the stage */
 .a-card { background: var(--surface); border-radius: var(--t-radius); box-shadow: 0 0 0 1px var(--line), 0 1px 2px color-mix(in srgb, var(--shadow) 4%, transparent); padding: clamp(16px, 2vw, 22px); }
@@ -212,12 +211,6 @@ form[data-dirty] .a-dirty { display: inline-flex; }
 /* ---------- overview ---------- */
 .a-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 960px) { .a-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.a-kpi { padding: 18px 20px; }
-.a-kpi p { font-size: .875rem; color: var(--ink-2); font-weight: 500; }
-.a-kpi strong { display: block; font-weight: 600; font-size: clamp(2rem, 1.5rem + 1.4vw, 2.75rem); line-height: 1.05; margin-top: 6px; font-variant-numeric: tabular-nums; }
-.a-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 12px; background: var(--accent-subtle); color: var(--ink); }
-.a-legend { display: flex; gap: 16px; font-size: .8125rem; color: var(--ink-2); }
-.a-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .a-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 .a-table th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 8px 0; border-bottom: 1px solid var(--line-strong); }
 .a-table td { padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -313,13 +306,8 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
 @media (max-width: 620px) { .t-facts { grid-template-columns: 1fr; } }
 .t-facts dt { font-size: .75rem; font-weight: 600; color: var(--ink-2); }
 .t-facts dd { margin: 2px 0 0; font-size: .9375rem; overflow-wrap: anywhere; }
-/* the actions a selected item offers, in one bar under its name */
-.t-actionbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: var(--t-radius); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
-.t-actionbar .a-note { margin: 0; }
 .t-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.t-actionbar .t-stage:last-child { margin-left: auto; }
 .a-stage { display: flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 600; }
-.t-actionbar select.input { width: auto; }
 @media (max-width: 760px) {
   .t-inbox { grid-template-columns: minmax(0, 1fr); }
   .t-list { position: static; max-height: none; }
@@ -344,7 +332,6 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
 :root[data-theme="dark"] :is(.a-tag.agri, .a-tag.stage-new) { color: var(--accent); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.a-tag.agri, .a-tag.stage-new) { color: var(--accent); } }
 .a-lead-msg { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: .9375rem; }
-.a-lead-contact { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- products: the list, and the chosen product in an inspector ---------- */
 .a-products { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 16px; align-items: start; }
@@ -546,9 +533,6 @@ html[data-input="keyboard"] .a-dialog, html[data-input="keyboard"] .a-dialog::ba
 .a-bundle td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .a-bundle .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* keyboard shortcuts, shown where they help */
-.a-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 5px; font: 600 .6875rem/1 var(--font-sans); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong); }
-@media (pointer: coarse) { .a-kbd { display: none; } }
 /* Ask the data: the website's own answer (lib/ask-rules.js) - sentences, a small chart, where to check it */
 .a-ask-a > p { margin: 0 0 6px; white-space: normal; }
 .a-ask-a .v-bars { margin-top: 10px; max-width: 560px; }

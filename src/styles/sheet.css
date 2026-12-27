@@ -23,7 +23,6 @@
 .headline { font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem); line-height: 1.07; letter-spacing: -.022em; text-wrap: balance; }
 .title { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.12; letter-spacing: -.015em; }
 .sub { font-size: clamp(1.125rem, 1rem + .45vw, 1.5rem); line-height: 1.38; color: var(--ink-2); letter-spacing: -.005em; text-wrap: pretty; }
-.small { font-size: .875rem; line-height: 1.45; color: var(--ink-2); }
 .center { text-align: center; }
 .center .sub, .center .headline, .center .display { margin-inline: auto; }
 .label { display: block; font-size: 1rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; letter-spacing: -.01em; }
@@ -328,7 +327,6 @@
 .sec-title h2 { font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem); line-height: 1.07; letter-spacing: -.022em; }
 .sec-title .lede { margin: 16px auto 0; max-width: 44ch; font-size: clamp(1.0625rem, 1rem + .3vw, 1.3125rem); line-height: 1.4; color: var(--ink-2); }
 .kicker { display: block; font-size: 1rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; }
-.fold { display: none; }
 .sheet-site .stage-frame { border-radius: var(--r-card); background: var(--stage); }
 .sheet-site .bagopt-card, .sheet-site .sizeopt-card, .sheet-site .drop, .sheet-site .logo-advice { border-radius: 14px; }
 .sheet-site .contact h2 { font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem); line-height: 1.07; letter-spacing: -.022em; }
@@ -546,7 +544,6 @@ main:has(> .choose) + .sheet-foot { margin-top: 12px; }
    They start at 60% opacity, never 0: browsers only count text as painted once it
    can be seen, so a fade from nothing would delay the page's largest paint. */
 @keyframes enter-rise { from { opacity: .6; translate: 0 18px; } }
-@keyframes photo-settle { from { scale: 1.06; } }
 @media (prefers-reduced-motion: no-preference) {
   .door { animation: enter-rise .8s var(--settle) both; }
   .door + .door { animation-delay: 70ms; }
