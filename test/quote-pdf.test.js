@@ -41,7 +41,7 @@ test('pdfkit and everything it brings is held at one exact version, also where t
   }
 });
 
-test('only the font files that are needed, with their licence, and no font package', () => {
+test('only the font files that are needed, with their licence, and no font package but the pages\' own Inter', () => {
   const size = FONTS.filter((f) => f.endsWith('.woff')).reduce((n, f) => n + fs.statSync(new URL(`lib/fonts/${f}`, root)).size, 0);
   assert.ok(size > 400000 && size < 600000, `${size} bytes of fonts`);
   for (const [font, words] of [['inter', /Inter Project Authors/], ['noto-sans-ethiopic', /Noto Project Authors/], ['noto-sans-arabic', /Noto Project Authors/]]) {
@@ -51,7 +51,7 @@ test('only the font files that are needed, with their licence, and no font packa
     assert.ok(FONTS.some((f) => f.startsWith(font) && f.endsWith('.woff')));
   }
   const pkg = json('package.json');
-  assert.deepEqual(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((n) => /font/i.test(n)), []);
+  assert.deepEqual(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((n) => /font/i.test(n)), ['@fontsource-variable/inter'], 'the web pages\' typeface (WO-16, test/own-font.test.js); the quotation keeps its own files');
 });
 
 /* ---------- the letters ---------- */

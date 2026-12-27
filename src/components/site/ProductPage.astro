@@ -40,6 +40,7 @@ interface Props {
 }
 const p = Astro.props;
 const agri = p.line === 'agri';
+const PHOTO_SIZES = '(max-width: 760px) calc(100vw - 32px), 460px';
 const heroFacts = p.facts.some((f) => f.hero) ? p.facts.filter((f) => f.hero) : p.facts.slice(0, 3);
 const pendingText = p.pending ? `${p.pending} ${p.pending.includes(' and ') ? 'are' : 'is'} confirmed in your quote.` : '';
 const lineName = agri ? 'Agriculture' : 'Packaging';
@@ -51,6 +52,10 @@ const section = agri
   : [{ href: '/packaging/#catalogue-title', label: 'Catalogue' }, { href: '/packaging/#studio', label: 'Mockup studio' }, { href: '#pdSpec', label: 'Specification' }, { href: p.quoteHref, label: 'Request a quote' }];
 ---
 <SiteLayout title={p.title} description={p.metaDescription} ogImage={p.share} ogImageAlt={p.name} ogType="product" jsonLd={p.jsonLd} bodyClass="pd-page">
+  {/* the product's photo, asked for with the page: it is the first thing a buyer looks at (WO-16) */}
+  {p.cutout
+    ? <link slot="head" rel="preload" as="image" href={p.cutout.cutout} fetchpriority="high">
+    : p.image && <link slot="head" rel="preload" as="image" href={p.image} imagesrcset={thumbSrcset(p.image) || undefined} imagesizes={thumbSrcset(p.image) ? PHOTO_SIZES : undefined} fetchpriority="high">}
   <SiteHeader section={section} current={linePath} />
 
   <main id="main">
@@ -67,7 +72,7 @@ const section = agri
         {p.cutout
           ? <Fragment set:html={standHTML(p.cutout, p.name, { eager: true })} />
           : p.image
-            ? <img src={p.image} srcset={thumbSrcset(p.image) || undefined} sizes="(max-width: 760px) calc(100vw - 32px), 460px" alt={p.name} width="960" height="1200" fetchpriority="high" decoding="async" />
+            ? <img src={p.image} srcset={thumbSrcset(p.image) || undefined} sizes={PHOTO_SIZES} alt={p.name} width="960" height="1200" fetchpriority="high" decoding="async" />
             : <span class="pd-tile" aria-hidden="true">{p.name}</span>}
       </div>
       <div class="pd-copy">
