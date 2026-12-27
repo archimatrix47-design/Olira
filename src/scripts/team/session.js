@@ -54,6 +54,8 @@ export function loadOf(id, list) {
   const late = followupsOf(list).filter((d) => d.owner === id).length;
   return { open, late };
 }
+/** What to add when the email to a colleague about work given to them did not leave; '' when it did, or was not meant to (white-hat SEC-39). */
+export const notTold = (told) => ({ limit: ' No email went out: you have written to colleagues very often in the last hour. Tell them yourself.', none: ' The email to them did not go out. Tell them yourself.' }[told] || '');
 /** "Abebe: 8 open, 2 late, away until 12 January" */
 export function loadName(m, list) {
   const { open, late } = loadOf(m.id, list), a = awayOf(m.id);

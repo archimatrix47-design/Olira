@@ -225,7 +225,9 @@ test('managers hear when the admin adds a manager or sets a staff password, and 
   assert.match(header(added[0].data, 'Subject'), /manager account was added/);
   assert.match(added[0].data, /Second Manager/);
 
+  n = mailbox.mails.length;
   const pack = await member(token, { name: 'Pack Person', email: 'pack.person@example.com', role: 'pack' });
+  assert.deepEqual((await wait(n, 2)).flatMap((m) => m.to).sort(), ['first.manager@example.com', 'second.manager@example.com'], 'a new team account is told too (SEC-35)');
   n = mailbox.mails.length;
   const r = await req('POST', '/api/admin/team', { token, body: { member: { id: pack.id, name: 'Pack Person', email: 'pack.person@example.com', role: 'pack', password: 'a-new-password-456' } } });
   assert.equal(r.status, 200);

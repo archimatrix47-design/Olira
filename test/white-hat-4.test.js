@@ -49,6 +49,7 @@ const settle = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
 test.before(async () => {
   await new Promise((r) => { server = app.listen(0, r); });
+  server.keepAliveTimeout = 60000; // on a busy computer more than five seconds pass between two calls, and a connection closed just then fails the next one
   base = `http://127.0.0.1:${server.address().port}`;
   admin = (await call('POST', '/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).j.token;
   for (const [k, role] of [['hana', 'pack'], ['dawit', 'pack'], ['abebe', 'agri'], ['meron', 'manager'], ['ruth', 'manager']]) {

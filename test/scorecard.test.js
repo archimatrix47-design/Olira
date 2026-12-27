@@ -140,7 +140,9 @@ function asLastWeek() {
   try { return { list: madeUpWeek(), from: last.from, to: last.to }; } finally { shift = 0; }
 }
 
-test('the Scorecard, the Report and Ask the data say the same about the same week, number by number', async () => {
+test('the Scorecard, the Report and Ask the data say the same about the same week, number by number', async (t) => {
+  // on a day in the middle of a week: on a Monday the last buyer of last week still has some of their 24 hours
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
   const { list, from, to } = asLastWeek();
   const page = fakePage({ '/api/team/inquiries': { inquiries: list }, '/api/team/manager/scorecard': scorecardOf(list, { visitsOf: visits(), firstTracked: '2026-01-01', waiting: { [to]: { agri: 3, pack: 1 } } }) });
   const screen = await import('../src/scripts/team/manager/scorecard.js'), { rowsOf, notesOf } = screen;

@@ -17,7 +17,7 @@ import { hours, int, pct, dayKey, staffDate } from '../../../lib/format.js';
 import { referenceOf } from '../../../lib/enquiry.js';
 import { timeThere } from '../../../lib/buyer-time.js';
 import { historyOf, historyLine, NAME_ONLY, phoneLinks } from './buyer-groups.js';
-import { session, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf, awayOf, awayDay, loadName } from './session.js';
+import { session, notTold, leads, putLead, dropLead, OPEN, CLOSED, isMine, toAccept as waiting, stageName, followupCount, followupsOf, lineOf, LINE_LABEL, LINE_NAME, teamOf, awayOf, awayDay, loadName } from './session.js';
 import { composer } from './compose.js';
 import { confirmSelect } from '../admin/stage-control.js';
 import { closing, outcomePanel, outcomeWords } from './outcome.js';
@@ -366,7 +366,7 @@ async function update(lead, body, ok) {
   try {
     const r = await api(`/api/team/inquiries/${encodeURIComponent(lead.id)}`, { method: 'POST', body });
     replace(r.inquiry);
-    if (ok) toast(ok);
+    if (ok) toast(`${ok}${notTold(r.told)}`, notTold(r.told) ? 'error' : undefined);
     return r.inquiry;
   } catch (e) {
     if (e.status === 409) { toast(e.message, 'error'); load(true); } else toast(e.message, 'error');
@@ -407,7 +407,7 @@ async function handOut(to, button) {
     const why = Object.entries(r.skipped.reduce((m, s) => ({ ...m, [s.why]: (m[s.why] || 0) + 1 }), {})).map(([k, c]) => SKIP_WORDS[k]?.(c) || `${c} skipped`);
     const name = to === 'none' ? 'To accept' : session.members.find((m) => m.id === to)?.name || 'them';
     setCounts(); renderKpis(); renderList(); if (selectedId) renderDetail();
-    toast(`${r.done} handed to ${name}.${why.length ? ` ${why.join(', ')}.` : ''}`, r.done ? 'ok' : 'error');
+    toast(`${r.done} handed to ${name}.${why.length ? ` ${why.join(', ')}.` : ''}${notTold(r.told)}`, r.done && !notTold(r.told) ? 'ok' : 'error');
   } catch (e) { toast(e.message, 'error'); if (button) button.disabled = false; }
 }
 /** The stand-in takes over while the holder is away. */

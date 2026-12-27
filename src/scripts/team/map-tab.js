@@ -4,7 +4,7 @@
 // the picture is drawn by map-board.js. Everything typed by strangers is written as text.
 import { $, h, api, toast, confirmDialog, onePress, formatDate } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
-import { session, lineOf, stageName, OPEN, loadName } from './session.js';
+import { session, notTold, lineOf, stageName, OPEN, loadName } from './session.js';
 import { sourceOf, scoreOf, latestQuote, worthOf } from '../../../lib/lead-rules.js';
 import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, noteOn, moneyIn, nextSteps, missingDocs, missingNow, missingText, cleanMoney, mayPass, passRefusal } from '../../../lib/map-rules.js';
 import { CURRENCIES, money as cash } from '../../../lib/quote-rules.js';
@@ -70,7 +70,7 @@ async function send(l, ctx, path, body, ok, action) {
   try {
     const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/map${path}`, { method: 'POST', body });
     ctx.onChange(r.inquiry);
-    if (ok) toast(r.unchanged ? 'Nothing changed.' : ok, 'ok', action && !r.unchanged ? { action } : {});
+    if (ok) toast(r.unchanged ? 'Nothing changed.' : `${ok}${notTold(r.told)}`, notTold(r.told) ? 'error' : 'ok', action && !r.unchanged ? { action } : {});
     return r.inquiry;
   } catch (e) {
     if (e.status !== 401) toast(e.message, 'error');

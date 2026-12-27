@@ -161,13 +161,13 @@ test('the hand-over email: the request, the time left and a link; never on stagi
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'olira-handover-'));
   const sent = [], read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
   const { handedOver } = registerStaffReminders(express(), { dataDir: dir, readJsonFile: read, writeJsonFile: (f, v) => { fs.writeFileSync(f, JSON.stringify(v)); return true; }, audit: () => {}, logError: () => {}, teamAuth: () => {}, adminAuth: () => {}, sendEmail: async (to, subject) => { sent.push({ to, subject }); }, loadEmailConfig: () => ({ smtpUser: 'u', smtpPassword: 'p' }) });
-  assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), true);
-  assert.equal(await handedOver(MEMBERS[2], [lead], { id: 'meron', name: 'Meron' }), false, 'not to oneself');
+  assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), 'sent');
+  assert.equal(await handedOver(MEMBERS[2], [lead], { id: 'meron', name: 'Meron' }), 'self', 'not to oneself');
   const was = process.env.SITE_ENV;
   process.env.SITE_ENV = 'staging';
-  try { assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), false, 'staging'); } finally { process.env.SITE_ENV = was ?? ''; }
+  try { assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), 'off', 'staging'); } finally { process.env.SITE_ENV = was ?? ''; }
   fs.writeFileSync(path.join(dir, 'reminders.json'), JSON.stringify({ on: false }));
-  assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), false, 'switched off');
+  assert.equal(await handedOver(MEMBERS[1], [lead], { id: 'meron', name: 'Meron' }), 'off', 'switched off');
   assert.deepEqual(sent, [{ to: 'hana@example.com', subject: 'Meron handed you an enquiry: Kraft paper bags' }]);
 });
 

@@ -282,9 +282,9 @@ test('SEC-31: an email that did not leave is said, stays on the change, and is t
   t.now.send = () => new Promise(() => {}); process.env.MOVE_MAIL_WAIT_MS = '50';
   assert.equal((await t.type(A, NEW)).mail, 'going');
   delete process.env.MOVE_MAIL_WAIT_MS;
-  // after a week it is let go
+  // after a week nothing more is sent; the page says so until somebody else has read it there
   await t.tryAgain(Date.now() + 8 * 86400000);
-  assert.deepEqual((await t.look(S)).untold, {});
+  assert.deepEqual([(await t.look(A)).gaveUp, (await t.look(S)).untold, (await t.look(S)).untold], [['ETB'], { ETB: 'waits' }, {}]);
 }));
 
 test('SEC-32: sixty saves of the rate push no confirmed bank change off the page\'s list', () => owner(async () => {
@@ -331,8 +331,8 @@ test('SEC-23, the rest: certificates in Amharic words and with odd spelling are 
   const { certsNamed, asksIn } = await import('../lib/cert-claims.js');
   for (const [t, want] of [['ISO_22000', 'ISO 22000'], ['ISO 22 000 certified', 'ISO 22000'], ['ISO 9 001', 'ISO 9001'], ['GMP_certified', 'GMP']]) assert.deepEqual(certsNamed(t), [want], t);
   for (const t of ['ISO 22000, 5000 kg']) assert.deepEqual(certsNamed(t), ['ISO 22000']);
-  for (const t of ['የአይኤስኦ ምስክር', 'ምስክር ወረቀት አለን', 'ጂኤምፒ', 'FSC paper']) assert.equal(asksIn({ description: t }, new Set()).length, 1, t);
-  for (const t of ['5 000 kg sesame', 'ነጭ ሰሊጥ', 'isotherm 22 000']) assert.deepEqual([certsNamed(t), asksIn({ description: t }, new Set())], [[], []], t);
+  for (const t of ['የአይኤስኦ ምስክር', 'ምስክር ወረቀት አለን', 'ምስክር-ወረቀት', 'ሰርቲፊኬት', 'ሰርተፍኬት', 'ጂኤምፒ', 'FSC paper']) assert.equal(asksIn({ description: t }, new Set()).length, 1, t);
+  for (const t of ['5 000 kg sesame', 'ነጭ ሰሊጥ', 'isotherm 22 000', 'ISO 22 000 kg']) assert.deepEqual([certsNamed(t), asksIn({ description: t }, new Set())], [[], []], t);
 });
 
 test('a new quote: the lines on the paper add up to its total, to the cent; an older one prints as it did', async () => {
