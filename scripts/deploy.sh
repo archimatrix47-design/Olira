@@ -68,8 +68,9 @@ use_node
 wasm_fit
 
 # Copy the code in. Kept: .git (none here), node_modules (a link into nodevenv),
-# tmp (the restart trigger), dist (rebuilt below), and .env if one exists.
-/usr/bin/rsync -a --delete --exclude='.git' --exclude='node_modules' --exclude='tmp' --exclude='dist' --exclude='.env' "$REPO/" "$APP/"
+# tmp (the restart trigger), dist (rebuilt below; dist-before is the old one, for the moment
+# it takes to change them), and .env if one exists.
+/usr/bin/rsync -a --delete --exclude='.git' --exclude='node_modules' --exclude='tmp' --exclude='dist' --exclude='dist-before' --exclude='.env' "$REPO/" "$APP/"
 
 cd "$APP"
 # CloudLinux runs npm inside the app's nodevenv folder, which keeps its OWN lock file
@@ -95,8 +96,9 @@ echo "deploy:   mail     cron scripts see a mail account: $(DATA_DIR="$DATA" SIT
 # (read from node_modules directly: sharp, for one, does not let require() load its package.json)
 node -e "const fs = require('fs'); for (const n of ['express', 'multer', 'body-parser', 'qs', 'nodemailer', 'sharp']) { try { console.log('deploy:   ' + n + ' ' + JSON.parse(fs.readFileSync('node_modules/' + n + '/package.json', 'utf8')).version); } catch (e) { console.log('deploy:   ' + n + ' missing'); } }"
 # the pages are built from this app's own data (src/lib/site-data.ts), the share pictures from the
-# photos its teams uploaded (lib/share-picture.js)
-DATA_DIR="$DATA" UPLOADS_DIR="$UPLOADS" SITE_ENV="$SITE_ENV" npm run build
+# photos its teams uploaded (lib/share-picture.js). Built beside the live pages: when that fails the
+# deploy stops here, the old pages stay and the app is not restarted
+DATA_DIR="$DATA" UPLOADS_DIR="$UPLOADS" SITE_ENV="$SITE_ENV" /bin/sh "$APP/scripts/build-pages.sh" "$APP"
 /bin/sh "$APP/scripts/restart-app.sh" "$APP"
 
 # search engines hear about the live site only

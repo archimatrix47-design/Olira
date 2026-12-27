@@ -135,6 +135,7 @@ flowchart LR
   request_map --> staff_accounts
   request_map --> staff_reminders
   request_map --> storage
+  request_map --> web_guards
   search_verification --> admin_sign_in
   search_verification --> marketing_tags
   search_verification --> storage
@@ -163,6 +164,7 @@ flowchart LR
   staff_intake --> packaging_catalogue
   staff_intake --> staff_accounts
   staff_intake --> storage
+  staff_intake --> web_guards
   staff_intake -.-> staff_reminders
   staff_reminders --> admin_sign_in
   staff_reminders --> email
@@ -185,6 +187,7 @@ flowchart LR
   work_moves --> lead_store
   work_moves --> staff_accounts
   work_moves --> storage
+  work_moves --> web_guards
   work_moves -.-> request_map
   work_moves -.-> staff_reminders
   work_week --> staff_accounts
@@ -245,11 +248,11 @@ flowchart LR
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-shell, staff-ui | 0 | 2 |
 | **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, web-guards | 1 | 15 |
-| **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, work-week | 9 | 12 |
-| **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage | 1 | 2 |
+| **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards, work-week | 9 | 12 |
+| **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
 | **staff-reminders** | Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, site-basics, staff-accounts, staff-ui, staging, storage, work-week | 4 | 4 |
 | **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, staff-accounts, staff-ui, storage | 2 | 5 |
-| **work-moves** | Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, staff-accounts, staff-reminders, staff-ui, storage | 6 | 1 |
+| **work-moves** | Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 6 | 1 |
 | **work-week** | The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it. | enquiry-work, request-map, staff-accounts, staff-ui, storage | 2 | 5 |
 
 ## How the site is doing
@@ -273,7 +276,7 @@ flowchart LR
 | **privacy** | The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on. | marketing-tags, seo, site-data, site-shell | 0 | 3 |
 | **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data, staff-ui | 0 | 10 |
 | **share-pictures** | The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results. | image-upload, seo, site-data | 0 | 4 |
-| **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | certificates, packaging-3d, packaging-catalogue, social-links, work-week | 0 | 4 |
+| **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | certificates, packaging-3d, packaging-catalogue, seo, social-links, work-week | 0 | 4 |
 | **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, share-pictures, site-data, social-links | 0 | 16 |
 
 ## Staff screens
@@ -287,5 +290,5 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **deploy-tools** | Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time. | static-site | 0 | 9 |
+| **deploy-tools** | Deploying, restarting, backing up, the nightly refresh of the pages, the uptime check, and preparing images at build time. | static-site | 0 | 10 |
 

@@ -421,7 +421,7 @@ async function moveLine(l, to) {
   try {
     const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/move`, { method: 'POST', body: { to, ...(l.map && { map: 'aside' }) } });
     if (r.inquiry) replace(r.inquiry);
-    else { all = all.filter((x) => x.id !== l.id); dropLead(l.id); selectedId = null; setCounts(); renderKpis(); renderList(); renderDetail(); writeUrl(); }
+    else gone(l.id);
     toast(`Moved to ${LINE_NAME[to]}. It is in the ${LINE_NAME[to]} team's To accept.`);
   } catch (e) { toast(e.message, 'error'); if (e.data?.inquiry) replace(e.data.inquiry); } // a map that started in the meantime: asked again, with it
 }
@@ -430,6 +430,12 @@ async function moveLine(l, to) {
 export async function undo(rec, was) {
   try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/undo`, { method: 'POST', body: {} }); replace(r.inquiry); toast(`Back to ${stageName(was)}.`); }
   catch (e) { toast(e.message, 'error'); }
+}
+/** It went to the other team: out of this list, and closed when it was open. */
+export function gone(id) {
+  all = all.filter((x) => x.id !== id); dropLead(id);
+  if (selectedId === id) selectedId = null;
+  setCounts(); renderKpis(); renderList(); renderDetail(); writeUrl();
 }
 export function replace(rec) {
   putLead(rec);
@@ -454,7 +460,7 @@ function renderDetail() {
   // the map takes the width of the screen: the list and its filters step aside (request-map.css)
   $('[data-view="inbox"]').classList.toggle('is-map', !!l && tab === 'map');
   if (!l) { leaveDraft(box); panes().classList.remove('is-detail'); box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose an enquiry'), 'Its details, files and reply tools open here. Arrow keys move through the list.')); return; }
-  if (tab === 'map') { leaveDraft(box); box.replaceChildren(backButton('Inbox', back), tabBar(l), ...mapTab(l, { all, onChange: replace, fileBlob })); return; }
+  if (tab === 'map') { leaveDraft(box); box.replaceChildren(backButton('Inbox', back), tabBar(l), ...mapTab(l, { all, onChange: replace, onGone: gone, fileBlob })); return; }
   // keep what someone is typing when the enquiry re-renders after an action
   const keep = captureDrafts(box, l.id);
   const sc = scoreOf(l), d = sc.details, flags = flagChips(l, d);
@@ -539,7 +545,7 @@ function renderDetail() {
       dropDraft(l.id); delete box.dataset.lead; renderList(); renderDetail();
     } }, 'Clear it')));
   parts.push(
-    section('Reply by email', composer(l, { onSent: replace, draft: keep.reply })),
+    section('Reply by email', composer(l, { onSent: (rec) => (rec ? replace(rec) : gone(l.id)), draft: keep.reply })),
     section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote) }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote, typed: keep.quoteTyped })),
     section('Log a call, message or note', logForm(l, keep.log)),
     section('Timeline', timeline(l)),
@@ -826,7 +832,7 @@ function filesPanel(l) {
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) return toast('Files can be up to 15 MB.', 'error');
     const fd = new FormData(); fd.append('file', file); fd.append('kind', 'document');
-    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/files`, { method: 'POST', form: fd }); replace(r.inquiry); toast(`${file.name} added.`); }
+    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/files`, { method: 'POST', form: fd }); if (r.inquiry) replace(r.inquiry); else gone(l.id); toast(r.warning || `${file.name} added.`, r.warning ? 'error' : 'ok'); }
     catch (e) { toast(e.message, 'error'); }
   });
   const add = h('label', { class: 'btn btn-secondary btn-sm', for: `addFile-${l.id}` }, 'Add a file');

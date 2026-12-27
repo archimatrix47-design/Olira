@@ -158,7 +158,7 @@ async function upload(rec, list) {
   for (const file of [...(list || [])].slice(0, 3)) {
     if (file.size > 15 * 1024 * 1024) { toast(`${file.name} is over 15 MB and was not added.`, 'error'); continue; }
     const fd = new FormData(); fd.append('file', file); fd.append('kind', /^image\//.test(file.type) ? 'artwork' : 'document');
-    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/files`, { method: 'POST', form: fd }); putLead(r.inquiry); n++; }
+    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(rec.id)}/files`, { method: 'POST', form: fd }); if (r.inquiry) putLead(r.inquiry); n++; }
     catch (e) { toast(`${file.name}: ${e.message}`, 'error'); }
   }
   return n;

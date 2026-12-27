@@ -93,6 +93,10 @@ test('the file store never drops an order whose map is running; the oldest finis
   assert.deepEqual(dropped, [finished.id, done.id], 'a map with every step done holds nothing');
   await assert.rejects(() => store.add(next()), StoreFull);
   assert.ok((await store.all()).some((r) => r.id === oldest.id));
+  // a lost request's map can never be finished: it holds nothing back either
+  const lost = await store.get(oldest.id); lost.status = 'lost'; await store.put(lost);
+  await store.add(next());
+  assert.equal(dropped.at(-1), oldest.id);
 });
 
 const servers = [];

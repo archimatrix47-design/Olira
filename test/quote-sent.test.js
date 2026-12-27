@@ -67,7 +67,7 @@ async function desk({ send = async () => {}, lead = {}, pdf = (box) => box } = {
   const app = express(); app.use(express.json());
   const shared = { leads, audit: () => {}, logError: (w, e) => errors.push([w, e.message]), makeRateLimiter: () => (_q, _s, next) => next(), teamAuth: (req, _res, next) => { const id = req.headers['x-who']; req.user = { id, name: names[id], role: roles[id], email: `${id}@example.com` }; next(); } };
   const { quotePdf } = pdf(registerQuotePdf(app, { ...shared, uploadsDir: dir, publicDirs: [dir] }));
-  registerWorkspace(app, { ...shared, dataDir: dir, quotePdf, readTeam: () => ({ members: [] }), loadEmailConfig: () => ({ smtpUser: 'u', smtpPassword: 'p', recipientEmail: 'inbox@example.com' }), sendEmail: async (to, subject, html, extra) => { await send(leads); mails.push({ to, subject, html, ...extra }); } });
+  registerWorkspace(app, { ...shared, dataDir: dir, quotePdf, readTeam: () => ({ members: Object.keys(roles).map((id) => ({ id, name: names[id], role: roles[id] })) }), loadEmailConfig: () => ({ smtpUser: 'u', smtpPassword: 'p', recipientEmail: 'inbox@example.com' }), sendEmail: async (to, subject, html, extra) => { await send(leads); mails.push({ to, subject, html, ...extra }); } });
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   servers.push(server);
   const call = async (who, what, body) => { const r = await fetch(`http://127.0.0.1:${server.address().port}/api/team/inquiries/inq_1_aaaa${what}`, { method: 'POST', headers: { 'x-who': who, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };

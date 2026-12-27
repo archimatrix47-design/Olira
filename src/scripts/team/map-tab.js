@@ -6,7 +6,7 @@ import { $, h, api, toast, confirmDialog, onePress, formatDate } from '../admin/
 import { askDialog } from '../admin/ask-dialog.js';
 import { session, lineOf, stageName, OPEN, loadName } from './session.js';
 import { sourceOf, scoreOf, latestQuote, worthOf } from '../../../lib/lead-rules.js';
-import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, staffFor, keeperOf, noteOn, moneyIn, nextSteps, missingDocs, missingNow, missingText, cleanMoney } from '../../../lib/map-rules.js';
+import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, noteOn, moneyIn, nextSteps, missingDocs, missingNow, missingText, cleanMoney, mayPass, passRefusal } from '../../../lib/map-rules.js';
 import { CURRENCIES, money as cash } from '../../../lib/quote-rules.js';
 import { dayKey } from '../../../lib/format.js';
 import { historyOf } from './buyer-groups.js';
@@ -120,7 +120,9 @@ async function stepSheet(l, s, ctx, wanted = '') {
   const on = h('input', { class: 'input', name: 'on', type: 'date', max: dayKey(), value: s.money?.on || dayKey() });
   const paid = s.pay ? h('fieldset', { class: 'a-fieldset rm-money-fields' }, h('legend', { class: 'a-label' }, PAYS[s.pay]), h('div', { class: 'a-money' }, field('Amount', amount), field('Currency', currency)), field('The day it came in', on), h('p', { class: 'a-note' }, moneyHint(l) || 'Type what was received.')) : null;
   const who = whoField(lineOf(l), s.who), days = daysInput(s.days);
-  const work = h('div', { class: 'rm-work' }, field('Who does it', who.select), who.word, field('Ready within, working days', days, 'Empty: no day, so it is never late.'));
+  const pass = mayPass(l, s, session.user); // the server has the same rule
+  who.select.disabled = !pass;
+  const work = h('div', { class: 'rm-work' }, field('Who does it', who.select, pass || isClosed(s) ? undefined : passRefusal(l, s)), who.word, field('Ready within, working days', days, 'Empty: no day, so it is never late.'));
   const show = () => { why.hidden = state.value !== 'skip'; if (paid) paid.hidden = state.value !== 'done'; work.hidden = ['done', 'skip'].includes(state.value); };
   state.addEventListener('change', show); show();
   // a button in the sheet closes it and goes on to its own question
@@ -139,7 +141,7 @@ async function stepSheet(l, s, ctx, wanted = '') {
       h('div', { class: 'rm-sheet-docs' }, h('h3', {}, 'Documents'), docs.length ? h('ul', { class: 'rm-doc-rows' }, docs) : h('p', { class: 'a-note' }, 'This step asks for none.'),
         s.docs.length < LIMITS.docs ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: then(() => addDocument(l, s, null, ctx)) }, 'Add another document') : null),
       h('div', { class: 'rm-sheet-more' },
-        !isClosed(s) && mayPass(l, s) ? h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: then(() => sendOn(l, s, ctx)) }, 'Send this step to a colleague') : null,
+        !isClosed(s) && pass ? h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: then(() => sendOn(l, s, ctx)) }, 'Send this step to a colleague') : null,
         mineToUndo ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: then(() => undo(l, ctx)) }, 'Undo my last change') : null),
     ].filter(Boolean),
     read: () => {
@@ -219,7 +221,7 @@ async function addDocument(l, s, d, ctx) {
   if (answer.picked) {
     const fd = new FormData(); fd.append('file', answer.picked); fd.append('kind', 'document');
     toast('Adding the file.');
-    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/files`, { method: 'POST', form: fd }); id = r.file; rec = r.inquiry; }
+    try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/files`, { method: 'POST', form: fd }); if (!r.inquiry) { ctx.onGone(l.id); return toast(r.warning, 'error'); } id = r.file; rec = r.inquiry; }
     catch (e) { if (e.status !== 401) toast(e.message, 'error'); return; }
   }
   const what = d?.name || name.value.trim();
@@ -243,13 +245,8 @@ async function addStep(l, ctx) {
   });
   if (body) await send(l, ctx, '/steps', body, `${body.name.trim()} added.`);
 }
-/** Whether this person may pass a step on: the manager, whoever does it or holds the request, anyone when nobody does. */
-function mayPass(l, s) {
-  const me = session.user?.id, now = staffFor(l, s);
-  return session.oversees || !now || now === me || keeperOf(l)?.id === me;
-}
 async function sendOn(l, s, ctx) {
-  const open = l.map.steps.filter((x) => !isClosed(x) && mayPass(l, x)), whole = session.oversees, line = lineOf(l);
+  const open = l.map.steps.filter((x) => !isClosed(x) && mayPass(l, x, session.user)), whole = session.oversees, line = lineOf(l);
   if (!open.length && !whole) return toast('There is no step of yours to send on. Whoever holds the request, or the manager, can.', 'error');
   const people = peopleFor(line), first = s || (whole ? null : nextSteps(l.map).find((x) => open.includes(x)) || open[0]);
   const what = h('select', { class: 'input', name: 'step' }, whole ? h('option', { value: '' }, 'The whole request') : null, open.map((x) => h('option', { value: x.id, selected: x === first || null }, `Step ${l.map.steps.indexOf(x) + 1}, ${x.name}`)));

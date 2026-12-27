@@ -253,3 +253,17 @@ test('put aside, a map is kept whole; requests in work come late ones first and 
   const docs = (...names) => names.map((doc) => ({ doc }));
   assert.deepEqual([docs(), docs('Logo'), docs('Logo', 'Mockup'), docs('Logo', 'Mockup', 'Bank slip')].map(missingText), ['', 'Logo is missing', 'Logo and Mockup are missing', 'Logo, Mockup and 1 more are missing']);
 });
+
+test('steps that all wait for each other are worked out at once, however many are "Not needed" (white-hat SEC-16)', () => {
+  const steps = Array.from({ length: 20 }, (_x, i) => ({ id: `s${i}`, name: `Step ${i}`, who: { kind: 'holder' }, days: 1, docs: [], after: Array.from({ length: i }, (_y, k) => `s${k}`), state: i < 19 ? 'skip' : 'todo', at: new Date(NOW + i * 60000).toISOString() }));
+  const rec = { ...request(), map: { line: 'pack', at: new Date(NOW - 86400000).toISOString(), rev: 0, log: [], steps } };
+  const t = performance.now(), [row] = inWork([rec], { now: NOW }), line = headline(rec.map);
+  const ms = performance.now() - t;
+  assert.ok(ms < 50, `${Math.round(ms)} ms`);
+  assert.ok(row && /^0 of 1 steps? done\. 19 not needed\. Next: Step 19/.test(line), line);
+  // the same answers as before: behind a step that is not needed, the ones in front of it count
+  steps[0].state = 'work';
+  assert.deepEqual(nextSteps(rec.map).map((s) => s.name), ['Step 0']);
+  steps[0].state = 'done'; steps[0].at = new Date(NOW + 3600000).toISOString();
+  assert.equal(stepDue(rec.map, steps[19], DEFAULT_WEEK), stepDue({ ...rec.map, steps: [steps[0], { ...steps[19], after: ['s0'] }] }, { ...steps[19], after: ['s0'] }, DEFAULT_WEEK), 'its turn came with the last of them');
+});
