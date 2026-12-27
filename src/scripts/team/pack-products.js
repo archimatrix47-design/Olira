@@ -13,6 +13,7 @@ import { fillFirst } from './fill-first.js';
 import { unlistedCerts } from './unlisted-certs.js';
 import { pagesRefresh } from './pages-refresh.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
+import { num } from '../../../lib/text.js';
 import { has3d, needsDepth } from '../../../lib/box-styles.js';
 
 let items = [];
@@ -33,7 +34,6 @@ export async function show() {
 
 const usable = (p) => !!(p.image && Array.isArray(p.quad) && p.quad.length === 4);
 const FAMILY = { bags: 'Paper bags', food: 'Bakery and food boxes', medical: 'Medical packets', foil: 'Aluminium foil bags' };
-const num = (n) => Number(n).toLocaleString('en-US');
 /** Whole units from what was typed ("5,000"), null when blank, NaN when not a whole number. */
 const unitsOf = (v) => { const t = String(v ?? '').replace(/[\s,]/g, ''); if (!t) return null; const n = Number(t); return Number.isInteger(n) && n > 0 && n <= 10_000_000 ? n : NaN; };
 

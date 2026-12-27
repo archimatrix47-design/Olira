@@ -6,6 +6,7 @@ import { staffDate } from '../../../../lib/format.js';
 import { leads, LINE_LABEL } from '../session.js';
 import { renderTargets } from '../targets.js';
 import { progress } from '../../../../lib/targets-progress.js';
+import { CURRENCIES } from '../../../../lib/quote-rules.js';
 
 const ADDIS = 3 * 3600000;
 const monthKey = (t) => new Date(t + ADDIS).toISOString().slice(0, 7);
@@ -47,7 +48,7 @@ async function month(key) {
       return h('div', { class: 'a-field' }, h('label', { for: id }, label), input, h('span', { class: 'hint' }, hint));
     };
     const currency = (line) => h('div', { class: 'a-field' }, h('label', { for: `tg2-${line}-currency` }, 'Currency of the value won'),
-      h('select', { class: 'input', id: `tg2-${line}-currency`, name: `${line}.currency` }, ['USD', 'EUR', 'ETB'].map((c) => h('option', { value: c, selected: (r.targets?.[line]?.currency || (line === 'pack' ? 'ETB' : 'USD')) === c || null }, c))));
+      h('select', { class: 'input', id: `tg2-${line}-currency`, name: `${line}.currency` }, CURRENCIES.map((c) => h('option', { value: c, selected: (r.targets?.[line]?.currency || (line === 'pack' ? 'ETB' : 'USD')) === c || null }, c))));
     const warn = h('p', { class: 'a-warn', role: 'alert' });
     form.replaceChildren(
       h('h2', {}, `Targets for ${nameOf(key)}`),

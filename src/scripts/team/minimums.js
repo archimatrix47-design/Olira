@@ -9,9 +9,10 @@ import { $, $$, h, api, toast, busy, confirmDialog } from '../admin/api.js';
 import { clean } from '../admin/tools.js';
 import { mountFactsImport } from './facts-import.js';
 import { priceToCheck, bigJump, changeWords } from '../../../lib/catalogue-facts.js';
+import { num as grouped, dateInWords } from '../../../lib/text.js';
 
 const FAMILY = { bags: 'Paper bags', food: 'Bakery and food boxes', medical: 'Medical packets', foil: 'Aluminium foil bags' };
-const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const num = (n) => grouped(n, 2);
 // what each kind of field accepts: null when blank, NaN when not acceptable
 const READ = {
   units: (v) => { const t = String(v ?? '').replace(/[\s,]/g, ''); if (!t) return null; const n = Number(t); return Number.isInteger(n) && n > 0 && n <= 10_000_000 ? n : NaN; },
@@ -85,7 +86,7 @@ function field(id, product, label, value, hint, kind, unit) {
 const confirmedLine = (p) => {
   const priced = !!(p.pricePer1000 || (p.sizes || []).some((s) => s.pricePer1000));
   if (!priced) return '';
-  const day = Date.parse(p.priceConfirmed || '') ? new Date(p.priceConfirmed).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Addis_Ababa' }) : '';
+  const day = dateInWords(p.priceConfirmed);
   return `${day ? `Price confirmed ${day}` : 'Price not dated yet'}${priceToCheck(p.priceConfirmed) ? '. Check this price.' : '.'}`;
 };
 

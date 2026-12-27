@@ -3,6 +3,7 @@
 // role decides which workspace opens.
 import { $, h, api, toast, confirmDialog, busy, timeAgo } from './api.js';
 import { mayLeave } from './tools.js';
+import { isEmail } from '../../../lib/text.js';
 
 let members = [];
 let editingId = null;
@@ -114,7 +115,7 @@ async function submit(e) {
   };
   const fail = (el, msg) => { toast(msg, 'error'); el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); el.focus(); };
   if (!member.name) return fail(f.elements.name, 'Give the person a name.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(member.email)) return fail(f.elements.email, 'Enter their work email address. Buyers\' replies go to it.');
+  if (!isEmail(member.email)) return fail(f.elements.email, 'Enter their work email address. Buyers\' replies go to it.');
   if (!member.role) return fail(f.querySelector('input[name=role]'), 'Choose the Agriculture team, the Packaging team, Manager or Accountant.');
   if (!editingId && member.password.length < 12) return fail(f.elements.password, 'Set a first password of at least 12 characters.');
   if (editingId && member.password && member.password.length < 12) return fail(f.elements.password, 'The new password needs at least 12 characters.');

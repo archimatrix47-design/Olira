@@ -3,6 +3,7 @@
 // anything the admin or the packaging team changed since (a new photo, a new
 // minimum order), so all three always agree without a rebuild.
 import { MAX_QTY } from '../../lib/packaging-rules.js';
+import { num as fmt } from '../../lib/text.js';
 
 let products = [];
 try { products = JSON.parse(document.getElementById('packagingData')?.textContent || '[]'); } catch (e) { products = []; }
@@ -33,7 +34,7 @@ fetch('/api/packaging-products').then((r) => (r.ok ? r.json() : null)).then((lis
   tell();
 }).catch(() => {});
 
-export const fmt = (n) => Number(n).toLocaleString('en-US');
+export { fmt };
 
 /** The minimum order for a product in a size (the size's own minimum wins), or null. */
 export function minimumFor(p, sizeId) {

@@ -109,3 +109,41 @@ const OWN_NAMES = ['lib/text.js', 'src/scripts/package-3d/viewer.js'];
 test('no file makes a short name in a way of its own again', () => {
   assert.deepEqual([...code('lib'), ...code('src')].filter((f) => read(f).includes("[^a-z0-9]+/g, '-')")).sort(), OWN_NAMES);
 });
+
+/* ---------- numbers, money and dates in words ---------- */
+test('a number, an amount and a date read as they did in every place that wrote them', async () => {
+  const numbers = [0, 1, 999, 1000, 1200.5, 0.125, 1234567.891, 12345.6789, -4500, 2500.005, '7000', '12.50', null, NaN];
+  for (const n of numbers) {
+    assert.equal(shared.num(n), Number(n).toLocaleString('en-US'), `the lists: ${n}`);
+    assert.equal(shared.num(n, 2), Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }), `minimum orders: ${n}`);
+    assert.equal(shared.wholeMoney('ETB', n), `ETB ${Math.round(n).toLocaleString('en-US')}`, `the pipeline: ${n}`);
+  }
+  const { longDate } = await import('../lib/quote-rules.js');
+  const key = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const moment = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Addis_Ababa' });
+  const quotes = (v) => { const day = /^\d{4}-\d{2}-\d{2}$/.test(v || ''), t = v ? Date.parse(v) : NaN; return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: day ? 'UTC' : 'Africa/Addis_Ababa' }); };
+  for (let i = 0; i < 900; i += 1) {
+    const at = new Date(Date.UTC(2024, 0, 1) + i * 31.7 * 3600000), iso = at.toISOString(), day = iso.slice(0, 10);
+    assert.equal(shared.dateInWords(day), key(day), 'certificates'); assert.equal(shared.dateInWords(iso), moment(iso), 'the day a price was confirmed'); assert.equal(shared.dateInWords(at.getTime()), moment(at.getTime()), 'since when callers count');
+    for (const v of [day, iso]) assert.equal(longDate(v), quotes(v), 'quotes');
+    assert.equal(shared.dayAndMonth(day), new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }));
+  }
+  for (const v of ['', null, undefined, 'soon', '2026-13-40']) { assert.equal(shared.dateInWords(v), ''); assert.equal(quotes(v), ''); }
+  assert.deepEqual([shared.num(1200.5), shared.wholeMoney('USD', 40000.4), shared.dateInWords('2026-12-20'), shared.dateInWords('2026-12-20T22:30:00Z'), shared.dayAndMonth('2026-12-20')], ['1,200.5', 'USD 40,000', '20 December 2026', '21 December 2026', '20 December']);
+});
+
+test('no file has its own way of writing an amount, a long date, the currencies or an email address again', () => {
+  const LONG = "{ day: 'numeric', month: 'long', year: 'numeric', timeZone";
+  const has = (...bits) => [...code('lib'), ...code('src')].filter((f) => { const t = read(f); return bits.some((b) => t.includes(b)); }).sort();
+  assert.deepEqual(has(".toLocaleDateString('en-GB', " + LONG), ['lib/text.js']);
+  assert.deepEqual(has("${Math.round(n).toLocaleString", "${Math.round(v).toLocaleString", "=> Number(n).toLocaleString('en-US')"), []);
+  assert.deepEqual(has("['USD', 'EUR', 'ETB']"), ['lib/quote-rules.js']);
+  // the AI worker's own check is not touched by a change made for something else, and enquiries take an address the buyer typed
+  // a little less strictly; the page's own form has a copy because the home page would load a file more for one line
+  assert.deepEqual(has('/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/'), ['lib/ai-jobs.js', 'lib/text.js', 'src/scripts/common.js']);
+});
+
+test('an email address: complete, and never longer than one can be', () => {
+  for (const ok of ['a@b.co', "o'neil+bags@example.com", 'ሰላም@example.et']) assert.ok(shared.isEmail(ok), ok);
+  for (const no of ['', 'a@b', 'a@b.c', 'a b@c.de', 'a@@b.de', '@b.de', null, 5, ['a@b.co'], `${'a'.repeat(250)}@b.co`]) assert.ok(!shared.isEmail(no), String(no));
+});

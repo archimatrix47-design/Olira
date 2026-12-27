@@ -6,11 +6,10 @@ import { $$, h, prefill } from './common.js';
 import { askFor, certRequest } from './cert-ask.js';
 import { certifications } from './cert-claims.js';
 import { inWords } from '../../lib/cert-claims.js';
-
-const fmt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+import { dateInWords } from '../../lib/text.js';
 
 function item(c, askHref) {
-  const meta = [c.issuer ? `Issued by ${c.issuer}` : '', c.number ? `certificate no. ${c.number}` : '', c.validUntil ? `valid until ${fmt(c.validUntil)}` : ''].filter(Boolean).join(', ');
+  const meta = [c.issuer ? `Issued by ${c.issuer}` : '', c.number ? `certificate no. ${c.number}` : '', c.validUntil ? `valid until ${dateInWords(c.validUntil)}` : ''].filter(Boolean).join(', ');
   const acts = h('span', { class: 'cert-acts' });
   if (c.file) acts.append(h('a', { href: c.file, target: '_blank', rel: 'noopener', 'aria-label': `View the ${c.name} certificate (${c.fileType === 'pdf' ? 'PDF' : 'image'}, opens in a new tab)` }, 'View certificate'));
   else acts.append(h('a', { href: askFor(askHref, c.name), 'data-ask-cert': c.name, 'aria-label': `Ask for a copy of the ${c.name} certificate` }, 'Copy on request'));

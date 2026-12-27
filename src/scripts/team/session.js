@@ -5,6 +5,7 @@ import { STAGES, reorderOf } from '../../../lib/lead-rules.js';
 import { dayKey, dayStart } from '../../../lib/format.js';
 import { plan } from '../../../lib/follow-rules.js';
 import { DEFAULT_WEEK } from '../../../lib/working-time.js';
+import { dayAndMonth as awayDay } from '../../../lib/text.js';
 import { seen } from './news.js';
 
 // line: 'agri' | 'pack' | 'manager' | 'accountant'. oversees: a manager, who works both lines.
@@ -47,7 +48,7 @@ export const teamOf = (line) => session.members.filter((m) => m.role === line);
 export const awayOf = (id) => session.away.find((a) => a.member === id) || null;
 export const memberName = (id) => session.members.find((m) => m.id === id)?.name || 'a colleague';
 /** "12 January" */
-export const awayDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+export { awayDay };
 /** What a person holds: open, and late by the working week (the manager's view of all enquiries). */
 export function loadOf(id, list) {
   const open = list.filter((l) => l.assignee?.id === id && OPEN.includes(l.status)).length;

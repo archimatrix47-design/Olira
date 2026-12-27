@@ -11,7 +11,7 @@ import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
 import { canEmail } from './quote-send.js';
 import { VAT_CURRENCY, VAT_KINDS, vatLabel, whyNoVat, workOut, quoteTotal, lineAmount, payable, waitsForVat } from '../../../lib/vat.js';
-import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
+import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES, CURRENCIES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -75,7 +75,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   const rows = h('div', { class: 't-lines' });
   let opened = []; // the lines the form opened with, also when some were removed since
   const total = h('strong', { class: 't-quote-total' }), before = h('span', { class: 't-quote-before', hidden: true });
-  const currency = h('select', { class: 'input', 'aria-label': 'Currency' }, ['USD', 'EUR', 'ETB'].map((c) => h('option', { value: c, selected: q.currency === c || null }, c)));
+  const currency = h('select', { class: 'input', 'aria-label': 'Currency' }, CURRENCIES.map((c) => h('option', { value: c, selected: q.currency === c || null }, c)));
 
   let lineNo = 0;
   const addRow = (it = {}) => {

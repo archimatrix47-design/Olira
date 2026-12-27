@@ -5,6 +5,7 @@
 import { $, api, toast, save, confirmDialog } from './api.js';
 import { fail } from './form-help.js';
 import { companyPhone } from '../../../lib/company-phone.js';
+import { isEmail } from '../../../lib/text.js';
 
 const form = $('#companyForm');
 let bound = false;
@@ -64,7 +65,7 @@ async function submit(e) {
   }
   const shown = (v) => (v ? companyPhone(v).shown : '');
   const emails = lines(form.elements.emails.value);
-  const badEmail = emails.find((m) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m));
+  const badEmail = emails.find((m) => !isEmail(m));
   if (!emails.length) return fail(form.elements.emails, 'Add at least one email address.');
   if (badEmail) return fail(form.elements.emails, `"${badEmail}" does not look like an email address.`);
   // the office line taken away: say what visitors lose before it happens

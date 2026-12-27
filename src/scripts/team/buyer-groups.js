@@ -3,6 +3,7 @@
 import { detailsOf, lineOfLead, phoneOf, phoneMark, productsAsked, latestQuote, sentQuote, worthOf, withoutValue } from '../../../lib/lead-rules.js';
 import { contactMarks, domainOf, joined } from '../../../lib/buyer-match.js'; // who is proven to be the same buyer
 import { withText } from '../whatsapp-text.js';
+import { wholeMoney } from '../../../lib/text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
 
@@ -88,7 +89,7 @@ const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity |
 // the quote a buyer knows: the newest one that was sent, or the one they bought at; not one that is only saved
 const theirQuote = (l) => (l.status === 'won' ? latestQuote(l) : sentQuote(l));
 const sumBy = (list) => { const s = {}; for (const q of list) if (q && Number(q.total)) s[q.currency] = (s[q.currency] || 0) + Number(q.total); return s; };
-export const money = (sums) => Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and ');
+export const money = (sums) => Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, n]) => wholeMoney(c, n)).join(' and ');
 
 // what a line is quoted in: a birr figure is never ranked against a dollar one
 const CURRENCIES = { agri: ['USD', 'EUR'], pack: ['ETB'] };

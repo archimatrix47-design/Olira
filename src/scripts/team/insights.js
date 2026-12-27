@@ -11,6 +11,7 @@ import { inPeriod, closedIn, quotedIn, firstSent, personFigure, valueByCurrency,
 import { renderEnquirySources, renderCampaigns, renderLinkMaker, sourcesNote } from './sources.js';
 import { leads, session } from './session.js';
 import { renderTargets } from './targets.js';
+import { wholeMoney } from '../../../lib/text.js';
 
 const view = () => $('[data-view="insights"]');
 let leadsCache = []; // this account's enquiries, for the won counts
@@ -55,7 +56,7 @@ function renderKpis(a, cur, prev) {
     kpiCard({ label: 'Won', value: int(won.length), delta: delta(won.length, prevWon.length), context: valueOf(won) || 'No quote value recorded' }),
   );
 }
-const valueOf = (list) => [Object.entries(valueByCurrency(list)).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`).join(' and '), noValueNote(withoutValue(list))].filter(Boolean).join(', ');
+const valueOf = (list) => [Object.entries(valueByCurrency(list)).map(([c, n]) => wholeMoney(c, n)).join(' and '), noValueNote(withoutValue(list))].filter(Boolean).join(', ');
 
 function renderTrend(a) {
   const box = $('#insTrend');

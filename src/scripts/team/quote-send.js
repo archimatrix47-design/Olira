@@ -8,11 +8,12 @@ import { sentOf } from '../../../lib/lead-rules.js';
 import { SENT_ANOTHER_WAY, money, unitMoney, longDate, renewedQuote } from '../../../lib/quote-rules.js';
 import { payable, vatRows, howToAccept, NOT_AN_INVOICE, waitsForVat, mailWaitsForVat, PAPER } from '../../../lib/vat.js';
 import { helloText } from './buyer-groups.js';
+import { isEmail } from '../../../lib/text.js';
 
 export const HOW = { email: 'by email', whatsapp: 'by WhatsApp', telegram: 'by Telegram', hand: 'by hand', mailbox: 'from their own mailbox' };
 export const NOT_SENT = 'Saved, not sent';
 /** An address the website can write to: not every client comes from the website's form. */
-export const canEmail = (l) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(l?.email || '').trim());
+export const canEmail = (l) => isEmail(String(l?.email || '').trim());
 /** "Saved, not sent", or when, how and by whom: "Sent 2 hours ago by WhatsApp, Hana". */
 export function stateOf(l, q) {
   const s = sentOf(l, q);

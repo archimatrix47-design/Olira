@@ -3,8 +3,8 @@
 // enquiries, so both show it the same way.
 import { h } from '../admin/api.js';
 import { coloursText as print } from '../../../lib/quote-rules.js';
+import { num } from '../../../lib/text.js';
 
-const num = (n) => Number(n).toLocaleString('en-US');
 
 export const bundleCount = (l) => (Array.isArray(l?.bundle) ? l.bundle.length : 0);
 

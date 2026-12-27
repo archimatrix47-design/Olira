@@ -12,6 +12,7 @@ import { openAddEnquiry, customerList } from './add-enquiry.js';
 import { againButton } from './outcome.js';
 import { mountCustomerImport } from './customers.js';
 import { CLOSED } from './session.js';
+import { wholeMoney } from '../../../lib/text.js';
 
 /* ---------------- the view ---------------- */
 let buyers = [];
@@ -155,6 +156,6 @@ function renderDetail() {
           h('td', {}, l.product || 'Not specified'),
           h('td', {}, h('span', { class: `a-tag stage-${l.status}` }, stageName(l.status))),
           h('td', {}, l.assignee?.name || 'Nobody yet'),
-          h('td', {}, l.quote ? `${l.quote.number}, ${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}${unsentQuote(l) ? ', saved, not sent' : ''}` : ''))))))),
+          h('td', {}, l.quote ? `${l.quote.number}, ${wholeMoney(l.quote.currency, l.quote.total)}${unsentQuote(l) ? ', saved, not sent' : ''}` : ''))))))),
   );
 }

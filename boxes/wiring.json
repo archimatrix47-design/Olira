@@ -2930,6 +2930,7 @@
     "contact",
     "enquiry-work",
     "packaging-catalogue",
+    "site-basics",
     "site-shell",
     "staff-ui"
    ],
@@ -2948,6 +2949,7 @@
     "contact",
     "enquiry-work",
     "packaging-catalogue",
+    "site-basics",
     "site-shell",
     "staff-ui"
    ],
@@ -3458,6 +3460,7 @@
     "analytics",
     "enquiry-work",
     "lead-store",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage",
@@ -3528,6 +3531,7 @@
    "guards": 0,
    "imports": [
     "enquiry-work",
+    "site-basics",
     "staff-ui",
     "tax-and-bank",
     "work-week"
@@ -3724,17 +3728,21 @@
     "mockup-studio",
     "notices",
     "packaging-catalogue",
+    "packing-list",
     "partners",
     "product-pages",
     "request-map",
+    "scorecard",
     "seo",
     "site-log",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
     "storage",
+    "targets",
     "tax-and-bank",
     "web-guards",
+    "work-moves",
     "work-week"
    ],
    "plugOrder": null,
@@ -5055,6 +5063,7 @@
     "enquiry-work",
     "lead-store",
     "scorecard",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -5117,6 +5126,7 @@
    "imports": [
     "enquiry-work",
     "scorecard",
+    "site-basics",
     "staff-accounts",
     "staff-ui"
    ],
@@ -5512,6 +5522,7 @@
     "lead-store",
     "notices",
     "request-map",
+    "site-basics",
     "staff-accounts",
     "staff-reminders",
     "staff-ui",
@@ -5632,6 +5643,7 @@
     "enquiry-work",
     "notices",
     "request-map",
+    "site-basics",
     "staff-ui"
    ],
    "calls": {},

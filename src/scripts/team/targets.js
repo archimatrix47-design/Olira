@@ -4,8 +4,9 @@ import { h } from '../admin/api.js';
 import { progress, monthOf } from '../../../lib/targets-progress.js';
 import { noValueNote, twoPartsText, othersSince, othersNote } from '../../../lib/lead-rules.js';
 import { LINE_LABEL } from './session.js';
+import { num } from '../../../lib/text.js';
 
-const n = (v) => Number(v || 0).toLocaleString('en-US');
+const n = (v) => num(v || 0);
 
 function meter(label, r, unit = '', over = false) {
   if (r.done == null) return h('div', { class: 't-target is-unset' }, h('div', { class: 't-target-head' }, h('span', {}, label), h('strong', {}, over ? 'No enquiry from the website' : 'Not enough enquiries yet')));

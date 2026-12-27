@@ -6,6 +6,7 @@
 import { $, $$, h, api, toast, formatDate, timeAgo } from '../../admin/api.js';
 import { scoreOf, BAND_LABEL, scoreLabel, scoreReasons, STAGES, stageLabel, stageWaits, recentMoves, closedIn, valueByCurrency, worthOf, sentQuote, unsentQuote, withoutValue, noValueNote } from '../../../../lib/lead-rules.js';
 import { int } from '../../../../lib/format.js';
+import { wholeMoney } from '../../../../lib/text.js';
 import { confirmSelect } from '../../admin/stage-control.js';
 import { closing } from '../outcome.js';
 import { session, leads, putLead, followupsOf, lineOf, LINE_LABEL, teamOf } from '../session.js';
@@ -56,7 +57,7 @@ function writeUrl() {
 
 /** Totals by currency, as "USD 92,500 and ETB 1,200,000". quoteOf: what an enquiry is worth, or sentQuote. */
 export function money(list, quoteOf = worthOf) {
-  const parts = Object.entries(valueByCurrency(list, quoteOf)).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${Math.round(n).toLocaleString('en-US')}`);
+  const parts = Object.entries(valueByCurrency(list, quoteOf)).sort((a, b) => b[1] - a[1]).map(([c, n]) => wholeMoney(c, n));
   return parts.length ? parts.join(' and ') : '';
 }
 /** What these wins are worth, and how many have no known value: "ETB 120,000, 1 won without a value". */
@@ -168,7 +169,7 @@ function card(l, late) {
       h('span', { class: `a-tag ${lineOf(l)}` }, LINE_LABEL[lineOf(l)]),
       h('span', { class: `a-score ${sc.band}`, title: `${BAND_LABEL[sc.band]}. ${scoreReasons(sc).join(', ')}` }, scoreLabel(sc)),
       unsentQuote(l) ? h('span', { class: 'a-tag warn' }, 'Saved, not sent') : null,
-      l.quote ? h('span', { class: 't-card-money' }, `${l.quote.currency} ${Math.round(l.quote.total).toLocaleString('en-US')}`) : null),
+      l.quote ? h('span', { class: 't-card-money' }, wholeMoney(l.quote.currency, l.quote.total)) : null),
     h('span', { class: 't-card-owner' }, l.assignee ? l.assignee.name : 'Not handed out', late ? h('em', {}, 'Overdue') : null),
     // the same date as in Follow-ups and on the enquiry (WO-11)
     (() => { const d = dueOf(l, { week: session.week }); if (!d || d.hidden) return null; const group = groupOf(d.due, Date.now(), session.week); return group === 'later' ? null : h('span', { class: `t-card-due is-${group}` }, dueText({ ...d, group })); })()),
