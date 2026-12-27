@@ -5,7 +5,7 @@
 // both. Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, toast, formatDate, timeAgo } from '../admin/api.js';
 import { leads, session, LINE_LABEL, stageName } from './session.js';
-import { unsentQuote, noValueNote } from '../../../lib/lead-rules.js';
+import { unsentQuote, noValueNote, finder } from '../../../lib/lead-rules.js';
 import { groupBuyers, summarise, money, byValue, phoneLinks, NAME_ONLY, asLead, BEFORE } from './buyer-groups.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 import { openAddEnquiry, customerList } from './add-enquiry.js';
@@ -59,7 +59,9 @@ function writeUrl() {
 
 function filtered() {
   const q = $('#buyerSearch').value.trim().toLowerCase(), sort = $('#buyerSort').value, ln = $('#buyerLine')?.value || 'all';
-  let list = buyers.filter((b) => (ln === 'all' || b.lines.includes(ln)) && (!q || [b.name, b.company, b.market, ...b.people.flatMap((p) => [p.name, p.email, p.phone]), ...b.products].some((v) => String(v || '').toLowerCase().includes(q))));
+  // a number however it is typed, and every product asked for, packing lists included (SX-6)
+  const find = finder(q);
+  let list = buyers.filter((b) => (ln === 'all' || b.lines.includes(ln)) && find([b.name, b.company, b.market, ...b.people.flatMap((p) => [p.name, p.email]), ...b.products, ...(b.before || []).map((x) => x.buys)], b.people.map((p) => p.phone)));
   if (sort === 'enquiries') list = list.sort((a, b) => b.leads.length - a.leads.length || b.last - a.last);
   else if (sort === 'value') list = list.sort(byValue(boss() ? ln : session.line));
   else if (sort === 'name') list = list.sort((a, b) => a.name.localeCompare(b.name));

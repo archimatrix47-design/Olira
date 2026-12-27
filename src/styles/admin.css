@@ -245,6 +245,9 @@ form[data-dirty] .a-dirty { display: inline-flex; }
 .t-list > li:has(> [aria-current="true"]), .t-list > li:has(> [aria-current="true"]) + li { border-top-color: transparent; }
 .t-list-empty { padding: 28px 16px; text-align: center; color: var(--ink-2); font-size: .875rem; }
 .t-list-empty strong { display: block; font-weight: 600; font-size: 1.0625rem; color: var(--ink); margin-bottom: 2px; }
+/* a search found more in other tabs: "Also found: 1 in All open, 1 in Closed" (SX-6) */
+.t-list-also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 16px; color: var(--ink-2); font-size: .875rem; }
+.t-list-also .btn { min-height: 44px; }
 .t-row { position: relative; width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 11px 12px 11px 26px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard); }
 .t-row:hover { background: var(--fill-1); }
 /* press feedback; .985 rather than .97 because a row is a large surface */

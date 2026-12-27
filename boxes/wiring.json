@@ -1520,7 +1520,8 @@
     "src/scripts/team/quote-send.js",
     "lib/outcome-rules.js",
     "src/scripts/team/outcome.js",
-    "src/scripts/team/drafts.js"
+    "src/scripts/team/drafts.js",
+    "src/scripts/team/find.js"
    ],
    "tests": [
     "test/workspace.test.js",
@@ -1532,7 +1533,8 @@
     "test/quote-sent.test.js",
     "test/outcome.test.js",
     "test/staff-day.test.js",
-    "test/drafts.test.js"
+    "test/drafts.test.js",
+    "test/search.test.js"
    ],
    "data": [],
    "reads": [],

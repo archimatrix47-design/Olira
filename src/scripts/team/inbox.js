@@ -6,7 +6,7 @@
 // Enquiry text comes from strangers, so it is only ever written as text.
 import { $, $$, h, api, getToken, toast, confirmDialog, formatDate, timeAgo } from '../admin/api.js';
 import { bundleTable, bundleCount, bundleText } from './bundle-view.js';
-import { WAYS, SOURCE_LABEL, sourceOf, fromWebsite } from '../../../lib/lead-rules.js';
+import { WAYS, SOURCE_LABEL, sourceOf, fromWebsite, finder, productsAsked } from '../../../lib/lead-rules.js';
 import { openAddEnquiry } from './add-enquiry.js';
 import { nextOf } from './lists.js';
 import { waitingForUs } from '../../../lib/follow-rules.js';
@@ -26,11 +26,14 @@ import { quoteBuilder, printQuote } from './quote.js';
 import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 import { draftOf, hasDraft, keepDraft, dropDraft } from './drafts.js';
+import { foundElsewhere } from './find.js';
 
 let all = [];
 let bound = false;
 let selectedId = null;
 let unanswered = false; // only those closed this month without any answer (a link from the manager's dashboard)
+let elsewhere = []; // the same search in the other tabs: [[tab, how many], ...] (SX-6)
+const TAB_NAME = { unassigned: () => (boss() ? 'Not handed out' : 'To accept'), mine: () => 'Mine', open: () => 'All open', closed: () => 'Closed' };
 // the enquiry's own line decides its templates, files and wording (a manager sees both)
 const isPack = (l) => lineOf(l) === 'pack';
 const boss = () => session.oversees;
@@ -241,7 +244,12 @@ function filtered() {
   for (const [k, fn] of Object.entries(test)) { const b = $(`[data-filter-count="${k}"]`); if (b) b.textContent = String(scoped.filter(fn).length); }
   // a whole reference, read out by a buyer, finds its enquiry wherever it is
   const named = /^[ap]-\d{8}-\S{4}$/.test(q) && all.filter((l) => referenceOf(l).toLowerCase() === q);
-  let list = named && named.length ? named : scoped.filter(test[f] || test.open).filter((l) => !q || [l.name, l.company, l.email, l.phone, l.product, l.message, l.assignee?.name, referenceOf(l)].some((v) => String(v || '').toLowerCase().includes(q)));
+  // a number is found however it was typed; the packing list's products are searched too (SX-6)
+  const find = finder(q), hit = (l) => find([l.name, l.company, l.email, l.product, l.message, l.assignee?.name, referenceOf(l), ...productsAsked(l)], [l.phone]);
+  let list = named && named.length ? named : scoped.filter(test[f] || test.open).filter(hit);
+  // and in the other tabs, so a client in Closed is found from To accept: "1 in All open, 1 in Closed"
+  const tabs = $$('input[name="inboxFilter"]').map((i) => i.value).filter((k) => TAB_NAME[k]).map((k) => [k, scoped.filter(test[k])]);
+  elsewhere = q && !(named && named.length) ? foundElsewhere(tabs, f, list, hit) : [];
   if (sort === 'oldest') list.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   else if (sort === 'score') list.sort((a, b) => scoreOf(b).score - scoreOf(a).score);
   else list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -253,7 +261,11 @@ function renderList() {
   const f = $('input[name="inboxFilter"]:checked').value;
   if (boss()) renderBulk(list);
   $('#inboxOnly').hidden = !unanswered;
-  $('#inboxSummary').textContent = `${list.length} shown of ${all.length} ${boss() ? '' : `${LINE_NAME[session.line]} `}${all.length === 1 ? 'enquiry' : 'enquiries'}.`;
+  $('#inboxSummary').textContent = `${list.length} shown of ${all.length} ${boss() ? '' : `${LINE_NAME[session.line]} `}${all.length === 1 ? 'enquiry' : 'enquiries'}.${elsewhere.length ? ` Also found: ${elsewhere.map(([k, n]) => `${n} in ${TAB_NAME[k]()}`).join(', ')}.` : ''}`;
+  // "1 in All open, 1 in Closed": a button for each tab the search found more in
+  const also = elsewhere.length ? h('li', { class: 't-list-also' }, h('span', {}, list.length ? 'Also found:' : `Nothing here for "${$('#inboxSearch').value.trim()}". Found:`),
+    ...elsewhere.map(([k, n]) => h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => { const r = $(`input[name="inboxFilter"][value="${k}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); $('#inboxList .t-row')?.focus(); } }, `${n} in ${TAB_NAME[k]()}`))) : null;
+  if (!list.length && also) { ul.replaceChildren(also); return; }
   if (!list.length) {
     const msg = { unassigned: boss() ? ['Nothing to hand out', 'Every open enquiry has someone on it.'] : ['Nothing to accept', 'New enquiries from the website appear here.'], mine: ['Nothing open for you', 'Accept an enquiry in To accept to make it yours.'], open: ['No open enquiries', 'Everything has been won, lost or archived.'], closed: ['Nothing closed yet', 'Enquiries marked Won, Lost or Archived appear here.'], all: ['No enquiries', 'Try another line, owner or search.'] }[f];
     ul.replaceChildren(h('li', { class: 't-list-empty' }, h('strong', {}, msg[0]), msg[1]));
@@ -299,7 +311,7 @@ function renderList() {
     // the manager ticks several and hands them out at once (WO-13)
     const pick = boss() ? h('label', { class: 't-pick' }, OPEN.includes(l.status) ? h('input', { type: 'checkbox', checked: picked.has(l.id) || null, 'aria-label': `Tick ${l.name || 'this enquiry'} to hand out`, onchange: (e) => { if (e.target.checked) picked.add(l.id); else picked.delete(l.id); renderBulk(filtered()); } }) : null) : null;
     return h('li', { class: [waiting(l) ? 'is-new' : '', boss() ? 't-pickable' : ''].filter(Boolean).join(' '), 'data-focus-scope': `row-${l.id}` }, pick, btn);
-  }));
+  }), ...(also ? [also] : []));
 }
 
 const panes = () => $('[data-view="inbox"] .t-inbox');

@@ -193,7 +193,8 @@ function summariseLeads({ key, keys = [key], leads: ls }) {
     lost: ls.filter((l) => l.status === 'lost').length,
     quoted: sumBy(ls.map(theirQuote)),
     wonValue: sumBy(ls.filter((l) => l.status === 'won').map(worthOf)), wonWithoutValue: withoutValue(ls),
-    products: [...new Set(ls.map((l) => l.product).filter((p) => p && !GENERIC_NAME.test(p)))],
+    // every product asked for: the one named, and those on a packing list or in a studio design (SX-6)
+    products: [...new Set(ls.flatMap((l) => productsAsked(l)).filter((p) => p && !GENERIC_NAME.test(p)))],
     ports: [...new Set(ls.map((l) => detailsOf(l).port).filter(Boolean))],
   };
 }
