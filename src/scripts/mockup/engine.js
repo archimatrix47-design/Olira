@@ -24,6 +24,13 @@ export const INKS = { black: ['Black', '#1E1B16'], teal: ['Teal', '#186078'], le
 // mode 'brand' is a logo and two lines of text in one ink; mode 'artwork' is the
 // visitor's own finished design (a full page) printed in full colour across the panel
 export const defaultDesign = () => ({ size: 'medium', ink: 'teal', logo: null, oneInk: false, text1: 'YOUR BRAND', text2: 'yourbrand.com', scale: 1, dx: 0, dy: 0, mode: 'brand', artwork: null, fit: 'cover' });
+// The sample texts a new design starts with. A visitor's studio shows them; a client's mockup made
+// by the team never goes out with one on it without a question (SX-8).
+const SAMPLES = [defaultDesign().text1, defaultDesign().text2].map((t) => t.toLowerCase());
+export const isSample = (t) => SAMPLES.includes(String(t || '').trim().toLowerCase());
+/** The first sample text still on a design ("YOUR BRAND", or the dashed "YOUR LOGO" box without a logo), or '' when there is none. */
+export const sampleLeft = (d) => (d?.mode === 'artwork' ? ''
+  : [d?.text1, d?.text2].map((t) => String(t || '').trim()).find(isSample) || (!d?.logo && d?.placeholder !== false ? 'YOUR LOGO' : ''));
 // a photo with its print corners: the rule lives in catalogue-facts.js, shared with the catalogue and staff screens
 export { hasPhotoMockup as usableInStudio } from '../../../lib/catalogue-facts.js';
 

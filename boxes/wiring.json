@@ -2145,7 +2145,8 @@
    ],
    "tests": [
     "test/live-print.test.js",
-    "test/ux.test.js"
+    "test/ux.test.js",
+    "test/mockup-sample.test.js"
    ],
    "data": [],
    "reads": [],

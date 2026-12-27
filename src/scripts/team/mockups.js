@@ -1,7 +1,7 @@
 // Packaging workspace: Mockups. The same renderer as the public studio, with
 // the client's own files as logo sources and saving the result to the enquiry.
-import { $, $$, h, api, toast } from '../admin/api.js';
-import { sizesOf, defaultDesign, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, artworkAdvice } from '../mockup/engine.js';
+import { $, $$, h, api, toast, confirmDialog } from '../admin/api.js';
+import { sizesOf, defaultDesign, isSample, sampleLeft, prepare, render, toArtboard, clampDesign, snapDesign, drawGuides, exportImage, specLine, saveBlob, usableInStudio, onThemeChange, artworkAdvice } from '../mockup/engine.js';
 import { checkLogo, removeBox } from '../mockup/logo-check.js';
 import { leads, putLead, OPEN, session } from './session.js';
 import { fileBlob, replace as replaceLead } from './inbox.js';
@@ -10,6 +10,7 @@ let bound = false;
 let bags = [];
 let all = [];
 const state = { bag: null, lead: '', logoName: '', artworkName: '', ...defaultDesign() };
+let filledWith = ''; // the company name put on the bag when its client was chosen
 let current = null, pending = 0;
 let guides = null;     // centre lines shown while a drag is snapped to them
 let logoCheck = null;  // what the logo check found in the logo on the bag
@@ -94,7 +95,28 @@ async function pickLead(id, applyDesign) {
       await fixBox();
       say('The design the client made in the studio is loaded, with the white box they removed from the logo removed here too.');
     } else say('The design the client made in the studio is loaded.');
+    return;
   }
+  if (applyDesign && state.mode === 'brand') {
+    // a client without a studio design: their company name on the bag and the second line empty,
+    // never the sample text, nor the company of the client chosen before; what the team typed stays (SX-8)
+    if (!state.text1.trim() || isSample(state.text1) || state.text1 === filledWith) state.text1 = filledWith = String(l.company || '').trim().slice(0, 18);
+    if (isSample(state.text2)) state.text2 = '';
+    $('#tmText1').value = state.text1; $('#tmText2').value = state.text2;
+    draw();
+  }
+}
+
+/**
+ * "The sample text YOUR BRAND is still on the bag": asked before a client's mockup is saved or
+ * downloaded with one of the starting texts on it (SX-8). True to go on.
+ */
+async function sampleChecked() {
+  const left = state.lead ? sampleLeft(state) : '';
+  if (!left) return true;
+  const ok = await confirmDialog({ title: 'Sample text on the bag', body: left === 'YOUR LOGO' ? 'The sample box YOUR LOGO is still on the bag: no logo has been added. Add the client\'s logo, or save it as it is?' : `The sample text ${left} is still on the bag. Change it to the client's own text, or save it as it is?`, confirm: 'Save it as it is' });
+  if (!ok) { const field = isSample(state.text1) ? $('#tmText1') : isSample(state.text2) ? $('#tmText2') : $('#tmLogoFile'); field.focus(); field.select?.(); }
+  return ok;
 }
 
 // the product's own sizes (set in the admin); the three bag sizes for older products
@@ -272,12 +294,13 @@ function bind() {
     const who = (l?.company || l?.name || 'olira').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'olira';
     return `${who}-${(bag()?.handle || 'bag')}-${state.size}-mockup.${ext}`;
   };
-  $('#tmDownloadPng').addEventListener('click', async () => { if (current) saveBlob(await exportImage(current, state, { type: 'png' }), name('png')); });
-  $('#tmDownloadJpg').addEventListener('click', async () => { if (current) saveBlob(await exportImage(current, state, { type: 'jpg' }), name('jpg')); });
+  $('#tmDownloadPng').addEventListener('click', async () => { if (current && await sampleChecked()) saveBlob(await exportImage(current, state, { type: 'png' }), name('png')); });
+  $('#tmDownloadJpg').addEventListener('click', async () => { if (current && await sampleChecked()) saveBlob(await exportImage(current, state, { type: 'jpg' }), name('jpg')); });
   $('#tmSave').addEventListener('click', async (e) => {
     const l = all.find((x) => x.id === state.lead);
     if (!l || !current) return;
     const btn = e.currentTarget;
+    if (!(await sampleChecked())) return;
     btn.disabled = true; btn.textContent = 'Saving';
     try {
       const blob = await exportImage(current, state, { type: 'png' });
