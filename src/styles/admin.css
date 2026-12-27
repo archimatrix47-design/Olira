@@ -277,7 +277,9 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-line-agri { color: var(--accent); } }
 .t-skel-row { list-style: none; display: grid; gap: 8px; padding: 14px 16px; }
 
-.t-detail { display: grid; gap: 2px; min-height: 360px; align-content: start; }
+/* one column as wide as the panel: a wide field inside never pushes the enquiry off a phone (27 Dec 2026) */
+.t-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-height: 360px; align-content: start; }
+.t-detail select.input { max-width: 100%; } /* a list is never wider than the panel, however long its longest line */
 .t-detail > .a-empty { align-self: center; padding-block: 90px; }
 .t-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 20px; padding-bottom: 12px; }
 .t-detail-head h2 { overflow-wrap: anywhere; font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
@@ -295,7 +297,7 @@ html[data-input="keyboard"] :is(.t-row, .a-prow-open, .a-row-link):active { tran
   [data-view="enquiries"] > .a-head p { display: none; }
   .t-toolbar-row .input:not(.grow) { flex: 1 1 140px; min-width: 0; }
 }
-.t-section { scroll-margin-top: calc(var(--t-sticky) + 64px); display: grid; gap: 12px; padding-block: 16px; border-top: 1px solid var(--line); }
+.t-section { scroll-margin-top: calc(var(--t-sticky) + 64px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 16px; border-top: 1px solid var(--line); }
 .t-section > h3 { font-family: var(--font-sans) !important; font-size: .8125rem !important; font-weight: 700 !important; letter-spacing: .01em; color: var(--ink-2) !important; }
 .t-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
 @media (max-width: 620px) { .t-facts { grid-template-columns: 1fr; } }
