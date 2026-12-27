@@ -1,200 +1,47 @@
-# Security Implementation Guide
+# Security
 
-This document outlines the security measures implemented in the Olira Agro Industry website.
+How this website protects its visitors, its buyers and the people who work on it. Each sentence
+describes what the code does today; `test/papers.test.js` holds this page to a part of that.
 
-## Authentication & Authorization
+## Reporting a problem
 
-### Admin Authentication
-- **JWT-based authentication** with 24-hour expiry
-- **Password hashing** - passwords are never stored in client
-- **Rate limiting** - 3 failed login attempts per minute per IP
-- **Secure token generation** using crypto.createHmac
+Write to **security@oliraagroindustry.com** (also in `public/.well-known/security.txt`). Say which
+page or address it concerns and how to see it again. Please do not test on the live website with
+scanners, load or other people's data, and give us time to repair it before you publish it.
 
-### Protected Endpoints
-All admin endpoints require Bearer token in Authorization header:
+## What protects the site
 
-```
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
+- **Signing in.** The passwords people choose are stored as slow, salted hashes (scrypt). Sign-ins from
+  one address are limited, and repeated wrong passwords lock further tries for a while. How many
+  sign-ins a minute is a setting (`ADMIN_LOGIN_RATE_PER_MIN`, see `.env.example`). Sessions end by
+  themselves, and at once after signing out or a new password.
+- **Roles.** The admin, the two teams, the managers and the accountant each reach only their own
+  part. The server checks this on every request, not only the page.
+- **What people send.** Everything that arrives is checked and cleaned on the server and written
+  into pages and emails as text, never as code. Requests are limited in size and number.
+- **Files.** Pictures for the pages are drawn again from scratch. Files kept as sent are checked
+  first: their type is read from the content, hidden camera and location data is taken out of pictures, and
+  PDFs with scripts or files inside are refused.
+- **Phone numbers** are never in the page source, the public answers of the server, the data for search engines or
+  `llms.txt`. A visitor gets them by pressing a call or WhatsApp button.
+- **The browser** runs only scripts that belong to this site (a strict content security policy,
+  inline scripts by their hash) and may not show the site inside another one. The live site is reached over
+  HTTPS only.
+- **Passwords and keys** stand in the server's settings, never in this repository, which is public. Without a
+  safe secret the staff sign-in stays closed while the public pages go on working.
+- **A log** notes sign-ins, failed sign-ins and changes made by staff.
+- **Dependencies** are checked with `npm audit` on every push (`.github/workflows/ci.yml`).
 
-## Input Validation & Sanitization
+## Personal data
 
-### Client-Side Validation
-- Required field checking
-- Email format validation (regex)
-- Phone number format validation
-- Text length limits (max 100 chars for name, 2000 for message)
-- Product selection validation
+What a buyer sends is stored on the server that runs the website, in the company's mailbox and in
+the backups. What we keep, why, and for how long stands on the website's Privacy page
+(`/privacy/`). Nothing is deleted by itself: a person looks first.
 
-### Server-Side Validation
-- Email format validation
-- Field length validation
-- Type checking (ensure fields are strings)
-- HTML sanitization to prevent XSS injection
-- Request body size limits (10MB max)
+## If something has gone wrong
 
-## Security Headers
-
-Implemented via Helmet.js:
-
-- **Content-Security-Policy**: Restricts script execution to trusted sources
-- **X-Frame-Options**: Prevents clickjacking (DENY)
-- **X-Content-Type-Options**: Prevents MIME sniffing (nosniff)
-- **Strict-Transport-Security**: Enforces HTTPS for 1 year
-- **Referrer-Policy**: Controls referrer information (strict-origin-when-cross-origin)
-- **X-XSS-Protection**: Legacy XSS protection enabled
-
-## CORS (Cross-Origin Resource Sharing)
-
-Restricted to localhost and local network IPs:
-
-```
-- http://localhost:3000
-- http://127.0.0.1:3000
-- http://192.168.1.1:3000
-- http://192.168.1.50:3000
-```
-
-Allowed headers: Content-Type, Authorization
-Credentials: Enabled for same-origin requests
-
-## Rate Limiting
-
-Protects against brute force and DoS attacks:
-
-- **Inquiry submissions**: 5 requests per minute per IP
-- **Email config access**: 5 requests per minute per IP
-- **Admin login**: 3 attempts per minute per IP
-
-## Data Protection
-
-### Email Credentials
-- Never stored in codebase
-- Configured via environment variables (.env)
-- SMTP password never exposed to client
-- Email configuration endpoint requires authentication
-
-### User Data
-- Contact form submissions are sanitized
-- No sensitive data stored in browser storage
-- Confirmation emails are HTML-encoded
-- Admin tokens have limited lifetime
-
-## XSS (Cross-Site Scripting) Prevention
-
-- **innerHTML replaced with createElement**: Prevents template injection
-- **HTML sanitization**: All user input is HTML-escaped before rendering
-- **Content-Type headers**: Set to application/json for API responses
-- **CSP headers**: Restrict inline script execution
-
-## Accessibility & Security
-
-- **Focus indicators**: Visible outline for keyboard navigation
-- **ARIA labels**: Semantic markup for screen readers
-- **Form validation messages**: Clear, accessible error messages
-- **Skip links**: (Implemented where needed)
-
-## TLS/SSL Recommendations
-
-For production deployment:
-
-```nginx
-# Redirect HTTP to HTTPS
-server {
-    listen 80;
-    return 301 https://$server_name$request_uri;
-}
-
-# HTTPS configuration
-server {
-    listen 443 ssl http2;
-    
-    ssl_certificate /path/to/cert.pem;
-    ssl_certificate_key /path/to/key.pem;
-    
-    # Strong cipher suite
-    ssl_ciphers HIGH:!aNULL:!MD5;
-    ssl_prefer_server_ciphers on;
-}
-```
-
-## Logging & Monitoring
-
-### Logged Events
-- Failed admin login attempts (with IP)
-- Rate limit exceeded attempts
-- Email sending errors
-- Invalid CORS origins
-
-### Not Logged
-- Successful form submissions (due to privacy)
-- Valid passwords (for security)
-- Full request bodies (for privacy)
-
-## Dependency Security
-
-Regular security audits via:
-
-```bash
-npm audit
-npm audit fix
-```
-
-Dependencies with known vulnerabilities should be updated immediately.
-
-## Deployment Security
-
-### Environment Variables Required
-```bash
-ADMIN_PASSWORD         # Strong password, min 8 characters
-JWT_SECRET            # Cryptographically secure random string
-SMTP_USER             # Email account for sending
-SMTP_PASSWORD         # App-specific password (not account password)
-NODE_ENV              # Set to 'production' for production
-```
-
-### Hosting
-The site runs as a Node.js app in cPanel, deployed as `CPANEL_DEPLOY.md` describes. There is
-no Docker setup (removed with WO-33, 20 Dec 2026).
-
-## Incident Response
-
-In case of security breach:
-
-1. Immediately change `ADMIN_PASSWORD`
-2. Regenerate `JWT_SECRET`
-3. Review authentication logs
-4. Check for unauthorized email configuration changes
-5. Clear any compromised sessions
-6. Contact security@oliraagroindustry.com
-
-## Security Testing
-
-Recommendations for ongoing security:
-
-- Regular OWASP Top 10 vulnerability scanning
-- Penetration testing (annually)
-- Security headers audit (https://securityheaders.com)
-- SSL/TLS configuration audit (https://www.ssllabs.com)
-
-## Compliance
-
-- Personal data: what a buyer sends through the forms is kept for 3 years after the last contact, then deleted, as the Privacy page (/privacy/) promises (`KEEP_YEARS` in lib/privacy.js). It is stored on the server, in the company mailbox and in the backups (WO-33). Nothing deletes old requests by itself yet: the yearly removal is still to be built, before the first request is 3 years old.
-- WCAG 2.1 AA: Accessibility compliance
-- HTTP Security Headers: Industry standard implementation
-
-## Future Improvements
-
-- [ ] Implement 2FA for admin panel
-- [ ] Add request logging with privacy consideration
-- [ ] Implement database for contact submissions
-- [ ] Add email verification for form submissions
-- [ ] Implement Web Application Firewall (WAF)
-- [ ] Add CSP report-only mode for monitoring
-
-## References
-
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
-- [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
-- [CWE Top 25](https://cwe.mitre.org/top25/)
-- [Helmet.js Documentation](https://helmetjs.github.io/)
+1. Change the admin password on the admin page. Change `JWT_SECRET` in the server's settings and restart the app
+   (`CPANEL_DEPLOY.md` says how): that ends every session.
+2. Read the activity log on the admin page, and look at the staff accounts and the email settings for changes nobody made.
+3. Change the password of the mailbox the site sends from.
+4. Restore from a backup if data was changed. `CPANEL_DEPLOY.md` says where the backups are.

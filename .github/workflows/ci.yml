@@ -32,9 +32,9 @@ jobs:
         run: npm test
 
       # Block the build only on CRITICAL vulnerabilities in PRODUCTION deps.
-      # Known high advisories (nodemailer major, astro/express majors) are
-      # triaged in IMPROVEMENTS.md as low practical risk / deferred; the full
-      # report below keeps them visible without blocking every deploy.
+      # Lesser advisories are looked at one by one: the full report below keeps
+      # them visible without blocking every deploy, and a new major version
+      # (astro, express) is a planned piece of work, never an automatic fix.
       - name: Audit production dependencies (block on critical)
         run: npm audit --omit=dev --audit-level=critical
 

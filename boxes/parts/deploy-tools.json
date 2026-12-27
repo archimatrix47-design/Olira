@@ -21,7 +21,8 @@
     "test/deploy-script.test.js",
     "test/uptime-check.test.js",
     "test/backup.test.js",
-    "test/nightly-build.test.js"
+    "test/nightly-build.test.js",
+    "test/papers.test.js"
   ],
   "uses": [
     "static-site"
