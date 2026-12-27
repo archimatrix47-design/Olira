@@ -2341,7 +2341,8 @@
    "tests": [
     "test/catalogue.test.js",
     "test/catalogue-grid.test.js",
-    "test/price-private.test.js"
+    "test/price-private.test.js",
+    "test/price-jump.test.js"
    ],
    "data": [
     "packaging-products.json",
@@ -2447,6 +2448,7 @@
     "POST /api/team/packaging-products/image",
     "POST /api/team/packaging-products",
     "POST /api/team/packaging-products/:id/minimums",
+    "POST /api/team/packaging-products/:id/minimums/undo",
     "POST /api/team/packaging-products/order",
     "DELETE /api/team/packaging-products/:id"
    ],

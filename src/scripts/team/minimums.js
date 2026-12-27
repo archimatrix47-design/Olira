@@ -5,10 +5,10 @@
 // POST /api/team/packaging-products/:id/minimums, which changes nothing else.
 // The price is for our quotes only, never on the website (WO-21); it carries the day
 // it was last confirmed, and "Still right" confirms it unchanged.
-import { $, $$, h, api, toast, busy } from '../admin/api.js';
+import { $, $$, h, api, toast, busy, confirmDialog } from '../admin/api.js';
 import { clean } from '../admin/tools.js';
 import { mountFactsImport } from './facts-import.js';
-import { priceToCheck } from '../../../lib/catalogue-facts.js';
+import { priceToCheck, bigJump, changeWords } from '../../../lib/catalogue-facts.js';
 
 const FAMILY = { bags: 'Paper bags', food: 'Bakery and food boxes', medical: 'Medical packets', foil: 'Aluminium foil bags' };
 const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -113,6 +113,12 @@ function rowFor(p) {
     sized
       ? h('div', { class: 't-min-sizes' }, ...sizes.map((x) => h('fieldset', { class: 't-min-size' }, h('legend', {}, x.name), x.min.wrap, x.price.wrap)))
       : h('span'));
+  // what each number is called in "Pizza boxes, Medium: price 14,000 to 140,000", and where it was saved (SX-3)
+  main.what = 'minimum order'; main.saved = () => p.minOrder; price.what = 'price per 1,000'; price.saved = () => p.pricePer1000; lead.what = 'ready in (working days)'; lead.saved = () => p.leadTimeDays;
+  for (const x of sizes) {
+    x.min.what = `${x.s.label}, minimum`; x.min.saved = () => (p.sizes || []).find((z) => z.id === x.s.id)?.minOrder;
+    x.price.what = `${x.s.label}, price per 1,000`; x.price.saved = () => (p.sizes || []).find((z) => z.id === x.s.id)?.pricePer1000;
+  }
   const r = { p, main, price, lead, sizes, el, confirm, dated, fields: [main, price, lead, ...sizes.flatMap((x) => [x.min, x.price])] };
   r.values = () => r.fields.map((f) => f.input.value.replace(/[\s,]/g, ''));
   r.initial = JSON.stringify(r.values());
@@ -141,8 +147,16 @@ async function submit(e) {
     if (bad) { f.input.setAttribute('aria-invalid', 'true'); first ||= f.input; } else f.input.removeAttribute('aria-invalid');
   }
   if (first) { first.closest('details')?.setAttribute('open', ''); return first.focus(); } // a folded family opens to show its error
+  // a price or minimum more than twice or less than half the saved one: a zero too many? Asked once (SX-3)
+  const jumps = changed.flatMap((r) => r.fields.filter((f) => f.kind !== 'days' && bigJump(f.saved(), READ[f.kind](f.input.value)) && f.asked !== f.input.value).map((f) => ({ r, f })));
+  if (jumps.length) {
+    const words = jumps.map(({ r, f }) => `${r.p.name}: ${num(f.saved())} becomes ${num(READ[f.kind](f.input.value))} (${f.what}).`);
+    const ok = await confirmDialog({ title: jumps.length === 1 ? 'Is this number right?' : `Are these ${jumps.length} numbers right?`, body: `${words.join(' ')} That is more than twice, or less than half, what was saved. Is that right?`, confirm: jumps.length === 1 ? 'Yes, it is right' : 'Yes, they are right' });
+    if (!ok) { const f = jumps[0].f; f.input.closest('details')?.setAttribute('open', ''); f.input.focus(); f.input.select?.(); return; }
+    for (const { f } of jumps) f.asked = f.input.value;
+  }
   const done = busy($('#tMinSave'));
-  const saved = [], failed = [];
+  const saved = [], failed = [], what = [], undone = [];
   const val = (f) => READ[f.kind](f.input.value) ?? '';
   for (const r of changed) {
     try {
@@ -153,7 +167,11 @@ async function submit(e) {
         ...(r.stillRight ? { confirmPrice: true } : {}),
       };
       const res = await api(`/api/team/packaging-products/${encodeURIComponent(r.p.id)}/minimums`, { method: 'POST', body });
+      const before = r.fields.map((f) => f.saved());
       Object.assign(r.p, res.product);
+      // what changed, in numbers: "Pizza boxes: price per 1,000 14,000 to 140,000"
+      r.fields.forEach((f, i) => { const now = f.saved(); if ((before[i] ?? null) !== (now ?? null)) what.push(`${r.p.name}, ${f.what}: ${changeWords(before[i], now)}`); });
+      undone.push(r);
       r.stillRight = false;
       r.dated.textContent = confirmedLine(r.p);
       r.confirm.hidden = !confirmedLine(r.p);
@@ -172,8 +190,29 @@ async function submit(e) {
   if (!failed.length) clean(form());
   if (saved.length) {
     const msg = saved.length === 1 ? `${saved[0]}: prices and minimums saved. The packaging page shows the minimums now; prices stay in our quotes.` : `Prices and minimums saved for ${saved.length} products. The packaging page shows the minimums now; prices stay in our quotes.`;
-    toast(msg); say(msg);
+    const changes = what.length ? ` ${what.slice(0, 4).join('. ')}${what.length > 4 ? `. And ${what.length - 4} more` : ''}.` : '';
+    toast(`${msg}${changes}`, 'ok', what.length ? { action: ['Undo', () => undo(undone)] } : {}); say(`${msg}${changes}`);
   }
   if (failed.length) toast(`Not saved: ${failed.join('. ')}`, 'error');
   $$('.t-min-row.is-changed .input', form())[0]?.focus();
+}
+
+/** "Undo" after a save (SX-3): each product back to what it was, the day its price was confirmed too. */
+async function undo(list) {
+  const back = [], failed = [];
+  for (const r of list) {
+    try {
+      const res = await api(`/api/team/packaging-products/${encodeURIComponent(r.p.id)}/minimums/undo`, { method: 'POST', body: {} });
+      Object.assign(r.p, res.product);
+      const put = (f) => { const v = f.saved(); f.input.value = v ? num(v) : ''; delete f.asked; };
+      r.fields.forEach(put);
+      r.dated.textContent = confirmedLine(r.p);
+      r.confirm.hidden = !confirmedLine(r.p);
+      r.initial = JSON.stringify(r.values());
+      back.push(r.p.name);
+    } catch (x) { if (x.status === 401) return; failed.push(`${r.p.name}: ${x.message}`); }
+  }
+  mark();
+  if (back.length) { const m = `Undone: ${back.join(', ')} ${back.length === 1 ? 'is' : 'are'} as before.`; toast(m); say(m); }
+  if (failed.length) toast(failed.join(' '), 'error');
 }

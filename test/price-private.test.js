@@ -74,7 +74,8 @@ test('the 30-day rule: a catalogue price older than 30 days, or undated, says "C
 });
 
 test('a product without its prices: none on the product or its sizes, and nothing else lost', () => {
-  const p = { id: 'x', name: 'X', minOrder: 5000, leadTimeDays: 9, pricePer1000: 1357.25, priceConfirmed: '2026-12-01', sizes: [{ id: 's', label: 'Small', minOrder: 2000, pricePer1000: 8642.75 }] };
+  // undo: the numbers before the last save, kept for "Undo" (SX-3), prices among them
+  const p = { id: 'x', name: 'X', minOrder: 5000, leadTimeDays: 9, pricePer1000: 1357.25, priceConfirmed: '2026-12-01', sizes: [{ id: 's', label: 'Small', minOrder: 2000, pricePer1000: 8642.75 }], undo: { by: 'm', pricePer1000: 1357.25, sizes: [{ id: 's', pricePer1000: 8642.75 }] } };
   const out = withoutPrices(p);
   assert.doesNotMatch(JSON.stringify(out), PRICE);
   assert.deepEqual([out.minOrder, out.leadTimeDays, out.sizes[0].minOrder, out.sizes[0].label], [5000, 9, 2000, 'Small']);

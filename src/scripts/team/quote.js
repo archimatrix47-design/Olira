@@ -2,7 +2,8 @@
 // enquiry, then sent with the reply or kept for later (quote-send.js), and printed as a one-page
 // quote, which the browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
 // with and the words on its paper are worked out in lib/quote-rules.js.
-import { $, h, api, toast, onePress } from '../admin/api.js';
+import { $, h, api, toast, onePress, confirmDialog } from '../admin/api.js';
+import { bigJump } from '../../../lib/catalogue-facts.js';
 import { session, lineOf, CLOSED, stageName } from './session.js';
 import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
@@ -196,6 +197,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     if (bad) return toast(`Give "${bad.item}" a quantity and a unit price.`, 'error');
     const problems = andSend ? unwritable(l, { ...quote, by: session.user }, session.user?.email) : [];
     if (problems.length) return toast(cannotWrite(problems), 'error');
+    if (!(await pricesLookRight(quote))) return;
     for (const b of [send, later]) if (b) b.disabled = true;
     try {
       const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
@@ -206,6 +208,33 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     } catch (x) { toast(x.message, 'error'); }
     finally { for (const b of [send, later]) if (b) b.disabled = false; }
   });
+
+  /**
+   * SX-3: a unit price more than twice or less than half the price list's (in birr), or the same
+   * product's price in the version saved before: a zero too many? Asked once for each number.
+   */
+  const asked = new Set();
+  async function pricesLookRight(quote) {
+    const before = l.quote && l.quote.currency === quote.currency ? l.quote.items || [] : [];
+    // a line typed by hand is compared with the catalogue product of the same name
+    const cat = quote.currency === 'ETB' ? await products(lineOf(l)).catch(() => []) : [];
+    const listed = (item) => (cat || []).find((p) => String(p.name || '').toLowerCase() === item.toLowerCase())?.pricePer1000 || null;
+    const odd = [];
+    [...rows.children].forEach((tr) => {
+      const item = tr.querySelector('[name=item]').value.trim(), price = number(tr.querySelector('[name=price]').value);
+      if (!item || !(price > 0)) return;
+      const per1000 = quote.currency === 'ETB' ? tr.__per1000() || listed(item) : null;
+      const list = per1000 ? piecePrice(per1000) : null;
+      const last = before.find((it) => it.item === item)?.price;
+      const [ref, where] = list ? [list, 'the price list says'] : last ? [last, 'the version before said'] : [];
+      const key = `${item}|${price}`;
+      if (ref && bigJump(ref, price) && !asked.has(key)) odd.push({ key, text: `${item}: ${money(quote.currency, price)} per ${quote.items.find((it) => it.item === item)?.unit?.replace(/s$/, '') || 'unit'}, where ${where} ${money(quote.currency, ref)}` });
+    });
+    if (!odd.length) return true;
+    const ok = await confirmDialog({ title: odd.length === 1 ? 'Is this price right?' : `Are these ${odd.length} prices right?`, body: `${odd.map((x) => x.text).join('. ')}. That is more than twice, or less than half. Is that right?`, confirm: odd.length === 1 ? 'Yes, it is right' : 'Yes, they are right' });
+    if (ok) for (const x of odd) asked.add(x.key);
+    return ok;
+  }
 
   // what is in the form word for word, to put back when the enquiry is drawn again
   wrap.__draft = () => (wrap.open ? { ...read(), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);
