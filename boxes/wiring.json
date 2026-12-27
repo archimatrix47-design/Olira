@@ -3480,12 +3480,15 @@
     "src/styles/site.css",
     "src/styles/sheet.css",
     "src/assets/logo.png",
-    "src/env.d.ts"
+    "src/env.d.ts",
+    "src/styles/inter.css",
+    "src/components/site/InterFont.astro"
    ],
    "tests": [
     "test/site-chrome.test.js",
     "test/site-nav.test.js",
-    "test/print.test.js"
+    "test/print.test.js",
+    "test/own-font.test.js"
    ],
    "data": [],
    "reads": [],

@@ -272,7 +272,7 @@ flowchart LR
 | **privacy** | The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on. | marketing-tags, seo, site-data, site-shell | 0 | 3 |
 | **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data, staff-ui | 0 | 10 |
 | **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | certificates, packaging-3d, packaging-catalogue, social-links, work-week | 0 | 4 |
-| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, site-data, social-links | 0 | 14 |
+| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, site-data, social-links | 0 | 16 |
 
 ## Staff screens
 

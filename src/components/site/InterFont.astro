@@ -1,0 +1,7 @@
+---
+// The typeface of every page, public and staff, from our own server (WO-16): its styles, and
+// the Latin file asked for before anything else, so the first text is drawn in it at once.
+import '../../styles/inter.css';
+import latin from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+---
+<link rel="preload" as="font" type="font/woff2" href={latin} crossorigin>
