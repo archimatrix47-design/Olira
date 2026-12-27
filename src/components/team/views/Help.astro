@@ -21,6 +21,8 @@ const { manager } = Astro.props;
         <li><b>Enquiries</b>, "Not handed out": open an enquiry, choose a person, press "Hand". "(knows this buyer)" beside a name means they served this client before. To hand out several at once, tick them and choose "Hand ... to".</li>
         <li><b>Follow-ups</b> shows what is late and due today, and with whom. Ask the person before you take something away.</li>
         <li>Why does a client wait? Open the enquiry and press <b>Timeline</b>: it shows who did what, and when.</li>
+        <li><b>Requests in work</b> shows every request with a map: how far it is, who has it and which document is missing. The dashboard counts what is "Won, not yet paid" and "Due this week".</li>
+        <li>The steps that every new map starts with: <b>Steps of a request</b>. Change them with the people who do them, save, and press "This is right". Maps that are running stay as they are.</li>
         <li>Every week: <b>Team performance</b>. Compare the late ones and how fast each person answers, not only Won. One win more or less says little.</li>
         <li>First of the month: <b>Report</b>, <b>Team performance</b> and <b>Quotes</b>. Set the month's goals under <b>Targets</b>.</li>
         <li>Enquiries added by hand (calls, WhatsApp, walk-ins) are counted apart from the website's; totals show both parts.</li>
@@ -40,6 +42,7 @@ const { manager } = Astro.props;
         <li>Quote: press <b>Quote</b>, check product, quantity and price, read the total aloud, then <b>Save and send</b>. "Save for later" keeps it without sending. Without an email address: "Save the quote", share the PDF, then press "I sent it another way".</li>
         <li>Every morning: first <b>Follow-ups</b> ("Late", then "Due today"), then Inbox.</li>
         <li>The client said yes or no? Change the stage to Won or Lost.</li>
+        <li>Won? The enquiry now has a map: press <b>Map</b> at the top of it. Each box is a step. Add its document, then mark the step done. The line behind it turns green, and the top says what is next and what is missing. For an open enquiry, press "Start the map".</li>
       </ol>
       <h2>Good to know</h2>
       <ul class="t-help-steps">
@@ -47,6 +50,7 @@ const { manager } = Astro.props;
         <li>A client who never used the website: press <b>Add an enquiry</b> at the top of the Inbox and write name, number and what they want.</li>
         <li>A client who bought before wants the same again: open their won enquiry, or find them under <b>Buyers</b>, and press "New order for this client". Never change the won one.</li>
         <li>What you are writing in a reply, a quote or a note is kept on this device until you send or save it, also when you open another enquiry. Signing out deletes it.</li>
+        <li>All requests with a map, the late ones first: <b>Requests in work</b>. A step that somebody else should do: open the map and press "Send to a colleague".</li>
         <li>Going on leave: <b>My account</b>, "Away": fill in "Last day away" and "Stand-in".</li>
       </ul>
     </div>

@@ -17,8 +17,8 @@
 .rm h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .rm h2:focus { outline: 2px solid transparent; }
 .rm-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
-.rm-title { flex: 1 1 22rem; min-width: 0; display: grid; gap: 6px; }
-.rm-line { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
+.rm-title { flex: 1 1 22rem; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.rm-line { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
 .rm-actions { flex-wrap: wrap; }
 .rm-start { justify-content: center; margin-top: 14px; }
 .rm-bar { width: min(100%, 440px); height: 8px; border-radius: 999px; background: var(--line-strong); overflow: hidden; }
@@ -102,10 +102,12 @@ button.rm-doc:hover { border-color: var(--ink-2); }
 
 /* ---------- on paper: one page, black on white ---------- */
 .t-print.is-measured { display: block; position: absolute; left: 0; top: 0; visibility: hidden; }
+/* reduced motion gives everything a transition of .01 ms (global.css): a size set by the script would be measured too late */
+.rm-print, .rm-print * { transition: none !important; }
 .rm-print { width: 1040px; color: #000; background: #fff; font: 400 13px/1.4 "Inter", Arial, sans-serif; }
 .t-print .rm-print h1 { margin: 0 0 4px; font: 700 22px/1.2 "Inter", Arial, sans-serif; color: #000; }
 .rm-print > p { margin: 0 0 14px; color: #000; }
-.rm-print .rm-boxes { gap: 34px 30px; }
+.rm-print .rm-boxes { gap: 34px 30px; grid-template-columns: repeat(var(--rm-cols, 5), minmax(0, 1fr)); }
 .rm-print .rm-board { padding-bottom: 20px; }
 .rm-print .rm-box { min-height: 96px; padding: 9px 11px; background: #fff; border: 1px solid #777; box-shadow: none; }
 .rm-print .rm-box.is-done, .rm-print .rm-client { border: 2px solid #000; }
@@ -158,7 +160,7 @@ button.rm-doc:hover { border-color: var(--ink-2); }
 .rm-pt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 20px; align-items: start; }
 .rm-pt-form, .rm-pt-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rm-pt-steps { list-style: none; margin: 0; padding: 0; }
-.rm-pt-step { display: grid; gap: 10px; padding: 14px 16px; }
+.rm-pt-step { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 10px; padding: 14px 16px; }
 .rm-pt-step.is-dragged { opacity: .5; }
 .rm-pt-step.is-over { box-shadow: 0 0 0 2px var(--accent); }
 .rm-pt-top { display: flex; align-items: center; gap: 6px; }

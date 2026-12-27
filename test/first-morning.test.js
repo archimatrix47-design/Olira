@@ -150,12 +150,13 @@ test('Help in the menu opens a guide true to today\'s tools: every button it nam
   const code = ['src/scripts/team/inbox.js', 'src/scripts/team/quote.js', 'src/scripts/team/compose.js', 'src/scripts/team/lists.js', 'src/scripts/team/outcome.js', 'src/scripts/team/buyers.js',
     'src/components/team/views/Inbox.astro', 'src/components/team/views/Account.astro', 'src/components/team/Workspace.astro', 'src/scripts/team/manager/people.js', 'src/scripts/team/manager/dashboard.js',
     'src/components/admin/views/StaffAccounts.astro', 'src/scripts/admin/team.js', 'src/components/admin/views/Company.astro', 'src/components/admin/views/Email.astro', 'src/components/admin/views/Logo.astro',
-    'src/components/admin/views/Certifications.astro', 'src/pages/admin.astro', 'src/scripts/admin/setup.js'].map(read).join('\n');
+    'src/components/admin/views/Certifications.astro', 'src/pages/admin.astro', 'src/scripts/admin/setup.js',
+    'src/scripts/team/map-tab.js', 'src/scripts/team/manager/orders-card.js', 'src/scripts/team/manager/patterns.js'].map(read).join('\n');
   const named = ['Accept this enquiry', 'Oldest first', 'Thank you, and a few details', 'Send email', 'Log contact', 'Phone call', 'Called, no answer', 'WhatsApp or Telegram',
     'Save and send', 'Save for later', 'Save the quote', 'I sent it another way', 'Add an enquiry', 'New order for this client', 'Last day away', 'Stand-in', 'Late', 'Due today', 'To accept',
     'Not handed out', 'knows this buyer', 'Team performance', 'Targets', 'Sending failed', 'Timeline', 'Away',
     'Needs attention', 'Create a strong password', 'Add person', 'Save changes', 'Add certification', 'Valid until', 'Main sales number', 'Office line', 'Try it on the website',
-    'Send a test email', 'Use the original logo', 'Marketing tags', 'AI access'];
+    'Send a test email', 'Use the original logo', 'Marketing tags', 'AI access', 'Requests in work', 'Steps of a request', 'Start the map', 'Send to a colleague', 'Won, not yet paid', 'Due this week', 'This is right'];
   for (const n of named) {
     assert.ok(team.includes(n) || adminHelp.includes(n), `the guide names "${n}"`);
     assert.ok(code.includes(n), `"${n}" is in the tools`);

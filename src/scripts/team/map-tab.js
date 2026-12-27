@@ -270,6 +270,14 @@ async function sendOn(l, s, ctx) {
 
 /* ---------- on paper ---------- */
 const PAPER = { w: 1040, h: 700 }; // A4 across, inside its margins
+/** The map on one page: as many columns as leave it the largest, then as small as it must be. */
+function fitPage(sheet, page) {
+  const at = (cols, z) => { page.style.setProperty('--rm-cols', String(cols)); page.style.setProperty('width', `${cols * 208}px`); page.style.setProperty('zoom', String(z)); const r = sheet.getBoundingClientRect(); return Math.min(PAPER.w / (r.width || 1), PAPER.h / (r.height || 1)); };
+  let cols = 5, z = 0;
+  for (const c of [5, 6, 7, 8]) { const fits = Math.min(1, at(c, 1)); if (fits > z + 0.02) { cols = c; z = fits; } }
+  // smaller words wrap in other places, so what fits is measured at its real size
+  for (let i = 0; i < 6; i++) { const room = at(cols, z); if (room >= 1) break; z *= room * 0.995; }
+}
 /** The map on one page, black on white: the lines that are done are thick, the others thin and dashed. */
 export function printMap(l, all) {
   const sheet = $('#printSheet'), board = mapBoard(l, clientBox(l, all, session.user?.id), { week: session.week });
@@ -277,8 +285,8 @@ export function printMap(l, all) {
   sheet.replaceChildren(page);
   // the lines are drawn from where the boxes stand, so the page stands out of sight for a moment
   sheet.classList.add('is-measured');
+  fitPage(sheet, page);
   board.__draw();
-  page.style.setProperty('zoom', String(Math.min(1, PAPER.w / Math.max(1, page.scrollWidth), PAPER.h / Math.max(1, page.scrollHeight))));
   sheet.classList.remove('is-measured');
   const title = document.title;
   document.title = `Map ${l.company || l.name || ''}`.trim();
