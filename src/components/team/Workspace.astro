@@ -133,6 +133,8 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
 
   <main id="teamMain" tabindex="-1">
     <a class="a-back" href="#menu">All sections</a>
+    <!-- WO-12: new enquiries since the list was loaded; pressing it loads them (scripts/team/news.js) -->
+    <button class="t-news" type="button" id="newsBar" aria-live="polite" hidden></button>
     {manager && <Dashboard />}
     <!-- INBOX: for the manager, every enquiry in both lines -->
     <Inbox manager={manager} pack={pack} team={team} />

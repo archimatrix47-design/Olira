@@ -1,5 +1,5 @@
 // Admin screen: the mail account the site sends from, and a test message.
-import { $, api, save } from './api.js';
+import { $, api, save, toast, formatDate } from './api.js';
 import { bindOnce, invalid } from './form-help.js';
 
 export async function showEmail() {
@@ -19,7 +19,23 @@ export async function showEmail() {
     }, 'Email settings saved.');
   }));
   bindOnce('emailTest', () => $('#emailTest').addEventListener('click', testEmail));
+  bindOnce('remindOn', () => $('#remindOn').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    try { await api('/api/admin/reminders', { method: 'POST', body: { on } }); toast(on ? 'Reminder emails are on.' : 'Reminder emails are off for everyone.'); }
+    catch (x) { e.target.checked = !on; toast(x.message, 'error'); }
+  }));
   loadEmail();
+  loadReminders();
+}
+
+/* WO-12: the one switch for all reminder emails, and when the cron job last ran */
+async function loadReminders() {
+  const box = $('#remindOn'), out = $('#remindRun');
+  try {
+    const r = await api('/api/admin/reminders');
+    box.checked = r.on;
+    out.textContent = r.lastRun ? `The reminder job last ran ${formatDate(r.lastRun)}.` : 'The reminder job has not run yet: until its cron job is set up in cPanel, only the hand-over email goes out.';
+  } catch { box.disabled = true; }
 }
 
 /* the saved settings, tried for real: the mail server's answer is shown as it is */

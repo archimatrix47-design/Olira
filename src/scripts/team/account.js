@@ -9,10 +9,16 @@ export function show() {
   $('#accountProfile').replaceChildren(
     ...[['Name', u.name], ['Email', u.email || 'Not set'], ['Role', u.roleLabel]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
   showAway();
+  showMorning();
   const form = $('#accountPassForm');
   if (bound) return;
   bound = true;
   bindAway();
+  $('#morningEmail').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    try { await api('/api/team/reminders', { method: 'POST', body: { morning: on } }); toast(on ? 'The morning email is on.' : 'The morning email is off.'); }
+    catch (x) { e.target.checked = !on; toast(x.message, 'error'); }
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const cur = $('#apCurrent'), next = $('#apNew'), again = $('#apNew2'), err = $('#apErr');
@@ -64,4 +70,14 @@ function bindAway() {
     try { await api('/api/team/away', { method: 'POST', body: { back: true } }); await loadAway(); showAway(); toast('Welcome back. Your enquiries are yours as before.'); }
     catch (x) { toast(x.message, 'error'); }
   });
+}
+
+/* ---------- the morning email (WO-12) ---------- */
+async function showMorning() {
+  const box = $('#morningEmail');
+  try {
+    const r = await api('/api/team/reminders');
+    box.checked = r.morning;
+    $('#morningNote').textContent = r.on ? 'You always get an email when the manager hands you an enquiry, and your team when an enquiry waits past the accept limit.' : 'The site administrator has switched reminder emails off for everyone for now. Your choice is kept for when they are on again.';
+  } catch (e) { box.disabled = true; }
 }

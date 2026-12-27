@@ -5,6 +5,7 @@
 import '../common.js'; // theme toggle and the live logo
 import '../admin/motion.js'; // keyboard or pointer, for motion decisions
 import { $, $$, api, useTokenKey, getToken, setToken, whenSessionExpires } from '../admin/api.js';
+import { startNews } from './news.js';
 import * as inbox from './inbox.js';
 import * as lists from './lists.js';
 import * as account from './account.js';
@@ -101,6 +102,7 @@ async function start() {
     login.hidden = true; panel.hidden = false;
     route();
     inbox.refreshCounts();
+    startNews(); // new enquiries appear without a reload (WO-12)
   } catch (e) {
     // Only a rejected session sends them back to sign in. A network blip keeps
     // the session and offers another go, instead of logging them out.

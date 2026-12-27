@@ -3,7 +3,8 @@
 // files on the enquiry. If the website cannot send, the same email opens in the
 // member's own mail app and can be logged on the timeline.
 import { h, api, toast, confirmDialog } from '../admin/api.js';
-import { detailsOf, GENERIC, unsentQuote } from '../../../lib/lead-rules.js';
+import { detailsOf, GENERIC, unsentQuote, sentQuote } from '../../../lib/lead-rules.js';
+import { dayKey } from '../../../lib/format.js';
 import { measuresIn, packingIn, coloursIn } from '../../../lib/buyer-words.js';
 import { money, unitMoney, unitFor, longDate } from '../../../lib/quote-rules.js';
 import { askedFor } from './buyer-groups.js';
@@ -50,12 +51,20 @@ export function templatesFor(l) {
   const noLogo = (l.bundle?.length && l.bundle.every((b) => b.colours === 0)) || (l.design && !l.design.hasLogo && !l.design.hasArtwork && !!(l.design.text1 || l.design.text2));
   const artwork = hasArtwork ? 'We have received your artwork and will send a mockup for your approval.' : noLogo ? '' : 'Please also send your logo as a PDF, AI, EPS or SVG file so we can prepare a mockup.';
   const complete = 'Thank you for your request. We have everything we need, and your quote follows.';
+  // two with a reason to answer (WO-12): only when the reason is true for this buyer
+  const sent = sentQuote(l), runsOut = sent && /^\d{4}-\d{2}-\d{2}$/.test(sent.validUntil || '') && sent.validUntil >= dayKey() ? longDate(sent.validUntil) : '';
+  const mockup = (l.files || []).filter((f) => f.kind === 'mockup' && f.source === 'team').at(-1);
   const common = {
     followup: {
       label: 'Follow up on a quote',
       subject: `Following up: ${product}`,
       body: `${hi}\n\nI am following up on our offer for ${product}. Do you have any questions, or shall we go ahead and reserve ${lineOf(l) === 'pack' ? 'production time' : 'volume'} for you?\n\n${signOff(l)}`,
     },
+    ...(runsOut ? { expiry: {
+      label: `Your quote runs out on ${runsOut}`,
+      subject: `Your quote ${sent.number} runs out on ${runsOut}`,
+      body: `${hi}\n\nOur quote ${sent.number} for ${product} is valid until ${runsOut}: until then the prices in it hold. If you would like to go ahead, reply to this email and we will confirm the next steps. If something should change, tell us and we will send a new version.\n\n${signOff(l)}`,
+    } } : {}),
   };
   if (lineOf(l) === 'pack') {
     return {
@@ -64,6 +73,12 @@ export function templatesFor(l) {
         subject: `Your request for ${product}`,
         body: [hi, missing.length ? `Thank you for your request. So we can quote accurately, could you confirm:\n${bullets(missing)}` : hasArtwork || noLogo ? complete : 'Thank you for your request. We have everything we need for the quote, and it follows.', artwork, signOff(l)].filter(Boolean).join('\n\n'),
       },
+      ...(mockup ? { ready: {
+        label: 'Your mockup is ready',
+        subject: `Your mockup is ready: ${product}`,
+        body: `${hi}\n\nYour mockup is ready: it is attached to this email. Please look at it and reply "Approved", or tell us what to change in the size, position or colours of the print. Once you approve it, we go on with your order.\n\n${signOff(l)}`,
+        attach: mockup.id,
+      } } : {}),
       mockup: {
         label: 'Mockup for approval',
         subject: `Mockup of your ${product}`,
@@ -129,6 +144,7 @@ export function composer(l, { onSent, draft } = {}) {
     subject.value = t.subject;
     body.value = withQuote(t.body);
     if (pdf && t === tpls.quote) pdf.checked = true;
+    if (t.attach) { const box = form.querySelector(`input[name=attach][value="${CSS.escape(t.attach)}"]`); if (box) box.checked = true; }
     body.dataset.fromTemplate = 'yes';
     body.focus();
   };

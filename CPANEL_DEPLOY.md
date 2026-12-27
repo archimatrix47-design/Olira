@@ -264,6 +264,7 @@ the first night's job cannot open its log.
 | Daily 03:15 | `/bin/sh /home/oliraagr/olira/scripts/backup-data.sh >> /home/oliraagr/olira-backups/backup.log` | Archives `~/olira-data`, `~/olira-uploads` and an export of the enquiry database to `~/olira-backups`, checks the archive, keeps 14 days. Successes go to `backup.log`; a failure is mailed (see "Backups") |
 | Daily 04:00 | `/bin/sh /home/oliraagr/olira/scripts/nightly-build.sh >> /home/oliraagr/olira-backups/nightly.log` | Rebuilds the pages from `~/olira-data` when the teams changed what they are built from that day (or once a week), so search engines and AI assistants read the catalogue as it is; then tells IndexNow. One run at a time; a build that fails keeps the old pages and is mailed (see "Nightly refresh") |
 | Every 10 minutes | `/bin/sh /home/oliraagr/olira/scripts/uptime-check.sh` | Mails once when `/api/health` stops answering "ok", once when it is back |
+| Every 15 minutes | `/bin/sh /home/oliraagr/olira/scripts/staff-reminders.sh >> /home/oliraagr/olira-backups/reminders.log` | The reminder emails to staff (WO-12): an enquiry waiting past its accept limit (in opening hours) and the 08:00 morning list, Monday to Saturday. Each email once (`~/olira-data/reminders-sent.json`); the admin's switch in Email delivery stops them all, and shows when the job last ran. Live app only: staging sends none |
 
 The uptime check runs on the same server: it catches the app failing, not the
 whole server going down. A free outside monitor watching

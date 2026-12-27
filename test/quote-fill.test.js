@@ -249,3 +249,30 @@ test('a quote says when it expires, by the day in Addis Ababa', async () => {
   assert.match(rows['Q-3'][4], /^\d+ \w+ \d{4}$/, 'a won deal does not expire');
   assert.equal(rows['Q-4'][4], 'No date');
 });
+
+test('two replies with a reason to answer (WO-12), offered only when the reason is true', async () => {
+  fakePage({ '/api/certifications': [] });
+  const { session } = await import('../src/scripts/team/session.js');
+  session.user = { id: 'u', name: 'Hana Tesfaye', role: 'pack', email: 'hana@example.com' };
+  const { templatesFor } = await import('../src/scripts/team/compose.js');
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const quoted = (validUntil) => ({ id: 'q', line: 'pack', name: 'Selam Bekele', product: 'Pizza boxes', status: 'quoted', createdAt: '2026-12-01T08:00:00Z',
+    quotes: [{ number: 'Q-26-007', at: '2026-12-02T08:00:00Z', currency: 'ETB', items: [{ item: 'Pizza box', qty: 1000, unit: 'pieces', price: 30 }], total: 30000, validUntil, sent: { at: '2026-12-02T09:00:00Z', how: 'email' } }],
+    activity: [] });
+  const t = templatesFor(quoted(day(5))).expiry;
+  assert.ok(t, 'a sent quote with a date to come');
+  assert.match(t.label, /^Your quote runs out on \d{1,2} \w+ \d{4}$/);
+  assert.match(t.subject, /^Your quote Q-26-007 runs out on /);
+  assert.match(t.body, /^Dear Selam,\n\nOur quote Q-26-007 for Pizza boxes is valid until /);
+  assert.equal(templatesFor(quoted(day(-2))).expiry, undefined, 'not once it has run out');
+  assert.equal(templatesFor(quoted('')).expiry, undefined, 'not without a date');
+  assert.equal(templatesFor({ ...quoted(day(5)), quotes: [{ ...quoted(day(5)).quotes[0], sent: null }] }).expiry, undefined, 'not for a quote that was never sent');
+
+  const lead = { id: 'm', line: 'pack', name: 'Selam Bekele', product: 'Kraft paper bags', status: 'read', createdAt: '2026-12-01T08:00:00Z' };
+  assert.equal(templatesFor(lead).ready, undefined, 'no mockup yet');
+  assert.equal(templatesFor({ ...lead, files: [{ id: 'f1', kind: 'mockup', source: 'client' }] }).ready, undefined, 'the buyer\'s own file is not our mockup');
+  const ready = templatesFor({ ...lead, files: [{ id: 'f1', kind: 'mockup', source: 'team' }, { id: 'f2', kind: 'mockup', source: 'team' }] }).ready;
+  assert.equal(ready.label, 'Your mockup is ready');
+  assert.equal(ready.attach, 'f2', 'the newest mockup goes with it');
+  assert.match(ready.body, /Your mockup is ready: it is attached to this email\./);
+});

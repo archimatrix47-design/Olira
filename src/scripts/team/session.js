@@ -5,6 +5,7 @@ import { STAGES, reorderOf } from '../../../lib/lead-rules.js';
 import { dayKey, dayStart } from '../../../lib/format.js';
 import { plan } from '../../../lib/follow-rules.js';
 import { DEFAULT_WEEK } from '../../../lib/working-time.js';
+import { seen } from './news.js';
 
 // line: 'agri' | 'pack' | 'manager'. oversees: a manager, who works both lines.
 export const session = { user: null, members: [], line: 'agri', oversees: false, week: DEFAULT_WEEK, away: [] }; // week: the working week, loaded at sign-in; away: who is away until when, with a stand-in (WO-13)
@@ -21,7 +22,7 @@ export async function leads(force = false) {
   if (!loading || force) {
     // a manager gets both lines; the server ignores the line for anyone else
     const url = session.oversees ? '/api/team/inquiries' : `/api/team/inquiries?line=${session.line}`;
-    loading = api(url).then((r) => { cache = Array.isArray(r.inquiries) ? r.inquiries : []; loading = null; return cache; })
+    loading = api(url).then((r) => { cache = Array.isArray(r.inquiries) ? r.inquiries : []; loading = null; seen(r.at); return cache; })
       .catch((e) => { loading = null; throw e; });
   }
   return loading;

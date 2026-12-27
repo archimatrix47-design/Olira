@@ -83,6 +83,8 @@ export async function show({ params }) {
     arrowKeys($('#inboxList'), '.t-row', (id) => select(id, { push: false }));
     // the buyer's own clock keeps running while the enquiry is open
     setInterval(() => $$('[data-time-in]').forEach((el) => { el.textContent = theirTime(el.dataset.timeIn); }), 20000);
+    // the quiet bar "1 new enquiry" was pressed (WO-12): the list changes now, not by itself
+    addEventListener('team:news-show', (e) => { if (e.detail?.view === 'inbox') load(true, { quiet: true }); });
     // coming back to the tab after a while picks up new enquiries without a click
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !$('[data-view="inbox"]').hidden && Date.now() - loadedAt > 60000) load(true, { quiet: true });

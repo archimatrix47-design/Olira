@@ -37,6 +37,7 @@
   "customer-list",
   "targets",
   "work-week",
+  "staff-reminders",
   "analytics",
   "confirmation-limits",
   "enquiries",
@@ -159,6 +160,7 @@
     "search-verification",
     "site-health",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "startup",
     "team-workspace",
@@ -256,7 +258,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "adminAuth",
@@ -520,7 +522,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "dataDir",
@@ -648,7 +650,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",
@@ -959,7 +961,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -1269,6 +1271,7 @@
     "admin-panel",
     "admin-sign-in",
     "admin-tools",
+    "staff-reminders",
     "staff-ui",
     "staging",
     "storage",
@@ -1281,6 +1284,7 @@
     "enquiries",
     "enquiry-work",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "startup",
     "work-moves"
@@ -1326,6 +1330,9 @@
    "calls": {
     "admin-tools": [
      "/api/admin/email-test"
+    ],
+    "staff-reminders": [
+     "/api/admin/reminders"
     ]
    },
    "sends": [],
@@ -1378,9 +1385,10 @@
     "product-pages",
     "site-shell",
     "staff-intake",
+    "staff-reminders",
     "work-moves"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "rateLimit",
@@ -1538,6 +1546,7 @@
     "site-basics",
     "staff-accounts",
     "staff-intake",
+    "staff-reminders",
     "staff-ui",
     "storage",
     "targets",
@@ -1557,6 +1566,7 @@
     "quote-pdf",
     "staff-accounts",
     "staff-intake",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "team-workspace",
@@ -1629,6 +1639,12 @@
      "name": "quotePdf",
      "from": "quote-pdf",
      "as": "quotePdf"
+    },
+    {
+     "name": "handedOver",
+     "from": "staff-reminders",
+     "as": "handedOver",
+     "late": true
     }
    ],
    "offers": [
@@ -1640,6 +1656,7 @@
    ],
    "routes": [
     "GET /api/team/inquiries",
+    "GET /api/team/news",
     "POST /api/team/inquiries/:id",
     "POST /api/team/inquiries/:id/undo",
     "POST /api/team/inquiries/:id/again",
@@ -1692,7 +1709,9 @@
     ]
    },
    "sends": [],
-   "hears": []
+   "hears": [
+    "team:news-show"
+   ]
   },
   "facts-spreadsheet": {
    "name": "Facts spreadsheet",
@@ -1891,6 +1910,7 @@
     "site-health",
     "site-log",
     "staff-intake",
+    "staff-reminders",
     "work-moves"
    ],
    "plugOrder": 18,
@@ -1973,6 +1993,7 @@
     "product-pages",
     "site-shell",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "work-moves",
@@ -1997,6 +2018,7 @@
     "product-pages",
     "site-shell",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "work-week"
@@ -2014,7 +2036,9 @@
     ]
    },
    "sends": [],
-   "hears": []
+   "hears": [
+    "team:news-show"
+   ]
   },
   "marketing-tags": {
    "name": "Marketing tags",
@@ -2189,7 +2213,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "distPath",
@@ -2941,6 +2965,7 @@
     "site-log",
     "staff-accounts",
     "staff-intake",
+    "staff-reminders",
     "storage",
     "web-guards"
    ],
@@ -3022,7 +3047,7 @@
     "admin-tools",
     "site-log"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -3101,7 +3126,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "dataDir",
@@ -3370,6 +3395,7 @@
     "enquiry-work",
     "site-basics",
     "site-shell",
+    "staff-reminders",
     "staff-ui",
     "storage",
     "web-guards",
@@ -3393,6 +3419,7 @@
     "quote-pdf",
     "social-links",
     "staff-intake",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "team-workspace",
@@ -3489,12 +3516,16 @@
     "enquiry-work",
     "site-basics",
     "site-shell",
+    "staff-reminders",
     "staff-ui",
     "work-week"
    ],
    "calls": {
     "enquiry-work": [
      "/api/team/inquiries"
+    ],
+    "staff-reminders": [
+     "/api/team/reminders"
     ],
     "work-moves": [
      "/api/team/away"
@@ -3525,6 +3556,7 @@
     "packaging-catalogue",
     "site-basics",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "storage"
    ],
@@ -3568,6 +3600,12 @@
      "name": "seen",
      "from": "enquiry-work",
      "as": "seen"
+    },
+    {
+     "name": "handedOver",
+     "from": "staff-reminders",
+     "as": "handedOver",
+     "late": true
     }
    ],
    "offers": [],
@@ -3594,6 +3632,135 @@
     ]
    },
    "sends": [],
+   "hears": []
+  },
+  "staff-reminders": {
+   "name": "Reminder emails to staff",
+   "does": "Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace.",
+   "kind": "sales",
+   "files": [
+    "lib/staff-reminders.js",
+    "scripts/staff-reminders.mjs",
+    "scripts/staff-reminders.sh",
+    "src/scripts/team/news.js"
+   ],
+   "tests": [
+    "test/staff-reminders.test.js",
+    "test/staff-reminders-server.test.js",
+    "test/fake-smtp.js"
+   ],
+   "data": [
+    "reminders.json",
+    "reminders-sent.json"
+   ],
+   "reads": [
+    "team.json",
+    "work-week.json",
+    "inquiries.json"
+   ],
+   "uses": [
+    "admin-sign-in",
+    "email",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "staging",
+    "storage",
+    "work-week"
+   ],
+   "usedBy": [
+    "email",
+    "enquiry-work",
+    "manager-reports",
+    "staff-accounts",
+    "staff-intake",
+    "team-workspace",
+    "work-moves"
+   ],
+   "plugOrder": 26,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "adminAuth",
+     "from": "admin-sign-in",
+     "as": "adminAuth"
+    },
+    {
+     "name": "sendEmail",
+     "from": "email",
+     "as": "sendEmail"
+    },
+    {
+     "name": "loadEmailConfig",
+     "from": "email",
+     "as": "loadEmailConfig"
+    },
+    {
+     "name": "workWeek",
+     "from": "work-week",
+     "as": "workWeek"
+    }
+   ],
+   "offers": [
+    "handedOver"
+   ],
+   "routes": [
+    "GET /api/team/reminders",
+    "POST /api/team/reminders",
+    "GET /api/admin/reminders",
+    "POST /api/admin/reminders"
+   ],
+   "guards": 0,
+   "imports": [
+    "email",
+    "enquiries",
+    "lead-store",
+    "site-basics",
+    "staff-ui",
+    "staging",
+    "storage",
+    "work-week"
+   ],
+   "calls": {
+    "enquiry-work": [
+     "/api/team/news"
+    ]
+   },
+   "sends": [
+    "team:news-show"
+   ],
    "hears": []
   },
   "staff-ui": {
@@ -3661,6 +3828,7 @@
     "social-links",
     "staff-accounts",
     "staff-intake",
+    "staff-reminders",
     "targets",
     "team-workspace",
     "work-moves",
@@ -3737,7 +3905,8 @@
     "admin-tools",
     "email",
     "lead-store",
-    "marketing-tags"
+    "marketing-tags",
+    "staff-reminders"
    ],
    "plugOrder": 2,
    "receives": [],
@@ -3768,7 +3937,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "PORT",
@@ -3854,7 +4023,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3940,6 +4109,7 @@
     "social-links",
     "staff-accounts",
     "staff-intake",
+    "staff-reminders",
     "startup",
     "static-site",
     "targets",
@@ -4076,6 +4246,7 @@
     "site-shell",
     "social-links",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "work-week"
@@ -4099,6 +4270,7 @@
     "site-shell",
     "social-links",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "targets",
     "work-week"
@@ -4290,6 +4462,7 @@
     "enquiry-work",
     "lead-store",
     "staff-accounts",
+    "staff-reminders",
     "staff-ui",
     "storage"
    ],
@@ -4369,6 +4542,12 @@
      "name": "seen",
      "from": "enquiry-work",
      "as": "seen"
+    },
+    {
+     "name": "onHanded",
+     "from": "staff-reminders",
+     "as": "handedOver",
+     "late": true
     }
    ],
    "offers": [
@@ -4424,6 +4603,7 @@
     "manager-reports",
     "site-data",
     "staff-accounts",
+    "staff-reminders",
     "team-workspace"
    ],
    "plugOrder": 25,

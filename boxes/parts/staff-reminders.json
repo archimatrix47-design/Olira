@@ -1,0 +1,40 @@
+{
+  "id": "staff-reminders",
+  "name": "Reminder emails to staff",
+  "does": "Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/staff-reminders.js",
+    "scripts/staff-reminders.mjs",
+    "scripts/staff-reminders.sh",
+    "src/scripts/team/news.js"
+  ],
+  "tests": [
+    "test/staff-reminders.test.js",
+    "test/staff-reminders-server.test.js",
+    "test/fake-smtp.js"
+  ],
+  "uses": [
+    "admin-sign-in",
+    "email",
+    "enquiries",
+    "enquiry-work",
+    "lead-store",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "staging",
+    "storage",
+    "work-week"
+  ],
+  "data": [
+    "reminders.json",
+    "reminders-sent.json"
+  ],
+  "reads": [
+    "team.json",
+    "work-week.json",
+    "inquiries.json"
+  ]
+}

@@ -17,10 +17,14 @@ import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
 import { api } from '../../admin/api.js';
 import { renderTargets } from '../targets.js';
+import { seen } from '../news.js';
 
 const view = () => $('[data-view="dashboard"]');
 
+let newsBound = false;
 export async function show() {
+  // the quiet bar "1 new enquiry" was pressed (WO-12)
+  if (!newsBound) { newsBound = true; addEventListener('team:news-show', (e) => { if (e.detail?.view === 'dashboard') { store.invalidate('inquiries'); load(); } }); }
   store.periodSelect(view().querySelector('[data-period]'), () => load());
   view().querySelector('[data-period]').value = String(store.getDays());
   await load();
@@ -32,6 +36,7 @@ async function load() {
   try {
     const [a, inbox, prods, bags, certs, tg] = await Promise.all([store.analytics(days), store.inquiries(), store.products().catch(() => []), store.packaging().catch(() => null), getJSON('/api/certifications').catch(() => null), api('/api/team/targets').catch(() => null)]);
     const leads = Array.isArray(inbox?.inquiries) ? inbox.inquiries : [];
+    seen(inbox?.at); // "anything new?" asks from here (WO-12)
     freshness(view(), a, days);
     renderKpis(a, leads, days);
     showTargets(tg?.targets || {}, leads);
