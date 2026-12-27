@@ -67,6 +67,9 @@ test.after(async () => { server?.close(); await smtp.close(); });
 const OPEN_TO_THE_ACCOUNTANT = new Set([
   'GET /api/team/me', // who am I
   'POST /api/team/password', // their own password
+  'GET /api/team/tax-and-bank', // their page
+  'POST /api/team/tax-and-bank', // VAT registration, rate, tax number
+  'POST /api/team/tax-and-bank/bank/:currency', // types bank details in; confirming them stays refused
 ]);
 /* Not behind the staff guard at all: signing in and out, and what the public pages ask. */
 const SIGNING = new Set(['POST /api/team/login', 'POST /api/admin/login', 'POST /api/admin/logout', 'GET /api/admin/verify']);

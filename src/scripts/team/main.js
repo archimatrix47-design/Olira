@@ -22,6 +22,7 @@ const VIEWS = {
   account: account.show,
   help: () => {}, // the guide is plain text in the page (SX-9)
 };
+if (ACCOUNTS || LINE === 'manager') VIEWS.taxbank = () => import('./tax-and-bank.js').then((m) => m.show());
 if (!ACCOUNTS) Object.assign(VIEWS, {
   inbox: inbox.show,
   followups: lists.showFollowups,
@@ -56,7 +57,7 @@ if (LINE === 'pack') {
   VIEWS.minimums = () => import('./minimums.js').then((m) => m.show());
   VIEWS.view3d = () => import('./package-3d.js').then((m) => m.show());
 }
-const HOME = LINE === 'manager' ? 'dashboard' : ACCOUNTS ? 'account' : 'inbox';
+const HOME = LINE === 'manager' ? 'dashboard' : ACCOUNTS ? 'taxbank' : 'inbox';
 
 const login = $('#teamLogin'), panel = $('#teamPanel'), signOut = $('#teamSignOut');
 const initialised = new Set();

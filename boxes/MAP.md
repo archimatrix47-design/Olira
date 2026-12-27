@@ -14,6 +14,7 @@ flowchart LR
   admin_sign_in["Admin sign-in"]
   email["Email delivery"]
   staff_accounts["Staff accounts"]
+  tax_and_bank["Tax and bank details"]
   marketing_tags["Marketing tags"]
   search_verification["Search verification"]
   certificates["Certificates"]
@@ -186,6 +187,10 @@ flowchart LR
   targets --> lead_store
   targets --> staff_accounts
   targets --> storage
+  tax_and_bank --> email
+  tax_and_bank --> staff_accounts
+  tax_and_bank --> storage
+  tax_and_bank --> web_guards
   thumbs --> storage
   web_guards --> storage
   web_guards -.-> ai_access
@@ -260,6 +265,7 @@ flowchart LR
 | **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
 | **staff-reminders** | Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, site-basics, staff-accounts, staff-ui, staging, storage, work-week | 4 | 4 |
 | **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, lead-store, scorecard, staff-accounts, staff-ui, storage | 2 | 5 |
+| **tax-and-bank** | Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. | email, quote-pdf, site-basics, staff-accounts, staff-ui, storage, web-guards | 5 | 4 |
 | **work-moves** | Moves enquiries between teams and people: to the other line, away with a stand-in, many handed out at once, and the work of someone who leaves handed back. | admin-sign-in, email, enquiries, enquiry-work, lead-store, request-map, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 6 | 1 |
 | **work-week** | The working week (opening hours, holidays, the follow-up limits of each line) that the manager edits, and the follow-up rules that count in it. | enquiry-work, request-map, staff-accounts, staff-ui, storage | 2 | 5 |
 
@@ -293,7 +299,7 @@ flowchart LR
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
 | **staff-ui** | What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard. | admin-sign-in, admin-tools, agri-catalogue, analytics, branding, certificates, contact, email, enquiry-work, marketing-tags, packaging-catalogue, social-links, staff-accounts | 0 | 12 |
-| **team-workspace** | The workspace page for each team, the manager and the accountant: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, work-week | 0 | 7 |
+| **team-workspace** | The workspace page for each team, the manager and the accountant: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, tax-and-bank, work-week | 0 | 7 |
 
 ## Tools
 

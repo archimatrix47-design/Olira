@@ -622,3 +622,22 @@ html[data-input="keyboard"] .t-card:active { transform: none; }
   .t-print .t-score-table .is-sub th { padding-left: 10px; }
   .t-print .t-score-print .t-score-foot { margin: 0 0 2px; font-size: 7.5pt; color: #333; }
 }
+
+/* ---------- tax and bank details: what quotes have now and what waits, beside each other (WO-30) ---------- */
+.t-tb-banks { display: grid; gap: 18px; }
+.t-tb-card { display: grid; gap: 14px; }
+.t-tb-card p { margin: 0; }
+.t-tb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.t-tb-head h2 { font-size: 1.0625rem; }
+.t-tb-head h2:focus { outline: none; }
+.t-tb .a-seg { justify-self: start; }
+.t-tb #tbTaxFacts { margin-top: 12px; }
+.t-tb-form { gap: 12px; }
+.t-tb-compare { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9375rem; }
+.t-tb-compare :is(th, td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.t-tb-compare thead th { font-size: .8125rem; font-weight: 600; color: var(--ink-2); border-bottom-color: var(--line-strong); }
+.t-tb-compare tbody th { font-size: .8125rem; font-weight: 500; color: var(--ink-2); }
+.t-tb-compare :is(th, td):first-child { width: 28%; }
+.t-tb-compare :is(th, td):last-child { padding-right: 0; }
+.t-tb-compare .is-other td:last-child { font-weight: 600; }
+.t-tb-compare small { display: block; font-size: .75rem; font-weight: 500; color: var(--ink-2); }

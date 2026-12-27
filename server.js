@@ -17,6 +17,7 @@ import { registerEmail } from './lib/email.js';
 import { registerIntegrations } from './lib/integrations.js';
 import { registerSearchVerification } from './lib/search-verification.js';
 import { registerStaffAccounts } from './lib/staff-accounts.js';
+import { registerTaxAndBank } from './lib/tax-and-bank.js';
 import { registerCertificates } from './lib/certificates.js';
 import { registerLeadStore } from './lib/lead-store.js';
 import { registerWorkspace } from './lib/workspace.js';
@@ -70,7 +71,10 @@ plug('staging', (a) => registerStaging(a));
 const { rateLimit, makeRateLimiter } = plug('web-guards', registerWebGuards, { distPath, connectSource: later('ai-access', 'connectSource', (req) => ai.connectSource(req)) });
 const { adminAuth, verifyTokenDetailed, generateToken, checkOrigin, isAdminRequest, adoptResetIfPresent, hasUsableAdminCredential, isLoginDisabled, disableLogin, tokenSecret } = plug('admin-sign-in', registerAdminAuth, { dataDir, writeJsonFile, audit, logError, makeRateLimiter });
 const { sendEmail, loadEmailConfig, initializeEmailConfig } = plug('email', registerEmail, { settingsPath, rateLimit, adminAuth, audit });
-const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
+const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails, accountsPeople } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
+
+/* ---------- what the accountant looks after ---------- */
+plug('tax-and-bank', registerTaxAndBank, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, teamAuth, accountsPeople, sendEmail, loadEmailConfig, makeRateLimiter });
 
 /* ---------- what the admin looks after ---------- */
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });

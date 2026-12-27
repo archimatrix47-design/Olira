@@ -1,0 +1,30 @@
+{
+  "id": "tax-and-bank",
+  "name": "Tax and bank details",
+  "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them.",
+  "kind": "sales",
+  "plugged": true,
+  "files": [
+    "lib/tax-and-bank.js",
+    "lib/bank-details.js",
+    "src/scripts/team/tax-and-bank.js",
+    "src/components/team/views/TaxAndBank.astro"
+  ],
+  "tests": [
+    "test/tax-and-bank.test.js",
+    "test/tax-and-bank-screen.test.js"
+  ],
+  "uses": [
+    "email",
+    "quote-pdf",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "web-guards"
+  ],
+  "data": [
+    "tax-and-bank.json"
+  ],
+  "reads": []
+}

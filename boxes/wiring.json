@@ -18,6 +18,7 @@
   "admin-sign-in",
   "email",
   "staff-accounts",
+  "tax-and-bank",
   "marketing-tags",
   "search-verification",
   "certificates",
@@ -262,7 +263,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "adminAuth",
@@ -416,7 +417,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 11,
+   "plugOrder": 12,
    "receives": [
     {
      "name": "dataDir",
@@ -540,7 +541,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "dataDir",
@@ -679,7 +680,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -795,7 +796,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 10,
+   "plugOrder": 11,
    "receives": [
     {
      "name": "dataDir",
@@ -901,7 +902,7 @@
     "staff-ui",
     "startup"
    ],
-   "plugOrder": 9,
+   "plugOrder": 10,
    "receives": [
     {
      "name": "dataDir",
@@ -1013,7 +1014,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -1103,7 +1104,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 17,
+   "plugOrder": 18,
    "receives": [
     {
      "name": "dataDir",
@@ -1204,7 +1205,7 @@
     "enquiry-work",
     "staff-intake"
    ],
-   "plugOrder": 23,
+   "plugOrder": 24,
    "receives": [
     {
      "name": "dataDir",
@@ -1346,6 +1347,7 @@
     "staff-reminders",
     "staff-ui",
     "startup",
+    "tax-and-bank",
     "work-moves"
    ],
    "plugOrder": 5,
@@ -1451,7 +1453,7 @@
     "staff-reminders",
     "work-moves"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "rateLimit",
@@ -1652,7 +1654,7 @@
     "work-moves",
     "work-week"
    ],
-   "plugOrder": 20,
+   "plugOrder": 21,
    "receives": [
     {
      "name": "dataDir",
@@ -2007,7 +2009,7 @@
     "targets",
     "work-moves"
    ],
-   "plugOrder": 18,
+   "plugOrder": 19,
    "receives": [
     {
      "name": "dataDir",
@@ -2174,7 +2176,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 7,
+   "plugOrder": 8,
    "receives": [
     {
      "name": "settingsPath",
@@ -2317,7 +2319,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "distPath",
@@ -2371,7 +2373,7 @@
     "site-data",
     "team-workspace"
    ],
-   "plugOrder": 12,
+   "plugOrder": 13,
    "receives": [
     {
      "name": "dataDir",
@@ -2491,7 +2493,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 13,
+   "plugOrder": 14,
    "receives": [
     {
      "name": "dataDir",
@@ -2701,7 +2703,7 @@
     "home-page",
     "team-workspace"
    ],
-   "plugOrder": 15,
+   "plugOrder": 16,
    "receives": [
     {
      "name": "dataDir",
@@ -2890,9 +2892,10 @@
     "web-guards"
    ],
    "usedBy": [
-    "enquiry-work"
+    "enquiry-work",
+    "tax-and-bank"
    ],
-   "plugOrder": 19,
+   "plugOrder": 20,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3007,7 +3010,7 @@
     "work-moves",
     "work-week"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",
@@ -3142,7 +3145,7 @@
     "targets",
     "team-workspace"
    ],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "dataDir",
@@ -3227,7 +3230,7 @@
    "usedBy": [
     "marketing-tags"
    ],
-   "plugOrder": 8,
+   "plugOrder": 9,
    "receives": [
     {
      "name": "rateLimit",
@@ -3389,6 +3392,7 @@
     "staff-intake",
     "staff-reminders",
     "storage",
+    "tax-and-bank",
     "web-guards"
    ],
    "plugOrder": null,
@@ -3483,7 +3487,7 @@
     "packaging-catalogue",
     "site-log"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "dataDir",
@@ -3575,7 +3579,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "dataDir",
@@ -3784,7 +3788,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 16,
+   "plugOrder": 17,
    "receives": [
     {
      "name": "dataDir",
@@ -3929,6 +3933,7 @@
     "staff-reminders",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "team-workspace",
     "work-moves",
     "work-week"
@@ -4003,6 +4008,7 @@
     }
    ],
    "offers": [
+    "accountsPeople",
     "readTeam",
     "resolveUser",
     "teamAuth",
@@ -4072,7 +4078,7 @@
     "customer-list",
     "enquiry-work"
    ],
-   "plugOrder": 22,
+   "plugOrder": 23,
    "receives": [
     {
      "name": "leads",
@@ -4195,7 +4201,7 @@
     "team-workspace",
     "work-moves"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",
@@ -4353,6 +4359,7 @@
     "staff-intake",
     "staff-reminders",
     "targets",
+    "tax-and-bank",
     "team-workspace",
     "work-moves",
     "work-week"
@@ -4461,7 +4468,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 38,
+   "plugOrder": 39,
    "receives": [
     {
      "name": "PORT",
@@ -4547,7 +4554,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 37,
+   "plugOrder": 38,
    "receives": [
     {
      "name": "uploadsDir",
@@ -4603,7 +4610,8 @@
     "confirmations.json",
     "backup-status.json",
     "nightly-status.json",
-    "scorecard.json"
+    "scorecard.json",
+    "tax-and-bank.json"
    ],
    "uses": [
     "site-basics"
@@ -4641,6 +4649,7 @@
     "startup",
     "static-site",
     "targets",
+    "tax-and-bank",
     "thumbs",
     "web-guards",
     "work-moves",
@@ -4705,7 +4714,7 @@
     "site-log",
     "team-workspace"
    ],
-   "plugOrder": 24,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",
@@ -4762,6 +4771,116 @@
    "sends": [],
    "hears": []
   },
+  "tax-and-bank": {
+   "name": "Tax and bank details",
+   "does": "Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them.",
+   "kind": "sales",
+   "files": [
+    "lib/tax-and-bank.js",
+    "lib/bank-details.js",
+    "src/scripts/team/tax-and-bank.js",
+    "src/components/team/views/TaxAndBank.astro"
+   ],
+   "tests": [
+    "test/tax-and-bank.test.js",
+    "test/tax-and-bank-screen.test.js"
+   ],
+   "data": [
+    "tax-and-bank.json"
+   ],
+   "reads": [],
+   "uses": [
+    "email",
+    "quote-pdf",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "web-guards"
+   ],
+   "usedBy": [
+    "team-workspace"
+   ],
+   "plugOrder": 7,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "audit",
+     "from": "storage",
+     "as": "audit"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
+    },
+    {
+     "name": "accountsPeople",
+     "from": "staff-accounts",
+     "as": "accountsPeople"
+    },
+    {
+     "name": "sendEmail",
+     "from": "email",
+     "as": "sendEmail"
+    },
+    {
+     "name": "loadEmailConfig",
+     "from": "email",
+     "as": "loadEmailConfig"
+    },
+    {
+     "name": "makeRateLimiter",
+     "from": "web-guards",
+     "as": "makeRateLimiter"
+    }
+   ],
+   "offers": [
+    "vatNow",
+    "forPaper"
+   ],
+   "routes": [
+    "GET /api/team/tax-and-bank",
+    "POST /api/team/tax-and-bank",
+    "POST /api/team/tax-and-bank/bank/:currency",
+    "POST /api/team/tax-and-bank/bank/:currency/answer",
+    "GET /api/team/quote-terms"
+   ],
+   "guards": 0,
+   "imports": [
+    "quote-pdf",
+    "site-basics",
+    "staff-accounts",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "team-workspace": {
    "name": "Team workspace",
    "does": "The workspace page for each team, the manager and the accountant: its sections and sign-in check.",
@@ -4797,6 +4916,7 @@
     "staff-reminders",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "work-week"
    ],
    "usedBy": [],
@@ -4823,6 +4943,7 @@
     "staff-reminders",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {
@@ -4865,7 +4986,7 @@
     "packaging-catalogue",
     "product-pages"
    ],
-   "plugOrder": 14,
+   "plugOrder": 15,
    "receives": [
     {
      "name": "dataDir",
@@ -4937,6 +5058,7 @@
     "search-verification",
     "staff-accounts",
     "staff-intake",
+    "tax-and-bank",
     "work-moves"
    ],
    "plugOrder": 3,
@@ -5029,7 +5151,7 @@
     "manager-reports",
     "staff-accounts"
    ],
-   "plugOrder": 21,
+   "plugOrder": 22,
    "receives": [
     {
      "name": "dataDir",
@@ -5179,7 +5301,7 @@
     "staff-reminders",
     "team-workspace"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "dataDir",

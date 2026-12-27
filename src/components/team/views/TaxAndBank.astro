@@ -1,0 +1,54 @@
+---
+// Tax and bank details (WO-30): the accountant's page, and the manager's to confirm on.
+// Filled in by scripts/team/tax-and-bank.js.
+---
+<section class="a-view" data-view="taxbank" aria-labelledby="h-taxbank" hidden>
+  <div class="a-head">
+    <div>
+      <h1 id="h-taxbank">Tax and bank details</h1>
+      <p>They stand on quotes only: on the printed sheet and on the PDF. The website never shows them, and neither do the lists and reports here.</p>
+    </div>
+  </div>
+  <p class="a-note" id="tbWho" aria-live="polite"></p>
+  <div class="a-settings t-tb">
+    <div class="a-card" id="tbTaxRead" hidden>
+      <h2>VAT and tax number</h2>
+      <dl class="t-facts" id="tbTaxFacts"></dl>
+    </div>
+    <form class="a-form" id="tbTaxForm" novalidate hidden>
+      <div class="a-card a-group">
+        <h2>VAT and tax number</h2>
+        <div class="a-field" role="radiogroup" aria-labelledby="tbRegistered" aria-describedby="tbRegisteredHint">
+          <span class="a-label" id="tbRegistered">Is Olira registered for VAT?</span>
+          <div class="a-seg">
+            <label><input type="radio" name="registered" value="yes"><span>Yes</span></label>
+            <label><input type="radio" name="registered" value="no"><span>No</span></label>
+          </div>
+          <p class="hint" id="tbRegisteredHint"></p>
+        </div>
+        <div class="a-field">
+          <label for="tbRate">VAT rate, in percent</label>
+          <input class="input num" id="tbRate" name="rate" inputmode="decimal" autocomplete="off" maxlength="6" aria-describedby="tbRateHint">
+          <p class="hint" id="tbRateHint">The percentage Olira adds to a sale. Look it up in the tax rules that hold today: nothing is filled in for you. Quotes made before a change keep their own rate.</p>
+        </div>
+        <div class="a-field">
+          <label for="tbTaxNumber">Tax number</label>
+          <input class="input" id="tbTaxNumber" name="taxNumber" autocomplete="off" maxlength="30" aria-describedby="tbTaxNumberHint">
+          <p class="hint" id="tbTaxNumberHint">The taxpayer number (TIN) from Olira's registration paper. It stands on every new quote.</p>
+        </div>
+        <div class="a-field t-tb-err" hidden><p class="err" id="tbTaxErr" role="alert"></p></div>
+        <p class="a-note" id="tbTaxSaved"></p>
+      </div>
+      <div class="a-actions a-savebar"><span class="a-dirty a-grow">Unsaved changes</span><button class="btn btn-primary" type="submit">Save</button></div>
+    </form>
+    <div class="a-card">
+      <h2>Bank details, two people for every change</h2>
+      <p class="a-note">One person types them in, a manager confirms them. Until then quotes keep what they had. Whoever typed something in can never confirm it. A letter asking to pay to another account is the usual way to steal a payment, so check a new number with the bank's own paper, and tell buyers in person or by phone that Olira's account does not change by email.</p>
+    </div>
+    <div class="t-tb-banks" id="tbBanks"></div>
+    <div class="a-card">
+      <h2>What was changed</h2>
+      <ul class="a-rows" id="tbLog"></ul>
+    </div>
+  </div>
+</section>
