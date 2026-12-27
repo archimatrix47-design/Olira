@@ -768,6 +768,16 @@
      "as": "readTeam"
     },
     {
+     "name": "accountsPeople",
+     "from": "staff-accounts",
+     "as": "accountsPeople"
+    },
+    {
+     "name": "numbersInForce",
+     "from": "tax-and-bank",
+     "as": "numbersInForce"
+    },
+    {
      "name": "seen",
      "from": "enquiry-work",
      "as": "seen"
@@ -1298,12 +1308,16 @@
    "uses": [
     "admin-panel",
     "admin-sign-in",
+    "email",
+    "notices",
     "site-basics",
     "site-data",
     "site-shell",
     "social-links",
+    "staff-accounts",
     "staff-ui",
     "storage",
+    "tax-and-bank",
     "web-guards"
    ],
    "usedBy": [
@@ -1339,6 +1353,11 @@
      "as": "audit"
     },
     {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
      "name": "adminAuth",
      "from": "admin-sign-in",
      "as": "adminAuth"
@@ -1362,6 +1381,21 @@
      "name": "readSocialLinks",
      "from": "social-links",
      "as": "readSocialLinks"
+    },
+    {
+     "name": "sendEmail",
+     "from": "email",
+     "as": "sendEmail"
+    },
+    {
+     "name": "loadEmailConfig",
+     "from": "email",
+     "as": "loadEmailConfig"
+    },
+    {
+     "name": "managerEmails",
+     "from": "staff-accounts",
+     "as": "managerEmails"
     }
    ],
    "offers": [
@@ -1376,10 +1410,12 @@
    "guards": 0,
    "imports": [
     "admin-panel",
+    "notices",
     "site-basics",
     "site-data",
     "social-links",
-    "staff-ui"
+    "staff-ui",
+    "tax-and-bank"
    ],
    "calls": {},
    "sends": [],
@@ -1561,6 +1597,7 @@
     "admin-panel",
     "admin-tools",
     "certificates",
+    "contact",
     "enquiries",
     "enquiry-work",
     "staff-accounts",
@@ -1970,6 +2007,11 @@
      "name": "accountsInForce",
      "from": "tax-and-bank",
      "as": "accountsInForce"
+    },
+    {
+     "name": "companyAddress",
+     "from": "contact",
+     "as": "companyAddress"
     },
     {
      "name": "handedOver",
@@ -2593,7 +2635,8 @@
     "lib/notices.js"
    ],
    "tests": [
-    "test/white-hat-6.test.js"
+    "test/white-hat-6.test.js",
+    "test/white-hat-7.test.js"
    ],
    "data": [],
    "reads": [],
@@ -2601,9 +2644,12 @@
     "site-basics"
    ],
    "usedBy": [
+    "contact",
     "email",
     "enquiry-work",
+    "request-map",
     "staff-accounts",
+    "staff-intake",
     "staff-reminders",
     "tax-and-bank",
     "work-moves"
@@ -3409,6 +3455,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "notices",
     "site-basics",
     "staff-accounts",
     "staff-reminders",
@@ -3516,6 +3563,7 @@
    "imports": [
     "enquiries",
     "enquiry-work",
+    "notices",
     "site-basics",
     "staff-accounts",
     "staff-ui",
@@ -4360,6 +4408,7 @@
     "ai-worker",
     "analytics",
     "certificates",
+    "contact",
     "customer-list",
     "email",
     "enquiries",
@@ -4513,6 +4562,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "notices",
     "packaging-catalogue",
     "site-basics",
     "staff-accounts",
@@ -4583,6 +4633,7 @@
    "imports": [
     "enquiries",
     "enquiry-work",
+    "notices",
     "site-basics",
     "staff-accounts",
     "staff-ui"
@@ -5263,6 +5314,7 @@
    ],
    "usedBy": [
     "ai-worker",
+    "contact",
     "enquiry-work",
     "manager-reports",
     "quote-pdf",
@@ -5332,6 +5384,7 @@
     "vatNow",
     "forPaper",
     "accountsInForce",
+    "numbersInForce",
     "tryAgain"
    ],
    "routes": [

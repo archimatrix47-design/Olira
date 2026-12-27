@@ -136,7 +136,7 @@ function card(c) {
 }
 
 /** An email about this change did not leave yet: said here until it did (SEC-31). */
-const untold = (c) => (state.untold[c] ? h('p', { class: 'a-note t-tb-untold' }, `${state.untold[c] === 'waits' ? 'No email about this has left yet.' : 'No email about the last change has left yet.'} The website keeps trying for a week. Until then, tell the others yourself.`) : null);
+const untold = (c) => (state.untold[c] ? h('p', { class: 'a-note t-tb-untold' }, `${state.untold[c] === 'waits' ? 'No email about this has left yet.' : 'No email about the last change has left yet.'} ${state.gaveUp?.includes(c) ? 'The website tried for a week. Tell the others yourself.' : 'The website keeps trying for a week. Until then, tell the others yourself.'}`) : null);
 
 /**
  * Confirming needs the last four signs from the bank's paper: a press alone, also the second of a double
@@ -182,7 +182,7 @@ function form(c, v) {
   return f;
 }
 const send = (path, body) => api(`/api/team/tax-and-bank${path}`, { method: 'POST', body });
-const WAIT_MAIL = { told: 'An email about it left.', part: 'An email about it left, but not to everybody.', lately: 'They had an email about these bank details in the last hour.', going: 'The email is still on its way: if nobody hears of it, tell them yourself.', none: 'No email left: the mail server took none. The website tries again, but tell them yourself.', 'no mail': 'Email is not set up on this website, so tell them yourself.' };
+const WAIT_MAIL = { told: 'An email about it left.', part: 'An email about it left, but not to everybody.', own: 'Only the one who typed it in got the email. The website tries again, but tell the others yourself.', lately: 'They had an email about these bank details in the last hour.', going: 'The email is still on its way: if nobody hears of it, tell them yourself.', none: 'No email left: the mail server took none. The website tries again, but tell them yourself.', 'no mail': 'Email is not set up on this website, so tell them yourself.' };
 /** After a change was typed in: who has to confirm it, and whether they hear of it by email. */
 function saved(c) {
   const w = state.waiting[c];
@@ -201,7 +201,7 @@ async function run(c, fn, ok) {
   catch (x) { if (x.data?.code === 'four') return x.message; toast(x.message, 'error'); if (x.status === 409) { const r = await api('/api/team/tax-and-bank').catch(() => null); if (r) close(c, r); } }
 }
 /** What a confirmed change says: what is on quotes now, and whether the others heard of it. */
-export const confirmed = (c, on, mail) => `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry ${on ? 'these' : 'no'} bank details from now on. ${{ told: 'The others got an email.', part: 'An email left, but not to everybody.', going: 'The email to the others is still on its way.', none: 'No email left: the mail server took none. The website tries again, but tell the others yourself.', nobody: 'Nobody else could be told: there is no other manager and no accountant.', 'no mail': 'Email is not set up on this website, so tell the other managers and the accountant yourself.' }[mail] || ''}`.trim();
+export const confirmed = (c, on, mail) => `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry ${on ? 'these' : 'no'} bank details from now on. ${{ told: 'The others got an email.', part: 'An email left, but not to everybody.', own: 'Only the one who typed it in got the email. The website tries again, but tell the others yourself.', going: 'The email to the others is still on its way.', none: 'No email left: the mail server took none. The website tries again, but tell the others yourself.', nobody: 'Nobody else could be told: there is no other manager and no accountant.', 'no mail': 'Email is not set up on this website, so tell the other managers and the accountant yourself.' }[mail] || ''}`.trim();
 const answer = (c, w, yes, four) => run(c, () => send(`/bank/${c}/answer`, { id: w.id, confirm: yes, ...(yes && { four }) }), yes ? (r) => confirmed(c, !!w.value, r.mail) : 'Refused. Quotes keep what they had.');
 const back = (c) => run(c, () => send(`/bank/${c}`, { back: true }), 'Taken back. Quotes keep what they had.');
 async function takeOff(c) {

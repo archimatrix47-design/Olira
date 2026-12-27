@@ -8,7 +8,8 @@
     "lib/notices.js"
   ],
   "tests": [
-    "test/white-hat-6.test.js"
+    "test/white-hat-6.test.js",
+    "test/white-hat-7.test.js"
   ],
   "uses": [
     "site-basics"

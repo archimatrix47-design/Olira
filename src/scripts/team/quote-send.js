@@ -6,7 +6,7 @@ import { askingAboutAccount } from './other-account.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { sentOf } from '../../../lib/lead-rules.js';
 import { SENT_ANOTHER_WAY, money, unitMoney, longDate, renewedQuote } from '../../../lib/quote-rules.js';
-import { payable, vatRows, howToAccept, NOT_AN_INVOICE, waitsForVat, mailWaitsForVat, PAPER } from '../../../lib/vat.js';
+import { payable, lineAmount, vatRows, howToAccept, NOT_AN_INVOICE, waitsForVat, mailWaitsForVat, PAPER } from '../../../lib/vat.js';
 import { helloText } from './buyer-groups.js';
 import { isEmail } from '../../../lib/text.js';
 
@@ -38,7 +38,7 @@ export async function settle(l, q, how, text) {
 export function quoteText(q) {
   if (!q) return '';
   const cash = (n) => money(q.currency, n);
-  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${unitMoney(q.currency, it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${cash(it.qty * it.price)}`);
+  const lines = q.items.map((it) => `${it.item}${it.detail ? ` (${it.detail})` : ''}: ${Number(it.qty).toLocaleString('en-US')} ${it.unit || ''} at ${unitMoney(q.currency, it.price)} per ${it.unit ? it.unit.replace(/s$/i, '') : 'unit'} = ${cash(q.paper >= PAPER ? lineAmount(it) : it.qty * it.price)}`);
   if (q.extra) lines.push(`${q.extraLabel || 'Other charges'}: ${cash(q.extra)}`);
   const t = q.terms || {};
   const terms = [

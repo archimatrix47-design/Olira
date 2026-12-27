@@ -90,8 +90,8 @@ async function submit(e) {
   await save(form.querySelector('button[type=submit]'), async () => {
     try { res = await api('/api/contact-details', { method: 'POST', body }); } catch (x) {
       // the server checks the digits too; it names the number it refused (the message itself is shown once, by save)
-      const field = PHONES.find(([name]) => name === x.field);
-      if (field) { const el = $(field[1]); el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); el.focus(); }
+      const phone = PHONES.find(([name]) => name === x.field), el = phone ? $(phone[1]) : x.field && form.elements[x.field];
+      if (el) { el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); el.focus(); el.scrollIntoView({ block: 'center' }); }
       throw x;
     }
   }); // the line under the form says it was saved, with what visitors now see

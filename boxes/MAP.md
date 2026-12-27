@@ -75,6 +75,7 @@ flowchart LR
   ai_worker --> packaging_catalogue
   ai_worker --> staff_accounts
   ai_worker --> storage
+  ai_worker --> tax_and_bank
   ai_worker --> web_guards
   ai_worker --> work_week
   analytics --> admin_sign_in
@@ -94,7 +95,9 @@ flowchart LR
   confirmation_limits --> admin_sign_in
   confirmation_limits --> storage
   contact --> admin_sign_in
+  contact --> email
   contact --> social_links
+  contact --> staff_accounts
   contact --> storage
   contact --> web_guards
   customer_list --> lead_store
@@ -117,6 +120,7 @@ flowchart LR
   enquiries --> work_week
   enquiry_work --> agri_catalogue
   enquiry_work --> certificates
+  enquiry_work --> contact
   enquiry_work --> email
   enquiry_work --> lead_store
   enquiry_work --> packaging_catalogue
@@ -256,7 +260,7 @@ flowchart LR
 | **admin-tools** | The admin activity log, a test email, the site health card and the overview counts. | admin-sign-in, analytics, email, lead-store, site-health, staff-ui, staging, storage, web-guards | 7 | 4 |
 | **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
 | **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, packaging-catalogue, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 5 | 10 |
-| **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, site-basics, site-data, site-shell, social-links, staff-ui, storage, web-guards | 4 | 10 |
+| **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, email, notices, site-basics, site-data, site-shell, social-links, staff-accounts, staff-ui, storage, tax-and-bank, web-guards | 4 | 10 |
 | **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 5 |
 | **search-verification** | Proves to Google and others that the site is ours. | admin-sign-in, marketing-tags, storage, web-guards | 3 | 1 |
 
@@ -287,8 +291,8 @@ flowchart LR
 | **old-requests** | What the Privacy page promises: the requests whose last contact is more than 3 years ago, for the manager to look at, tick and delete. | customer-list, enquiries, enquiry-work, lead-store, privacy, staff-accounts, staff-intake, staff-ui, storage, web-guards | 2 | 2 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-basics, site-shell, staff-ui | 0 | 2 |
 | **quote-pdf** | Makes a saved quote into a PDF, with the same words and total as the printed sheet, for staff to check and for the email to the buyer. | branding, contact, enquiry-work, image-upload, lead-store, staff-accounts, storage, tax-and-bank, web-guards | 2 | 15 |
-| **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, site-basics, staff-accounts, staff-reminders, staff-ui, storage, tax-and-bank, web-guards, work-week | 9 | 12 |
-| **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
+| **request-map** | A map for each request: the client, its steps, who does each, the documents and what is missing. The patterns for exports and packaging, by the manager. | enquiries, enquiry-work, lead-store, notices, site-basics, staff-accounts, staff-reminders, staff-ui, storage, tax-and-bank, web-guards, work-week | 9 | 12 |
+| **staff-intake** | Clients who do not come through the website: staff add a caller, a WhatsApp message or a walk-in as an enquiry, by hand. | customer-list, enquiries, enquiry-work, lead-store, notices, packaging-catalogue, site-basics, staff-accounts, staff-reminders, staff-ui, storage, web-guards | 1 | 2 |
 | **staff-reminders** | Tells staff by email what needs them: the enquiry handed to them, enquiries waiting past the accept limit, and the morning list (sent by a cron script, each once); and the quiet bar for new enquiries in the workspace. | admin-sign-in, email, enquiries, enquiry-work, lead-store, notices, request-map, site-basics, staff-accounts, staff-ui, staging, storage, work-week | 4 | 4 |
 | **targets** | The month's targets per line, set month by month on the manager's Targets screen, and progress against them. | enquiry-work, lead-store, scorecard, site-basics, staff-accounts, staff-ui, storage | 2 | 5 |
 | **tax-and-bank** | Whether Olira is registered for VAT, the rate, the tax number and the bank details that stand on quotes: typed in by the accountant, bank details used only after a manager confirms them. And VAT on a quote in birr, worked out in one place. | email, notices, quote-pdf, site-basics, staff-accounts, staff-ui, storage, web-guards | 5 | 7 |

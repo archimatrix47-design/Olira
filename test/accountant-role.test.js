@@ -167,7 +167,7 @@ test('from a team to the accountant: what they hold is let go first, and their o
   assert.match(JSON.stringify(l.activity), /Dawit: they do the accounts now/);
   await settle();
   assert.ok(smtp.mails.some((m) => m.to.includes('hana@example.com') && /went back to To accept/.test(m.subject)), 'the team is told');
-  assert.ok(!smtp.mails.some((m) => m.to.includes('dawit@example.com')), 'they are not on the team any more');
+  assert.deepEqual(smtp.mails.filter((m) => m.to.includes('dawit@example.com')).map((m) => m.subject), ['Your Olira staff account has another role now'], 'nothing of the team: they are not on it any more');
   assert.equal((await call('GET', '/api/team/inquiries', dawit.token)).status, 401, 'the old session is over');
   const now = await signIn('dawit@example.com');
   assert.equal((await call('GET', '/api/team/inquiries', now)).status, 403);

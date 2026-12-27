@@ -3,7 +3,7 @@
 // enquiry", "New order for this client" or "Someone else" (an office phone is shared). A name and
 // one line are enough to save; the rest can follow. The client gets no email from this.
 import { h, api, toast } from '../admin/api.js';
-import { session, leads, putLead, teamOf, LINE_LABEL, LINE_NAME } from './session.js';
+import { session, notTold, leads, putLead, teamOf, LINE_LABEL, LINE_NAME } from './session.js';
 import { whoIsIt } from './buyer-groups.js';
 import { WAYS, PROMISES } from '../../../lib/lead-rules.js';
 import { dayKey } from '../../../lib/format.js';
@@ -139,7 +139,7 @@ export async function openAddEnquiry({ prefill = {}, onAdded } = {}) {
       const r = await api('/api/team/new-enquiry', { method: 'POST', body });
       putLead(r.inquiry);
       const added = await upload(r.inquiry, files.files);
-      toast(`Added: ${r.inquiry.name}${added ? `, with ${added} file${added === 1 ? '' : 's'}` : ''}. ${r.inquiry.assignee ? 'You can quote it now.' : 'It waits in Not handed out.'}`);
+      toast(`Added: ${r.inquiry.name}${added ? `, with ${added} file${added === 1 ? '' : 's'}` : ''}. ${r.inquiry.assignee ? 'You can quote it now.' : 'It waits in Not handed out.'}${notTold(r.told)}`, notTold(r.told) ? 'error' : undefined);
       dlg.close(); onAdded?.(added ? (await leads()).find((x) => x.id === r.inquiry.id) || r.inquiry : r.inquiry);
     } catch (x) {
       warn.textContent = x.message;

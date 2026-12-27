@@ -37,7 +37,6 @@ const req = (method, p, { token, body, form, from } = {}) => fetch(base + p, {
   signal: AbortSignal.timeout(5000),
 });
 const adminToken = async () => (await (await req('POST', '/api/admin/login', { body: { password: 'test_admin_password_123' } })).json()).token;
-const timed = async (fn) => { const t = performance.now(); const r = await fn(); return [r, performance.now() - t]; };
 
 test('a file of empty HTML comments is checked in a moment, real SVG still recognised', () => {
   for (const n of [30, 60, 585]) {
@@ -51,12 +50,15 @@ test('a file of empty HTML comments is checked in a moment, real SVG still recog
 });
 
 test('a very long email address is refused at once, not matched', async () => {
-  // measured 27 Dec 2026: matching this address takes 3.4 s, refusing it by its length under 0.1 ms. The limit
-  // stands between the two, far enough from both that a busy computer raises no false alarm (300 ms did)
+  // measured 27 Dec 2026: matching this address takes 3.4 s of computing, refusing it by its length next to
+  // nothing. Counted is the computing of this process, not the time on the clock: that also grows when the
+  // computer is busy with something else (300 ms and 1500 ms on the clock both raised false alarms)
   const email = 'a@' + 'a.'.repeat(50000) + '@';
-  const [r, ms] = await timed(() => req('POST', '/api/inquiry', { body: { name: 'Long Mail', email, message: 'x' } }));
+  await req('POST', '/api/inquiry', { body: { name: 'First One', email: 'not an address', message: 'x' } }); // what is loaded once is loaded
+  const before = process.cpuUsage(), r = await req('POST', '/api/inquiry', { body: { name: 'Long Mail', email, message: 'x' } });
+  const { user, system } = process.cpuUsage(before), ms = (user + system) / 1000;
   assert.equal(r.status, 400);
-  assert.ok(ms < 1500, `took ${ms.toFixed(0)} ms`);
+  assert.ok(ms < 1500, `took ${ms.toFixed(0)} ms of computing`);
   assert.equal((await req('POST', '/api/inquiry', { body: { name: 'Fine Buyer', email: 'fine@example.com', message: 'A price for sesame, please.' } })).status !== 400, true, 'a normal address still passes');
 });
 

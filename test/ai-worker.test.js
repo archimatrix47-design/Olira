@@ -94,6 +94,8 @@ test.before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
   admin = (await call('POST', '/api/admin/login', null, { password: process.env.ADMIN_PASSWORD })).token;
   boss = await member('Meron', 'manager'); hana = await member('Hana', 'pack'); abebe = await member('Abebe', 'agri');
+  // these accounts have been here for a while: a new one may not name another bank account at all (SEC-35)
+  const team = read('team.json'); for (const m of team.members) delete m.adminSetAt; write('team.json', team);
 });
 test.after(async () => { server?.close(); await smtp.close(); });
 
@@ -635,6 +637,31 @@ test('an answer that names a bank account is refused and never offered, and a pe
   r = await reply({ body: mine, otherAccount: true });
   assert.equal(r.status, 200, r.text);
   assert.equal(lead(id).activity.find((x) => x.type === 'reply').ai.as, 'corrected');
+});
+
+test('SEC-38: a draft that speaks of money, or not in plain words, is opened in the form first: one press does not send it', async () => {
+  await begin({ 'first-answer': 'ask' });
+  const id = await arrive(), [j] = await jobs();
+  assert.equal((await hand(j.id, { subject: 'Your request', body: 'Dear [CLIENT NAME],\n\nPlease hand the cash to our driver.\n\n[YOUR NAME]' })).status, 200);
+  await settle(); smtp.clear();
+  const [d] = await drafts(id), send = (more) => call('POST', `/api/team/inquiries/${id}/reply`, hana.token, { subject: d.subject, body: d.body, draft: d.id, ...more });
+  assert.deepEqual([d.asIs, d.problems, d.why], [false, [], 'Open it in the form and send it from there: it says "cash".']);
+  const three = await Promise.all([send({ asIs: true }), send({ asIs: true }), send({ asIs: true })]);
+  assert.deepEqual(three.map((r) => [r.status, r.code]), Array(3).fill([409, 'draft_changed']));
+  await settle(); assert.deepEqual(smtp.mails, []);
+  assert.equal((await send({})).status, 200, 'a person who read it in the form may send it');
+});
+
+test('SEC-37: the worker sees neither Olira\'s own account and tax numbers nor the accountant\'s name', async () => {
+  const tigist = await member('Tigist', 'accountant');
+  write('tax-and-bank.json', { tax: { taxNumber: '0012345678' }, bank: { ETB: { value: { bank: 'Example Bank', branch: '', name: 'Example Trading', account: '0000-0000-1111', swift: '' }, confirmed: { at: new Date().toISOString(), by: { id: 'x', name: 'X' } } } }, waiting: {}, log: [], decided: [] });
+  await begin({ 'first-answer': 'ask' }, { see: { text: true } });
+  const id = await arrive({ message: 'Is your account 0000 0000 1111 at the bank, and your tax number 0012345678? Tigist told me so.' });
+  const [j] = await jobs(), all = JSON.stringify(j);
+  assert.ok(j && lead(id), 'there is a job');
+  assert.match(all, /account \[BANK ACCOUNT\] at the bank, and your tax number \[BANK ACCOUNT\]\? \[COLLEAGUE\] told me so/);
+  assert.doesNotMatch(all, /0000 0000|0012345678|Tigist/);
+  await call('DELETE', `/api/admin/team/${tigist.id}`, admin); fs.rmSync(path.join(tmp, 'tax-and-bank.json'));
 });
 
 /* ================= never, with the worker's own key ================= */
