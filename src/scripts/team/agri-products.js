@@ -10,6 +10,8 @@ import { fillFirst } from './fill-first.js';
 import { SPEC_FIELDS, exportGaps } from '../../../lib/agri-spec.js';
 import { thumbUrl } from '../../../lib/thumb-url.js';
 import { mountFactsImport } from './facts-import.js';
+import { unlistedCerts } from './unlisted-certs.js';
+import { pagesRefresh } from './pages-refresh.js';
 
 let items = [];
 let editingId = null;
@@ -27,12 +29,13 @@ export async function show() {
       onSaved: load,
     });
   }
+  pagesRefresh();
   await load();
 }
 
 async function load() {
   try {
-    items = await api('/api/products');
+    items = await api('/api/products?scope=team'); // as typed: the public list leaves out words about a certificate that ended
     if (!Array.isArray(items)) items = [];
     renderList();
   } catch (e) { toast(e.message, 'error'); }
@@ -47,6 +50,7 @@ function renderList(focusId, focusWhich) {
   done.hidden = !items.length; done.textContent = completeLine(items, agriCompleteness);
   fillFirst($('#productFirst'), { items, check: agriCompleteness, onOpen: (p) => edit(p) });
   exportFacts($('#productExport'));
+  unlistedCerts($('#productCerts'), (id) => { const p = items.find((x) => x.id === id); if (p) edit(p); });
   if (!items.length) {
     list.replaceChildren(h('li', { class: 'a-empty' }, h('strong', {}, 'No products yet'), 'Add the first product with Add product.'));
     return;
@@ -150,6 +154,7 @@ function bind() {
       purity: field('purity').value.trim(), moq: field('moq').value.trim(),
       specs, image: field('image').value || null,
       spec: Object.fromEntries(SPEC_FIELDS.map((f) => [f.key, field(`spec.${f.key}`).value.trim()])),
+      searchName: field('searchName').value.trim(),
     };
     const done = busy($('#productSave'));
     try {
@@ -162,7 +167,10 @@ function bind() {
       // the saved product stays open, as it now is on the website
       fill(saved);
       renderList(saved.id);
-    } catch (x) { toast(x.message, 'error'); done(); }
+    } catch (x) {
+      if (x.field === 'searchName') { const err = $('#pSearchNameErr'); err.textContent = x.message; err.hidden = false; field('searchName').setAttribute('aria-invalid', 'true'); field('searchName').focus(); }
+      toast(x.message, 'error'); done();
+    }
   });
   close();
 }
@@ -203,6 +211,7 @@ function fill(p) {
   editingId = p.id;
   field('id').value = p.id;
   field('name').value = p.name || '';
+  field('searchName').value = p.searchName || '';
   field('category').value = p.category || '';
   field('purity').value = p.purity || '';
   field('moq').value = p.moq || '';
@@ -283,8 +292,8 @@ function close() {
   if (items.length) renderList(was || undefined);
 }
 function clearErrors() {
-  for (const id of ['pNameErr', 'pDescErr']) { $(`#${id}`).hidden = true; }
-  field('name').removeAttribute('aria-invalid'); field('description').removeAttribute('aria-invalid');
+  for (const id of ['pNameErr', 'pDescErr', 'pSearchNameErr']) { $(`#${id}`).hidden = true; }
+  field('name').removeAttribute('aria-invalid'); field('searchName').removeAttribute('aria-invalid'); field('description').removeAttribute('aria-invalid');
 }
 
 async function remove(p) {

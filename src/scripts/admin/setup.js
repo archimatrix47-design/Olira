@@ -47,7 +47,7 @@ function renderAttention(setup, site) {
     if (setup.team && !people.some((m) => m.role === role)) add('medium', `No one on the ${name} team`, `${name[0].toUpperCase()}${name.slice(1)} enquiries wait for a manager to answer them, and the ${name} catalogue has no one to keep it up to date.`, '#team', 'Add someone');
   }
   if (!setup.contacts?.phones?.length) add('medium', 'No phone number saved', 'The call and WhatsApp buttons on the website need at least one.', '#company', 'Add a number');
-  for (const c of certAlerts(setup.certs)) add(c.level, c.title, c.text, '#certifications', c.level === 'high' ? 'Renew' : 'Upload');
+  for (const c of certAlerts(setup.certs, { unlisted: setup.unlisted })) add(c.level, c.title, c.text, '#certifications', c.level === 'high' ? 'Renew' : 'Upload');
   if (!items.length) add('ok', 'Nothing needs attention', 'Email delivery works and every role has someone on it.', null, null);
   $('#ovAttention').replaceChildren(...items.map((i) => h('li', { class: `is-${i.level}` },
     h('div', {}, h('strong', {}, i.title), h('span', {}, i.text), i.detail ? h('details', { class: 'a-details' }, h('summary', {}, 'Details'), h('p', {}, i.detail)) : null),

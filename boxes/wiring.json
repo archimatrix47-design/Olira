@@ -377,7 +377,8 @@
     "test/agri-spec.test.js",
     "test/eu-coffee.test.js",
     "test/first-line.test.js",
-    "test/export-facts.test.js"
+    "test/export-facts.test.js",
+    "test/search-name.test.js"
    ],
    "data": [
     "products.json"
@@ -394,7 +395,9 @@
     "manager-reports",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-accounts",
     "staff-ui",
@@ -443,6 +446,11 @@
      "name": "roleAuth",
      "from": "staff-accounts",
      "as": "roleAuth"
+    },
+    {
+     "name": "listedNames",
+     "from": "certificates",
+     "as": "listedNames"
     }
    ],
    "offers": [
@@ -469,7 +477,9 @@
     "manager-reports",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-ui",
     "thumbs"
@@ -513,6 +523,7 @@
     "page-speed",
     "product-pages",
     "site-log",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "storage",
@@ -597,6 +608,7 @@
     "packaging-3d",
     "page-speed",
     "product-pages",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "targets"
@@ -636,6 +648,7 @@
     "page-speed",
     "seo",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "storage",
@@ -708,6 +721,7 @@
    ],
    "offers": [
     "recordInquiry",
+    "cameFrom",
     "aggregateAnalytics",
     "analyticsPath",
     "todayKey",
@@ -725,6 +739,7 @@
     "page-speed",
     "seo",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-ui",
     "targets"
@@ -830,11 +845,15 @@
     "src/components/admin/views/Certifications.astro",
     "src/components/site/CertList.astro",
     "src/scripts/certs.js",
-    "src/scripts/cert-ask.js"
+    "src/scripts/cert-ask.js",
+    "lib/cert-claims.js",
+    "src/scripts/cert-claims.js",
+    "src/scripts/team/unlisted-certs.js"
    ],
    "tests": [
     "test/certificates.test.js",
-    "test/cert-ask.test.js"
+    "test/cert-ask.test.js",
+    "test/cert-claims.test.js"
    ],
    "data": [
     "certifications.json",
@@ -846,6 +865,7 @@
     "admin-sign-in",
     "email",
     "image-upload",
+    "packaging-catalogue",
     "site-basics",
     "site-data",
     "site-shell",
@@ -858,9 +878,12 @@
     "agri-catalogue",
     "ai-access",
     "enquiry-work",
+    "home-page",
     "manager-reports",
+    "packaging-catalogue",
     "product-pages",
     "seo",
+    "site-data",
     "site-log",
     "staff-ui",
     "startup"
@@ -903,6 +926,11 @@
      "as": "adminAuth"
     },
     {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
      "name": "sendEmail",
      "from": "email",
      "as": "sendEmail"
@@ -916,16 +944,24 @@
      "name": "managerEmails",
      "from": "staff-accounts",
      "as": "managerEmails"
+    },
+    {
+     "name": "productsByLine",
+     "from": "packaging-catalogue",
+     "as": "catalogue",
+     "late": true
     }
    ],
    "offers": [
     "list",
+    "listedNames",
     "attachmentFor",
     "checkReminders",
     "startReminders"
    ],
    "routes": [
     "GET /api/certifications",
+    "GET /api/certifications/unlisted",
     "POST /api/certifications",
     "POST /api/certifications/file",
     "DELETE /api/certifications/:id"
@@ -1236,7 +1272,8 @@
     "test/nightly-build.test.js"
    ],
    "data": [
-    "backup-status.json"
+    "backup-status.json",
+    "nightly-status.json"
    ],
    "reads": [
     "database.json",
@@ -1473,6 +1510,11 @@
      "as": "recordInquiry"
     },
     {
+     "name": "cameFrom",
+     "from": "analytics",
+     "as": "cameFrom"
+    },
+    {
      "name": "mayConfirm",
      "from": "confirmation-limits",
      "as": "mayConfirm"
@@ -1562,6 +1604,7 @@
     "quote-pdf",
     "request-map",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -1583,6 +1626,7 @@
     "packing-list",
     "quote-pdf",
     "request-map",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -1708,6 +1752,7 @@
     "quote-pdf",
     "request-map",
     "site-basics",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-ui",
@@ -1789,6 +1834,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "certificates",
     "home-panels",
     "partners",
     "seo",
@@ -1803,6 +1849,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "certificates",
     "home-panels",
     "seo",
     "site-data",
@@ -1891,6 +1938,7 @@
     "packaging-catalogue",
     "partners",
     "quote-pdf",
+    "share-pictures",
     "thumbs"
    ],
    "plugOrder": null,
@@ -2056,7 +2104,8 @@
    ],
    "calls": {
     "certificates": [
-     "/api/certifications"
+     "/api/certifications",
+     "/api/certifications/unlisted"
     ],
     "targets": [
      "/api/team/targets"
@@ -2079,9 +2128,12 @@
     "lib/integrations.js",
     "src/scripts/admin/marketing.js",
     "src/components/admin/views/Marketing.astro",
-    "src/pages/admin-integrations.astro"
+    "src/pages/admin-integrations.astro",
+    "lib/ads-number.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/ads-number.test.js"
+   ],
    "data": [
     "integrations-config.json"
    ],
@@ -2381,6 +2433,7 @@
    "uses": [
     "agri-catalogue",
     "analytics",
+    "certificates",
     "contact",
     "enquiries",
     "facts-spreadsheet",
@@ -2392,7 +2445,9 @@
     "packing-list",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-accounts",
     "staff-ui",
@@ -2401,6 +2456,7 @@
    ],
    "usedBy": [
     "analytics",
+    "certificates",
     "enquiries",
     "enquiry-work",
     "facts-spreadsheet",
@@ -2465,6 +2521,11 @@
      "name": "view3dOn",
      "from": "packaging-3d",
      "as": "view3dOn"
+    },
+    {
+     "name": "listedNames",
+     "from": "certificates",
+     "as": "listedNames"
     }
    ],
    "offers": [
@@ -2485,6 +2546,7 @@
    "imports": [
     "agri-catalogue",
     "analytics",
+    "certificates",
     "contact",
     "enquiries",
     "facts-spreadsheet",
@@ -2496,7 +2558,9 @@
     "packing-list",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-ui",
     "thumbs"
@@ -2697,6 +2761,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "marketing-tags",
     "seo",
     "site-data",
     "site-shell"
@@ -3095,10 +3160,14 @@
     "src/pages/sitemap.xml.ts",
     "src/pages/llms.txt.ts",
     "src/pages/llms-full.txt.ts",
-    "src/components/site/Faq.astro"
+    "src/components/site/Faq.astro",
+    "src/lib/faq-facts.js",
+    "lib/freshness.js"
    ],
    "tests": [
-    "test/meta-text.test.js"
+    "test/meta-text.test.js",
+    "test/faq-facts.test.js",
+    "test/sitemap.test.js"
    ],
    "data": [],
    "reads": [],
@@ -3106,14 +3175,17 @@
     "agri-catalogue",
     "certificates",
     "product-pages",
-    "site-data"
+    "site-data",
+    "staff-ui"
    ],
    "usedBy": [
     "agri-catalogue",
     "analytics",
     "home-page",
     "packaging-catalogue",
-    "privacy"
+    "privacy",
+    "share-pictures",
+    "sources"
    ],
    "plugOrder": null,
    "receives": [],
@@ -3124,6 +3196,48 @@
     "agri-catalogue",
     "certificates",
     "product-pages",
+    "site-data",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
+  "share-pictures": {
+   "name": "Share pictures",
+   "does": "The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results.",
+   "kind": "public",
+   "files": [
+    "lib/share-picture.js",
+    "src/lib/share.ts",
+    "src/pages/share/pictures.json.ts",
+    "scripts/share-pictures.mjs"
+   ],
+   "tests": [
+    "test/share-picture.test.js"
+   ],
+   "data": [
+    "pictures.json"
+   ],
+   "reads": [],
+   "uses": [
+    "image-upload",
+    "seo",
+    "site-data"
+   ],
+   "usedBy": [
+    "agri-catalogue",
+    "packaging-catalogue",
+    "site-shell"
+   ],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "image-upload",
+    "seo",
     "site-data"
    ],
    "calls": {},
@@ -3182,6 +3296,7 @@
    "data": [],
    "reads": [],
    "uses": [
+    "certificates",
     "packaging-3d",
     "packaging-catalogue",
     "social-links",
@@ -3197,6 +3312,7 @@
     "privacy",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-shell"
    ],
    "plugOrder": null,
@@ -3205,6 +3321,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "certificates",
     "packaging-3d",
     "packaging-catalogue",
     "social-links",
@@ -3220,19 +3337,28 @@
    "does": "The address an uptime monitor watches: folders writable, build present, enquiry store answering.",
    "kind": "insight",
    "files": [
-    "lib/health.js"
+    "lib/health.js",
+    "src/scripts/team/pages-refresh.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/pages-refresh.test.js"
+   ],
    "data": [],
-   "reads": [],
+   "reads": [
+    "nightly-status.json"
+   ],
    "uses": [
     "admin-sign-in",
     "analytics",
     "lead-store",
+    "staff-accounts",
+    "staff-ui",
     "storage"
    ],
    "usedBy": [
     "admin-tools",
+    "agri-catalogue",
+    "packaging-catalogue",
     "site-log"
    ],
    "plugOrder": 31,
@@ -3266,16 +3392,29 @@
      "name": "leads",
      "from": "lead-store",
      "as": "the whole box"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "teamAuth",
+     "from": "staff-accounts",
+     "as": "teamAuth"
     }
    ],
    "offers": [
     "runHealthChecks"
    ],
    "routes": [
-    "GET /api/health"
+    "GET /api/health",
+    "GET /api/team/pages-refresh"
    ],
    "guards": 0,
-   "imports": [],
+   "imports": [
+    "staff-ui"
+   ],
    "calls": {},
    "sends": [],
    "hears": [],
@@ -3413,12 +3552,15 @@
     "src/styles/site.css",
     "src/styles/sheet.css",
     "src/assets/logo.png",
-    "src/env.d.ts"
+    "src/env.d.ts",
+    "src/styles/inter.css",
+    "src/components/site/InterFont.astro"
    ],
    "tests": [
     "test/site-chrome.test.js",
     "test/site-nav.test.js",
-    "test/print.test.js"
+    "test/print.test.js",
+    "test/own-font.test.js"
    ],
    "data": [],
    "reads": [],
@@ -3430,6 +3572,7 @@
     "marketing-tags",
     "packing-list",
     "page-speed",
+    "share-pictures",
     "site-data",
     "social-links"
    ],
@@ -3458,6 +3601,7 @@
     "contact",
     "enquiries",
     "page-speed",
+    "share-pictures",
     "site-data",
     "social-links"
    ],
@@ -3558,6 +3702,46 @@
    "hears": [],
    "checkedBy": "test/workspace.test.js and test/api.test.js cover both lists."
   },
+  "sources": {
+   "name": "Sources and campaigns",
+   "does": "Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor.",
+   "kind": "insight",
+   "files": [
+    "lib/came-from.js",
+    "src/scripts/team/sources.js",
+    "src/scripts/team/qr.js"
+   ],
+   "tests": [
+    "test/came-from.test.js",
+    "test/sources-screen.test.js",
+    "test/link-maker.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "enquiry-work",
+    "seo",
+    "staff-ui"
+   ],
+   "usedBy": [
+    "ai-access",
+    "analytics",
+    "enquiry-work"
+   ],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "enquiry-work",
+    "seo",
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "staff-accounts": {
    "name": "Staff accounts",
    "does": "Who may sign in to the workspaces, with which role, and the guards the staff routes stand behind.",
@@ -3610,6 +3794,7 @@
     "partners",
     "quote-pdf",
     "request-map",
+    "site-health",
     "social-links",
     "staff-intake",
     "staff-reminders",
@@ -4022,8 +4207,11 @@
     "packing-list",
     "partners",
     "request-map",
+    "seo",
+    "site-health",
     "site-log",
     "social-links",
+    "sources",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -4058,7 +4246,8 @@
      "/api/branding"
     ],
     "certificates": [
-     "/api/certifications"
+     "/api/certifications",
+     "/api/certifications/unlisted"
     ],
     "contact": [
      "/api/contact-details"
@@ -4275,7 +4464,8 @@
     "targets.json",
     "team.json",
     "confirmations.json",
-    "backup-status.json"
+    "backup-status.json",
+    "nightly-status.json"
    ],
    "uses": [
     "site-basics"

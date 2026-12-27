@@ -54,6 +54,7 @@ flowchart LR
   admin_tools --> site_health
   admin_tools --> storage
   admin_tools --> web_guards
+  agri_catalogue --> certificates
   agri_catalogue --> staff_accounts
   agri_catalogue --> storage
   ai_access --> admin_sign_in
@@ -74,6 +75,7 @@ flowchart LR
   certificates --> email
   certificates --> staff_accounts
   certificates --> storage
+  certificates -.-> packaging_catalogue
   confirmation_limits --> admin_sign_in
   confirmation_limits --> storage
   contact --> admin_sign_in
@@ -116,6 +118,7 @@ flowchart LR
   old_addresses --> storage
   packaging_3d --> staff_accounts
   packaging_3d --> storage
+  packaging_catalogue --> certificates
   packaging_catalogue --> packaging_3d
   packaging_catalogue --> staff_accounts
   packaging_catalogue --> storage
@@ -140,6 +143,7 @@ flowchart LR
   site_health --> admin_sign_in
   site_health --> analytics
   site_health --> lead_store
+  site_health --> staff_accounts
   site_health --> storage
   site_log --> agri_catalogue
   site_log --> analytics
@@ -212,19 +216,19 @@ flowchart LR
 | **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 6 |
 | **admin-tools** | The admin activity log, a test email, the site health card and the overview counts. | admin-sign-in, analytics, email, lead-store, site-health, staff-ui, staging, storage, web-guards | 7 | 4 |
 | **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
-| **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 4 | 7 |
+| **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, packaging-catalogue, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 5 | 10 |
 | **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, site-basics, site-data, site-shell, social-links, staff-ui, storage, web-guards | 4 | 10 |
-| **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 4 |
+| **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 5 |
 | **search-verification** | Proves to Google and others that the site is ours. | admin-sign-in, marketing-tags, storage, web-guards | 3 | 1 |
 
 ## Catalogues
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, site-data, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
+| **agri-catalogue** | The agriculture products: the public pages, the team editing them, photos and specifications. | analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, product-pages, seo, share-pictures, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 7 | 8 |
 | **facts-spreadsheet** | The catalogue facts as a spreadsheet: download, fill in, import with a preview, saved whole or not at all. | agri-catalogue, packaging-catalogue, staff-ui | 0 | 2 |
 | **packaging-3d** | A packaging product in 3D at its own measurements: it folds, opens and lays flat, wears the visitor's logo or artwork, and shows on the website only when both the packaging team and the manager have switched it on. | packaging-catalogue, staff-accounts, staff-ui, storage | 3 | 8 |
-| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, site-data, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
+| **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, share-pictures, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
 | **partners** | The partner logos on the home page, looked after by the marketing teams. | image-upload, staff-accounts, staff-ui, storage | 3 | 3 |
 | **product-pages** | The product card, grid, details panel and page that both catalogues share, and the facts each one shows. | certificates, enquiries, mockup-studio, packaging-3d, packaging-catalogue, site-data, site-shell, thumbs | 0 | 6 |
 | **social-links** | The social pages and WhatsApp link. The public list leaves the WhatsApp number out. | staff-accounts, staff-ui, storage | 3 | 5 |
@@ -237,7 +241,7 @@ flowchart LR
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, web-guards, work-moves, work-week | 15 | 24 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, web-guards, work-moves, work-week | 15 | 24 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, request-map, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **packing-list** | Several products, sizes and quantities gathered into one quote request. | contact, enquiry-work, packaging-catalogue, site-shell, staff-ui | 0 | 2 |
@@ -253,23 +257,25 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
-| **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
+| **ai-access** | The performance log for an AI: read-only keys, the on and off switch, and the manager's Ask the data, answered by the website itself from the log (lib/ask-rules.js), or by a model on their own computer when one is connected. | admin-sign-in, certificates, enquiry-work, manager-reports, packaging-3d, page-speed, product-pages, site-log, sources, staff-accounts, staff-ui, storage, targets, web-guards | 9 | 8 |
+| **analytics** | The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens. | admin-sign-in, agri-catalogue, enquiries, enquiry-work, lead-store, packaging-catalogue, page-speed, seo, site-basics, sources, staff-accounts, staff-ui, storage, targets, web-guards | 3 | 6 |
 | **manager-reports** | The manager's dashboard, team performance, report and product completeness. | certificates, enquiries, enquiry-work, packaging-3d, product-pages, request-map, site-shell, staff-accounts, staff-reminders, staff-ui, targets, work-moves, work-week | 0 | 9 |
 | **page-speed** | How fast the site is for real visitors, measured in their browsers and kept only as counts. | nothing | 0 | 2 |
-| **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, storage | 1 | 1 |
+| **site-health** | The address an uptime monitor watches: folders writable, build present, enquiry store answering. | admin-sign-in, analytics, lead-store, staff-accounts, staff-ui, storage | 2 | 2 |
 | **site-log** | Gathers the figures for the AI data log and keeps one line of main figures per day, for trends. | agri-catalogue, ai-access, analytics, certificates, lead-store, packaging-catalogue, site-basics, site-health, staff-ui, storage, targets | 0 | 1 |
+| **sources** | Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor. | enquiry-work, seo, staff-ui | 0 | 3 |
 
 ## What visitors see
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **home-page** | The first page: both businesses, the product strip and the company in brief. | home-panels, partners, seo, site-data, site-shell, thumbs | 0 | 3 |
+| **home-page** | The first page: both businesses, the product strip and the company in brief. | certificates, home-panels, partners, seo, site-data, site-shell, thumbs | 0 | 3 |
 | **home-panels** | The two business panels: the green agriculture panel with its four product-line tiles and the packaging panel with its products standing in 3D (a box opens its lid under the pointer), side by side on the home page and each again as the first screen of its own page, and the trip between them (the chosen panel grows to fill the screen, the other is pushed off its side). | branding, packaging-3d, site-shell, thumbs | 0 | 8 |
 | **privacy** | The Privacy page: what the site keeps from a request, who sees it, for how long, and whether Google's tools are on. | marketing-tags, seo, site-data, site-shell | 0 | 3 |
-| **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data | 0 | 8 |
-| **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | packaging-3d, packaging-catalogue, social-links, work-week | 0 | 4 |
-| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, site-data, social-links | 0 | 14 |
+| **seo** | What search engines and AI assistants read: structured data, FAQ, sitemap and llms.txt. | agri-catalogue, certificates, product-pages, site-data, staff-ui | 0 | 10 |
+| **share-pictures** | The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results. | image-upload, seo, site-data | 0 | 4 |
+| **site-data** | Reads the live data folder when the pages are built, so they carry the current facts. | certificates, packaging-3d, packaging-catalogue, social-links, work-week | 0 | 4 |
+| **site-shell** | What every public page shares: the layout, header, footer, theme, motion and the site's design tokens. | analytics, branding, contact, enquiries, marketing-tags, packing-list, page-speed, share-pictures, site-data, social-links | 0 | 16 |
 
 ## Staff screens
 

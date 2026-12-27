@@ -1,7 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import { makeShares } from './lib/share-picture.js';
+
+// after the pages, in every build (deploy, nightly refresh, tests): the picture a chat shows
+// for each product page, drawn in a process of its own (box share-pictures, WO-16)
+const sharePictures = { name: 'olira-share-pictures', hooks: { 'astro:build:done': ({ dir, logger }) => makeShares(fileURLToPath(dir), { log: (m) => logger.info(m) }) } };
 
 export default defineConfig({
   output: 'static',
+  integrations: [sharePictures],
   // ASTRO_OUT_DIR: the data pipeline test (scripts/pipeline-test.mjs) builds into a
   // throwaway folder so it never replaces the site being served from dist/
   outDir: process.env.ASTRO_OUT_DIR || './dist',

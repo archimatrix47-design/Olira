@@ -11,16 +11,21 @@
     "src/pages/sitemap.xml.ts",
     "src/pages/llms.txt.ts",
     "src/pages/llms-full.txt.ts",
-    "src/components/site/Faq.astro"
+    "src/components/site/Faq.astro",
+    "src/lib/faq-facts.js",
+    "lib/freshness.js"
   ],
   "tests": [
-    "test/meta-text.test.js"
+    "test/meta-text.test.js",
+    "test/faq-facts.test.js",
+    "test/sitemap.test.js"
   ],
   "uses": [
     "agri-catalogue",
     "certificates",
     "product-pages",
-    "site-data"
+    "site-data",
+    "staff-ui"
   ],
   "data": [],
   "reads": []

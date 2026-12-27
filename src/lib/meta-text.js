@@ -26,10 +26,13 @@ export const packTitle = (name) => fitTitle([
   `${name} | Olira Packaging`,
 ]);
 
+/** The first words of an export product's search text. With the team's own search words, "Ethiopian ... from Ethiopia" is never written. */
+export const agriLead = ({ name, searchName } = {}) => (searchName ? (/\bEthiopia/i.test(searchName) ? searchName : `${searchName} from Ethiopia`) : `${name} from Ethiopia`);
+
 /** An export product's title, never saying a word twice: no category the name already
  *  holds ("Premium Spices, Spices from..."), no "from Ethiopia" after "Ethiopian" (WO-35). */
-export function agriTitle({ name, category } = {}) {
-  const n = String(name || '').trim();
+export function agriTitle({ name, category, searchName } = {}) {
+  const n = String(searchName || name || '').trim(); // the team's own search words, when it gave some (WO-15)
   const says = (word) => new RegExp(`\\b${String(word).replace(/[^\w ]/g, '')}`, 'i').test(n);
   const origin = says('Ethiopia') ? '' : ' from Ethiopia';
   return fitTitle([

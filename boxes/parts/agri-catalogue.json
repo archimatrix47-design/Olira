@@ -18,7 +18,8 @@
     "test/agri-spec.test.js",
     "test/eu-coffee.test.js",
     "test/first-line.test.js",
-    "test/export-facts.test.js"
+    "test/export-facts.test.js",
+    "test/search-name.test.js"
   ],
   "uses": [
     "analytics",
@@ -31,7 +32,9 @@
     "manager-reports",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-accounts",
     "staff-ui",

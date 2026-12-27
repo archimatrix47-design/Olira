@@ -153,7 +153,7 @@ const insights = (line) => ({ line, views: 10, prevViews: 5, series: [], pages: 
 
 async function screens(list, line = 'agri') {
   const page = fakePage({
-    '/api/team/inquiries': { inquiries: list }, '/api/analytics': analytics, '/api/products': [], '/api/packaging-products': [], '/api/certifications': [], '/api/team/targets': { targets: {} }, '/api/team/insights': insights(line),
+    '/api/team/inquiries': { inquiries: list }, '/api/analytics': analytics, '/api/products': [], '/api/packaging-products': [], '/api/certifications': [], '/api/certifications/unlisted': [], '/api/team/targets': { targets: {} }, '/api/team/insights': insights(line),
   });
   const { session } = await import('../src/scripts/team/session.js');
   (await import('../src/scripts/admin/store.js')).invalidate(''); // nothing kept from the screens before

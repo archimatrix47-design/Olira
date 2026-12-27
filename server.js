@@ -74,13 +74,13 @@ const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails } = plug('sta
 /* ---------- what the admin looks after ---------- */
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });
 plug('search-verification', registerSearchVerification, { rateLimit, adminAuth, audit, loadIntegrationsConfig, saveIntegrationsConfig });
-const certificates = plug('certificates', registerCertificates, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, sendEmail, loadEmailConfig, managerEmails });
+const certificates = plug('certificates', registerCertificates, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, roleAuth, sendEmail, loadEmailConfig, managerEmails, productsByLine: later('packaging-catalogue', 'catalogue', () => ({ agri: agriProducts(), pack: catalogue().filter((p) => p.site !== false) })) });
 const { readBranding } = plug('branding', registerBranding, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, adminAuth });
 
 /* ---------- catalogues and contact links ---------- */
-const { agriProducts } = plug('agri-catalogue', registerAgriProducts, { dataDir, productImagesDir, readJsonFile, writeJsonFile, audit, roleAuth });
+const { agriProducts } = plug('agri-catalogue', registerAgriProducts, { dataDir, productImagesDir, readJsonFile, writeJsonFile, audit, roleAuth, listedNames: certificates.listedNames });
 const { view3dOn } = plug('packaging-3d', registerPackaging3d, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
-const { catalogue } = plug('packaging-catalogue', registerPackaging, { dataDir, repoDataDir, uploadsDir, publicDirs, readJsonFile, writeJsonFile, audit, logError, roleAuth, view3dOn });
+const { catalogue } = plug('packaging-catalogue', registerPackaging, { dataDir, repoDataDir, uploadsDir, publicDirs, readJsonFile, writeJsonFile, audit, logError, roleAuth, view3dOn, listedNames: certificates.listedNames });
 plug('thumbs', registerThumbs, { dataDir, uploadsDir, publicDirs, logError });
 plug('partners', registerPartners, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, roleAuth });
 const { readSocialLinks } = plug('social-links', registerSocialLinks, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
@@ -97,12 +97,12 @@ plug('targets', registerTargets, { dataDir, readJsonFile, writeJsonFile, audit, 
 const { workWeek } = plug('work-week', registerWorkWeek, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, teamAuth });
 const reminders = plug('staff-reminders', registerStaffReminders, { dataDir, readJsonFile, writeJsonFile, audit, logError, teamAuth, adminAuth, sendEmail, loadEmailConfig, workWeek });
 const maps = plug('request-map', registerRequestMap, { dataDir, repoDataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, readTeam, makeRateLimiter, seen: work.seen, handedOver: reminders.handedOver });
-const { recordInquiry, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts, leads, logError });
+const { recordInquiry, cameFrom, aggregateAnalytics, analyticsPath, todayKey, firstTracked } = plug('analytics', registerAnalytics, { dataDir, readJsonFile, writeJsonFile, tokenSecret, makeRateLimiter, roleAuth, catalogue, agriProducts, leads, logError });
 const { mayConfirm } = plug('confirmation-limits', registerConfirmationLimits, { dataDir, readJsonFile, writeJsonFile, tokenSecret, audit, logError });
-plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEmail, loadEmailConfig, parseIntake: work.parseIntake, saveIntakeFiles: work.saveIntakeFiles, teamEmailsFor, managerEmails, workspaceUrl: work.workspaceUrl, catalogue, agriProducts, recordInquiry, mayConfirm, workWeek });
+plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEmail, loadEmailConfig, parseIntake: work.parseIntake, saveIntakeFiles: work.saveIntakeFiles, teamEmailsFor, managerEmails, workspaceUrl: work.workspaceUrl, catalogue, agriProducts, recordInquiry, cameFrom, mayConfirm, workWeek });
 
 /* ---------- keeping an eye on the site ---------- */
-const { runHealthChecks } = plug('site-health', registerHealth, { dataDir, uploadsDir, distPath, analyticsPath, isLoginDisabled, leads });
+const { runHealthChecks } = plug('site-health', registerHealth, { dataDir, uploadsDir, distPath, analyticsPath, isLoginDisabled, leads, readJsonFile, teamAuth });
 const { buildLog, history } = plug('site-log', registerSiteLog, { dataDir, distPath, readJsonFile, logError, leads, aggregateAnalytics, todayKey, firstTracked, catalogue, agriProducts, listCertificates: certificates.list, runHealthChecks });
 const ai = plug('ai-access', registerAiAccess, { dataDir, readJsonFile, writeJsonFile, adminAuth, roleAuth, makeRateLimiter, audit, buildLog, history });
 plug('admin-tools', registerAdminTools, { adminAuth, rateLimit, auditLogPath, dataDir, uploadsDir, distPath, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, audit, logError, healthChecks: runHealthChecks, leads, aggregateAnalytics });

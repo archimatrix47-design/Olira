@@ -154,6 +154,7 @@
 .proof-strip { padding-block: clamp(40px, 5vw, 72px) clamp(28px, 3vw, 40px); }
 .proof-title { text-align: center; font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 .proof-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: clamp(24px, 3vw, 36px) 0 clamp(18px, 2vw, 26px); border-top: 1px solid var(--line); }
+@media (min-width: 861px) { .proof-facts:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* a certificate ended, and its fact with it */
 .proof-fact { display: grid; align-content: start; gap: 4px; padding: 18px 20px 20px; border-bottom: 1px solid var(--line); }
 .proof-fact + .proof-fact { border-left: 1px solid var(--line); }
 .proof-fact dt { font-size: .875rem; color: var(--ink-2); }
@@ -162,6 +163,7 @@
 @media (max-width: 860px) {
   .proof-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .proof-fact:nth-child(3) { border-left: 0; }
+  .proof-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .choose { padding: 12px 0 0; }
 .choose-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: var(--wide); padding-inline: 12px; }

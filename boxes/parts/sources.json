@@ -1,0 +1,23 @@
+{
+  "id": "sources",
+  "name": "Sources and campaigns",
+  "does": "Which website, app or campaign brought a visitor, noted on an enquiry of the same day, and the enquiries each source brought. Nothing is stored with the visitor.",
+  "kind": "insight",
+  "files": [
+    "lib/came-from.js",
+    "src/scripts/team/sources.js",
+    "src/scripts/team/qr.js"
+  ],
+  "tests": [
+    "test/came-from.test.js",
+    "test/sources-screen.test.js",
+    "test/link-maker.test.js"
+  ],
+  "uses": [
+    "enquiry-work",
+    "seo",
+    "staff-ui"
+  ],
+  "data": [],
+  "reads": []
+}

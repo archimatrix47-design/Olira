@@ -29,6 +29,7 @@
   "uses": [
     "agri-catalogue",
     "analytics",
+    "certificates",
     "contact",
     "enquiries",
     "facts-spreadsheet",
@@ -40,7 +41,9 @@
     "packing-list",
     "product-pages",
     "seo",
+    "share-pictures",
     "site-data",
+    "site-health",
     "site-shell",
     "staff-accounts",
     "staff-ui",

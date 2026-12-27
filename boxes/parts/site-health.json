@@ -5,16 +5,23 @@
   "kind": "insight",
   "plugged": true,
   "files": [
-    "lib/health.js"
+    "lib/health.js",
+    "src/scripts/team/pages-refresh.js"
   ],
-  "tests": [],
+  "tests": [
+    "test/pages-refresh.test.js"
+  ],
   "checkedBy": "test/api.test.js and test/hosting.test.js read /api/health.",
   "uses": [
     "admin-sign-in",
     "analytics",
     "lead-store",
+    "staff-accounts",
+    "staff-ui",
     "storage"
   ],
   "data": [],
-  "reads": []
+  "reads": [
+    "nightly-status.json"
+  ]
 }

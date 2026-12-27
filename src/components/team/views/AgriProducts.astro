@@ -22,6 +22,7 @@ import { SPEC_FIELDS } from '../../../../lib/agri-spec.js';
       <h2>Order on the website</h2>
       <p>Home page links open the first product whose category is Sesame, Pulses, Spices or Coffee, so keep those category names.</p>
       <p class="a-complete" id="productComplete" hidden></p>
+      <div class="t-first" id="productCerts" hidden></div>
       <div class="t-first" id="productFirst" hidden></div>
       <div class="t-first" id="productExport" hidden></div>
       <ol class="a-plist" id="productList"></ol>
@@ -43,6 +44,12 @@ import { SPEC_FIELDS } from '../../../../lib/agri-spec.js';
           <label for="pName">Name</label>
           <input class="input" id="pName" name="name" required maxlength="200" aria-describedby="pNameErr">
           <p class="err" id="pNameErr" hidden></p>
+        </div>
+        <div class="a-field">
+          <label for="pSearchName">Name buyers search for (optional)</label>
+          <input class="input" id="pSearchName" name="searchName" maxlength="47" autocomplete="off" aria-describedby="pSearchNameHint pSearchNameErr">
+          <p class="hint" id="pSearchNameHint">The words a buyer types into Google, for example "White humera sesame seeds". Used only in the title and text of the search result; the page itself keeps the name above. Empty: the name above is used there too.</p>
+          <p class="err" id="pSearchNameErr" hidden></p>
         </div>
         <div class="a-two">
           <div class="a-field">
@@ -108,6 +115,7 @@ import { SPEC_FIELDS } from '../../../../lib/agri-spec.js';
         <div class="a-danger-zone" id="productDangerZone" hidden>
           <button class="btn btn-danger-quiet btn-sm" type="button" id="productDelete">Delete product</button>
         </div>
+        <p class="hint" data-pages-refresh>Search engines see this at the next update.</p>
         <div class="a-actions a-savebar">
           <span class="a-dirty a-grow">Unsaved changes</span>
           <button class="btn btn-ghost" type="button" id="productCancel">Cancel</button>

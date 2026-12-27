@@ -1,5 +1,6 @@
 ---
 // Admin screen: marketing. Filled in by scripts/admin/marketing.js.
+import { ADS_HINT } from '../../../../lib/ads-number.js';
 ---
 <section class="a-view" data-view="marketing" aria-labelledby="h-marketing" hidden>
   <div class="a-head">
@@ -20,7 +21,7 @@
     <form class="a-form" id="adsForm" novalidate>
       <div class="a-card a-group">
         <div class="a-group-head"><h2>Google Ads conversions</h2><span class="a-status" id="adsState">Not set</span></div>
-        <div class="a-field"><label for="adsId">Conversion ID</label><input class="input" id="adsId" name="conversionId" inputmode="numeric" placeholder="10 digits" pattern="[0-9]{10}"></div>
+        <div class="a-field"><label for="adsId">Conversion ID</label><input class="input" id="adsId" name="conversionId" placeholder="AW-123456789" autocomplete="off" spellcheck="false" aria-describedby="adsHint"><p class="hint" id="adsHint">{ADS_HINT}</p></div>
         <div class="a-field"><label for="adsLabel">Conversion label</label><input class="input" id="adsLabel" name="conversionLabel"></div>
         <div class="a-field"><label for="adsValue">Value per enquiry (USD)</label><input class="input" id="adsValue" name="conversionValue" inputmode="decimal" placeholder="10"></div>
       </div>

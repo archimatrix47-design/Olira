@@ -2,7 +2,8 @@
 // Questions buyers ask, answered on the page. The same questions and answers go
 // into the page's FAQPage data (src/lib/seo.ts), which search engines and AI
 // assistants read; they must match what is shown here, word for word.
-interface Props { items: { q: string; a: string }[]; id?: string; title?: string }
+// certs: the answer that lists the certificates; src/scripts/certs.js keeps it to the ones that still stand.
+interface Props { items: { q: string; a: string; certs?: boolean }[]; id?: string; title?: string }
 const { items, id = 'faqTitle', title = 'Questions buyers ask' } = Astro.props;
 ---
 {items.length > 0 && (
@@ -10,8 +11,8 @@ const { items, id = 'faqTitle', title = 'Questions buyers ask' } = Astro.props;
     <div class="container faq">
       <h2 id={id}>{title}</h2>
       <div class="faq-list">
-        {items.map(({ q, a }) => (
-          <details class="faq-item">
+        {items.map(({ q, a, certs }) => (
+          <details class="faq-item" data-faq-certs={certs}>
             <summary>{q}</summary>
             <p>{a}</p>
           </details>

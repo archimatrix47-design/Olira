@@ -31,8 +31,7 @@ const jsonLd = graph(
           <p>Only the Olira team that handles your request and our managers see them. They are stored on the server that runs this website and in our company mailbox. We do not sell them or pass them on for advertising.</p>
           <p>We keep a request for {kept} after our last contact with you, then delete it. You can ask us at any time what we hold about you, to correct it or to delete it: write to <a href={`mailto:${contact.email}`} data-contact="email">{contact.email}</a>.</p>
           <p>This website counts visits without cookies. The counter keeps no address and does not recognise you the next day.
-            {/* WO-17 puts this sentence back here, the day the site starts noting where a request came from:
-                "With your request we also note which website or campaign brought you to us that day." */}
+With your request we also note which website or campaign brought you to us that day.
             <span data-google-tools>{GOOGLE_OFF}</span></p>
         </div>
       </div>

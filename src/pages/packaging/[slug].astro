@@ -4,6 +4,7 @@ import { clipDescription, packTitle } from '../../lib/meta-text.js';
 import ProductPage from '../../components/site/ProductPage.astro';
 import { packagingProducts, packaging3d, view3dAtBuild, FLEXO_MAX_COLOURS } from '../../lib/site-data';
 import { packSlug, packUrl, graph, organizationGraph, breadcrumbs, ORG_ID, PACK_ID, abs, familyLabel } from '../../lib/seo';
+import { packShare } from '../../lib/share';
 import { cutoutOf, inStudio, specRows, pendingFacts, pendingList } from '../../scripts/catalogue-panel.js';
 import { has3d } from '../../../lib/box-styles.js';
 import { minimumFor } from '../../../lib/packaging-rules.js';
@@ -70,6 +71,7 @@ const jsonLd = graph(organizationGraph(), product, breadcrumbs([['Home', '/'], [
   title={packTitle(p.name)}
   metaDescription={clipDescription(`${p.name} made in Addis Ababa and printed with your logo, ${print[1].toLowerCase()}. ${p.description || ''}`)}
   image={c?.cutout || p.image}
+  share={packShare(p)}
   cutout={c}
   facts={facts}
   pending={pendingList(pending)}

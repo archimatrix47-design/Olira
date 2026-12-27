@@ -13,13 +13,18 @@
 #                   is from a run that was cut off and is cleared.
 #   Only if needed  it builds when the data the pages are made from has changed since the
 #                   last good build (DATA_FILES below, the files src/lib/site-data.ts reads),
-#                   or when that build is a week old (a certificate can expire without a save).
+#                   when a certificate has ended since (WO-15: its name leaves the pages the
+#                   night after), or when that build is a week old.
 #   Keeps the old   it builds into dist-next; only a complete build replaces dist, so a build
 #   pages on fail   that fails or is cut off leaves the site as it was, and cron mails why.
 #   Then            IndexNow, for the live site only (scripts/indexnow.mjs).
+#   Says it ran     every good run, a night without news too, notes the moment in the data
+#                   folder's nightly-status.json: the teams' product screens then say
+#                   "Search engines see this from tomorrow" (lib/health.js).
 #
 #   sh scripts/nightly-build.sh [app]     app defaults to ~/olira; ~/olira-staging builds staging
 #   NIGHTLY_FORCE=1 sh scripts/nightly-build.sh      build even when nothing changed
+#   NIGHTLY_TODAY=2026-12-27                         another day, for the tests
 #
 # NODEVER must match the version chosen for the app in Setup Node.js App (as in deploy.sh).
 set -eu
@@ -59,15 +64,30 @@ trap 'rm -rf "$NEXT" "$OLD"; rmdir "$LOCK" 2>/dev/null || true' EXIT
 trap 'exit 1' HUP INT TERM
 
 # --- only when needed ---
+# the certificates that have ended by now, by their last day (over at midnight UTC, as lib/certificates.js counts)
+ended() {
+  [ -f "$DATA/certifications.json" ] || return 0
+  tr ',{}' '\n\n\n' < "$DATA/certifications.json" | sed -n 's/.*"validUntil"[^"]*"\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)".*/\1/p' | awk -v today="${NIGHTLY_TODAY:-$(date -u '+%Y-%m-%d')}" '$0 < today' | sort
+}
 fingerprint() {
+  ended
   for f in $DATA_FILES; do
     if [ -f "$DATA/$f" ]; then printf '%s ' "$f"; cksum < "$DATA/$f"; else echo "$f none"; fi
-  done | cksum
+  done
 }
-print="$(fingerprint)"
+# this run went well: the staff screens read it (a note that cannot be written changes nothing else)
+ran() {
+  note="$DATA/.nightly-status-$$"
+  if printf '{\n  "at": "%s"\n}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" 2>/dev/null > "$note" && mv "$note" "$DATA/nightly-status.json"; then :; else
+    rm -f "$note"
+    echo "$(now) nightly: $DATA/nightly-status.json could not be written, so the product screens cannot say the pages follow overnight." >&2
+  fi
+}
+print="$(fingerprint | cksum)"
 week_old="$(find "$STAMP" -maxdepth 0 -mtime +6 2>/dev/null || true)"
 if [ -z "${NIGHTLY_FORCE:-}" ] && [ -f "$DIST/index.html" ] && [ -f "$STAMP" ] && [ -z "$week_old" ] && [ "$(cat "$STAMP")" = "$print" ]; then
   echo "$(now) nightly: nothing changed since the last build."
+  ran
   exit 0
 fi
 
@@ -87,7 +107,7 @@ fi
 cd "$APP"
 rm -rf "$NEXT" "$OLD"
 log="$APP/tmp/nightly-build.log"
-if ! DATA_DIR="$DATA" SITE_ENV="$SITE_ENV" ASTRO_OUT_DIR="$NEXT" nice -n 10 node node_modules/astro/astro.js build > "$log" 2>&1; then
+if ! DATA_DIR="$DATA" UPLOADS_DIR="$APP-uploads" SITE_ENV="$SITE_ENV" ASTRO_OUT_DIR="$NEXT" nice -n 10 node node_modules/astro/astro.js build > "$log" 2>&1; then
   tail -n 20 "$log" >&2
   fail "the build failed (the last lines are above, all of it in $log)."
 fi
@@ -101,6 +121,7 @@ fi
 rm -rf "$OLD"
 echo "$print" > "$STAMP"
 echo "$(now) nightly: rebuilt the pages from $DATA ($SITE_ENV)."
+ran
 
 # search engines hear about the live site only, and a failed ping changes nothing
 if [ "$SITE_ENV" = production ]; then node scripts/indexnow.mjs || echo "$(now) nightly: IndexNow did not answer; the pages are rebuilt all the same." >&2; fi

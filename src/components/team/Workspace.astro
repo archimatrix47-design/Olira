@@ -13,6 +13,7 @@ import '../../styles/team.css';
 import '../../styles/request-map.css';
 import '../../styles/staff-theme.css'; // the staff look: monochrome, brand on the header (load last)
 import ThemeButton from '../site/ThemeButton.astro';
+import InterFont from '../site/InterFont.astro';
 import Dashboard from './views/Dashboard.astro';
 import Traffic from './views/Traffic.astro';
 import Ask from './views/Ask.astro';
@@ -97,10 +98,8 @@ const Svg = (name: string) => `<svg width="18" height="18" viewBox="0 0 24 24" f
 <meta name="robots" content="noindex, nofollow">
 <script is:inline>(function(){try{var s=localStorage.getItem('olira-theme');if(s==='dark'||s==='light')document.documentElement.setAttribute('data-theme',s);}catch(e){}})();</script>
 <title>{title}</title>
-<link rel="icon" type="image/png" href="/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="112x112" href="/logo-112.png">
+<InterFont />
 </head>
 <body class="admin-body team-body" data-line={line}>
 <a class="skip" href="#teamMain">Skip to content</a>

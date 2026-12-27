@@ -25,7 +25,8 @@
     "static-site"
   ],
   "data": [
-    "backup-status.json"
+    "backup-status.json",
+    "nightly-status.json"
   ],
   "reads": [
     "database.json",

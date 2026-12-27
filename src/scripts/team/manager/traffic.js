@@ -4,6 +4,7 @@ import { $, h, toast } from '../../admin/api.js';
 import * as store from '../../admin/store.js';
 import { barList, stackBar, heatmap, tableFor, empty } from '../../admin/charts.js';
 import { kpiCard, freshness } from '../../admin/widgets.js';
+import { renderEnquirySources, renderCampaigns, renderLinkMaker, sourcesNote } from '../sources.js';
 import { int, pct, decimal, duration, delta, NO_DATA, WEEKDAYS, hourLabel, CHANNEL_NAMES, CHANNEL_HELP, countryName, languageName, pageName } from '../../../../lib/format.js';
 
 const view = () => $('[data-view="traffic"]');
@@ -22,12 +23,14 @@ async function load() {
     freshness(view(), a, days);
     renderKpis(a);
     renderChannels(a);
+    renderEnquirySources($('#trEnquiries'), a, a.channels);
+    renderCampaigns($('#trCampaigns'), a);
+    renderLinkMaker($('#trLinks'), a.links);
     renderReferrers(a);
     renderPages(a);
     renderHeat(a);
     renderMarkets(a);
     renderActions(a);
-    renderCampaigns(a);
     renderDevices(a);
     renderSpeed(a);
   } catch (e) {
@@ -53,12 +56,13 @@ function renderChannels(a) {
   const items = Object.entries(a.channels).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({
     label: CHANNEL_NAMES[k] || k, value: v, title: CHANNEL_HELP[k],
     display: `${int(v)}  (${pct((v / total) * 100, 0)})`,
-    delta: delta(v, a.previousChannels?.[k] || 0), note: CHANNEL_HELP[k],
+    delta: a.sourcesComparable === false ? null : delta(v, a.previousChannels?.[k] || 0), note: CHANNEL_HELP[k],
   }));
   $('#trChannels').replaceChildren(
-    total ? stackBar(items.map((i) => ({ label: i.label, value: i.value })), { label: 'Page views by source' }) : empty('Sources are recorded from the next visit.'),
+    total ? stackBar(items.map((i) => ({ label: i.label, value: i.value })), { label: 'Visits by source' }) : empty('Sources are recorded from the next visit.'),
     total ? h('div', { style: 'margin-top:16px' }, barList(items)) : h('span'),
-    total ? tableFor('Page views by source', ['Source', 'Page views', 'Share', 'Previous period'], items.map((i) => [i.label, int(i.value), pct((i.value / total) * 100, 0), int(a.previousChannels?.[Object.keys(CHANNEL_NAMES).find((k) => CHANNEL_NAMES[k] === i.label)] || 0)])) : h('span'));
+    sourcesNote(a) || h('span'),
+    total ? tableFor('Visits by source', ['Source', 'Visits', 'Share', 'Previous period'], items.map((i) => [i.label, int(i.value), pct((i.value / total) * 100, 0), int(a.previousChannels?.[Object.keys(CHANNEL_NAMES).find((k) => CHANNEL_NAMES[k] === i.label)] || 0)])) : h('span'));
 }
 
 function renderReferrers(a) {
@@ -66,8 +70,8 @@ function renderReferrers(a) {
   const direct = a.topReferrers.find((r) => r.name === 'direct')?.count || 0;
   $('#trReferrers').replaceChildren(
     barList(items, { emptyText: 'No other website has linked a visitor here in this period.' }),
-    h('p', { class: 'v-note' }, `${int(direct)} page views came with no referrer (typed in, bookmarks, WhatsApp and other apps).`),
-    items.length ? tableFor('Referring websites', ['Website', 'Page views'], items.map((i) => [i.label, int(i.value)])) : h('span'));
+    h('p', { class: 'v-note' }, `${int(direct)} ${direct === 1 ? 'visit' : 'visits'} came with no referrer (typed in, bookmarks, WhatsApp and other apps).`),
+    items.length ? tableFor('Referring websites', ['Website', 'Visits'], items.map((i) => [i.label, int(i.value)])) : h('span'));
 }
 
 function renderPages(a) {
@@ -172,19 +176,6 @@ function packingList(a, views) {
     barList(items, { tone: 'b' }),
     h('p', { class: 'v-note' }, `${int(added)} ${added === 1 ? 'product was' : 'products were'} added to packing lists and ${int(sent)} ${sent === 1 ? 'list was' : 'lists were'} sent for a quote${views ? `, from ${int(views)} packaging page ${views === 1 ? 'view' : 'views'}` : ''}.${stopped ? ` A minimum order stopped a visitor ${int(stopped)} ${stopped === 1 ? 'time' : 'times'}; the packaging team can review minimums in their workspace.` : ''}`),
     tableFor('Packing list use', ['Action', 'Count'], items.map((i) => [i.label, int(i.value)])));
-}
-
-function renderCampaigns(a) {
-  if (!a.campaigns.length) {
-    $('#trCampaigns').replaceChildren(empty('No tagged campaign links in this period.'),
-      h('p', { class: 'v-note' }, 'To measure a WhatsApp broadcast, trade directory or ad, add tags to the link, for example oliraagroindustry.com/agriculture/?utm_source=whatsapp&utm_medium=broadcast&utm_campaign=sesame-october'));
-    return;
-  }
-  const rows = a.campaigns.map((c) => { const [source, medium, campaign] = c.name.split(' / '); return [campaign, source, medium, int(c.count)]; });
-  $('#trCampaigns').replaceChildren(h('div', { class: 'a-scroll' }, h('table', { class: 'a-table' },
-    h('caption', { class: 'sr-only' }, 'Campaign visits'),
-    h('thead', {}, h('tr', {}, ['Campaign', 'Source', 'Medium', 'Page views'].map((c, i) => h('th', { scope: 'col', class: i === 3 ? 'num' : '' }, c)))),
-    h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, r[0]), h('td', {}, r[1]), h('td', {}, r[2]), h('td', { class: 'num' }, r[3])))))));
 }
 
 // Page speed as visitors' own browsers measured it, phones and computers apart: for each measure

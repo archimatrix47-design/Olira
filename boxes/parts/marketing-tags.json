@@ -8,9 +8,12 @@
     "lib/integrations.js",
     "src/scripts/admin/marketing.js",
     "src/components/admin/views/Marketing.astro",
-    "src/pages/admin-integrations.astro"
+    "src/pages/admin-integrations.astro",
+    "lib/ads-number.js"
   ],
-  "tests": [],
+  "tests": [
+    "test/ads-number.test.js"
+  ],
   "checkedBy": "test/api.test.js saves integrations with and without a session.",
   "uses": [
     "admin-panel",

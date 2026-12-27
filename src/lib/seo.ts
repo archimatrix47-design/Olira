@@ -5,6 +5,8 @@
 // from the site's own data and never says more than the pages do.
 import { SITE, contact, products, packagingProducts, certifications, FAMILIES } from './site-data';
 import { onWebsite } from '../../lib/certificates.js';
+import { inWords } from '../../lib/cert-claims.js';
+import { capital, counted, exportAnswers, packAnswers } from './faq-facts.js'; // the answers a team's facts switch on (WO-15)
 
 // only what buyers can see on the pages: not expired, not kept hidden until its paper arrives (SX-14)
 const shownCerts = () => certifications.filter((c: any) => onWebsite(c));
@@ -32,7 +34,7 @@ export function organizationGraph(sameAs: string[] = []) {
       name: 'Olira Agro Industry',
       alternateName: ['Olira', 'Olira Agro', 'Olira Packaging'],
       url: `${SITE}/`,
-      logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` },
+      logo: { '@type': 'ImageObject', url: `${SITE}/logo-512.png`, width: 512, height: 512 },
       image: `${SITE}/og-home.jpg`,
       description: 'Ethiopian exporter of Humera sesame, pulses, spices and coffee, and maker of paper bags, food boxes, medical packets and aluminium foil bags printed with the customer\'s logo. Head office in Addis Ababa, processing facility in Burayu, since 2008.',
       foundingDate: '2008',
@@ -73,7 +75,6 @@ export const faqPage = (url: string, items: { q: string; a: string }[]) => ({
   mainEntity: items.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 });
 
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const tons = (moq: string) => { const m = String(moq || '').match(/([\d.]+)\s*MT/i); return m ? Number(m[1]) : null; };
 
 /** Questions buyers ask, answered only with what the site already states. */
@@ -82,11 +83,12 @@ export function agriFaq() {
   const mins = products.map((p: { moq: string }) => tons(p.moq)).filter((n: number | null): n is number => n != null);
   const certs = shownCerts().map((c: { name: string }) => c.name);
   return [
-    { q: 'What does Olira Agro export?', a: `${list(named)}, all from Ethiopia.` },
+    { q: 'What does Olira Agro export?', a: `${inWords(named)}, all from Ethiopia.` },
     ...(mins.length ? [{ q: 'What is the minimum order?', a: `From ${Math.min(...mins)} MT to ${Math.max(...mins)} MT, depending on the product. Each product's minimum is on its page.` }] : []),
     { q: 'Where are the products processed?', a: `At our facility in Burayu, ${contact.factory?.city || 'west of Addis Ababa'}, where they are cleaned, sorted and tested. The facility processes 20 MT of sesame a day.` },
-    ...(certs.length ? [{ q: 'Which certifications does Olira hold?', a: `${list(certs)}.` }] : []),
+    ...(certs.length ? [{ q: 'Which certifications does Olira hold?', a: `${inWords(certs)}.`, certs: true }] : []),
     ...(products.some(isCoffee) ? [{ q: EU_COFFEE.faqQuestion, a: EU_COFFEE.answer }] : []),
+    ...exportAnswers(products),
     { q: 'How do I get a quote?', a: 'Send the product, volume and destination port with the enquiry form on the agriculture page. The export team answers within one working day.' },
   ];
 }
@@ -94,11 +96,12 @@ export function agriFaq() {
 export function packFaq() {
   const families = FAMILIES.map((f: { id: string; label: string }) => ({ label: f.label.toLowerCase(), n: packagingProducts.filter((p: { family: string }) => p.family === f.id).length })).filter((f: { n: number }) => f.n);
   return [
-    { q: 'What packaging does Olira make?', a: `${list(families.map((f: { label: string; n: number }) => `${f.label} (${f.n} products)`))}, made to your size and printed with your logo.` },
+    { q: 'What packaging does Olira make?', a: `${capital(inWords(families.map((f: { label: string; n: number }) => `${f.label} (${counted(f.n)})`)))}, made to your size and printed with your logo.` },
     { q: 'Can you print our logo?', a: 'Yes. We print with flexographic presses, one ink station per colour, from plain stock up to 4 colours. Choose the colours for each product in your packing list.' },
     { q: 'Can I see my design before I order?', a: 'Yes. The mockup studio on the packaging page puts your logo, text or full artwork on our bags and boxes. Download the mockup, or send it with your quote request.' },
     { q: 'How do I choose the right size?', a: 'Measure the width, depth and height of what goes inside, then choose the size whose measurements are a little larger. Where the team has measured it, each size also says what it holds, for example in grams of coffee. Not sure? Send your product\'s measurements with your request and we will suggest a size.' },
     { q: 'Which artwork files should I send?', a: 'PDF, AI, EPS or SVG print best. PNG, JPG and WebP also work. Attach up to 3 files of 10 MB each to the quote request.' },
+    ...packAnswers(packagingProducts),
     { q: 'How do I get a quote?', a: 'Add the products you need to the packing list, with the size, quantity and print colours of each, and send it with your artwork. We usually reply within one working day.' },
   ];
 }

@@ -31,7 +31,7 @@ test('thumbnail addresses only for catalogue photos at the set widths (self-chec
   assert.equal(thumbUrl('/products/photos/coffee.webp', 130), '/products/photos/coffee.webp', 'not a set width: unchanged');
   assert.equal(thumbUrl(null, 120), null);
   assert.equal(thumbSet('/products/photos/coffee.webp', 56), '/thumb/120/products/photos/coffee.webp 1x, /thumb/120/products/photos/coffee.webp 2x');
-  assert.equal(thumbSrcset('/products/photos/coffee.webp'), '/thumb/240/products/photos/coffee.webp 240w, /thumb/480/products/photos/coffee.webp 480w, /thumb/640/products/photos/coffee.webp 640w, /products/photos/coffee.webp 800w');
+  assert.equal(thumbSrcset('/products/photos/coffee.webp'), '/thumb/240/products/photos/coffee.webp 240w, /thumb/480/products/photos/coffee.webp 480w, /thumb/640/products/photos/coffee.webp 640w, /thumb/960/products/photos/coffee.webp 800w');
   assert.equal(thumbSrcset('/logo.png'), null, 'not a catalogue photo: no srcset');
   assert.equal(thumbSet('/logo.png', 56), null);
 });
@@ -49,6 +49,32 @@ test('a catalogue photo comes back as a small WebP, made once and kept', async (
   const t = fs.statSync(cached).mtimeMs;
   assert.equal((await fetch(`${base}/thumb/120/products/photos/coffee.webp`)).status, 200);
   assert.equal(fs.statSync(cached).mtimeMs, t, 'not made again');
+});
+
+// WO-16: the same address, a lighter file for a browser that reads AVIF
+test('a browser that reads AVIF gets it from its second visit on, about half the weight', async () => {
+  const url = `${base}/thumb/960/products/photos/spices.webp`, ask = (accept) => fetch(url, { headers: accept ? { Accept: accept } : {} });
+  const CHROME = 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8';
+  const first = await ask(CHROME);
+  assert.equal(first.headers.get('content-type'), 'image/webp', 'nobody waits for the slow format');
+  assert.match(first.headers.get('vary') || '', /Accept/, 'a shared cache keeps the two apart');
+  const webp = Buffer.from(await first.arrayBuffer());
+  const file = path.join(tmp, 'thumbs', '960', 'products__photos__spices.webp.avif');
+  for (let i = 0; i < 200 && !fs.existsSync(file); i++) await new Promise((r) => setTimeout(r, 50));
+  const second = await ask(CHROME), avif = Buffer.from(await second.arrayBuffer());
+  assert.equal(second.headers.get('content-type'), 'image/avif');
+  const m = await sharp(avif).metadata();
+  assert.deepEqual([m.width, m.height], [800, 600], 'whole, never enlarged');
+  assert.ok(avif.length < 60_000 && avif.length < webp.length * 0.65, `${avif.length} of ${webp.length}`);
+  const old = await ask('image/webp,*/*');
+  assert.equal(old.headers.get('content-type'), 'image/webp', 'a browser that does not read it never gets it');
+  assert.equal((await ask('')).headers.get('content-type'), 'image/webp');
+});
+
+test('a product page asks for its photo before anything else', () => {
+  const page = fs.readFileSync(new URL('../src/components/site/ProductPage.astro', import.meta.url), 'utf8');
+  assert.match(page, /<link slot="head" rel="preload" as="image" href=\{p\.image\} imagesrcset=\{thumbSrcset\(p\.image\) \|\| undefined\} imagesizes=\{thumbSrcset\(p\.image\) \? PHOTO_SIZES : undefined\} fetchpriority="high">/);
+  assert.match(page, /srcset=\{thumbSrcset\(p\.image\) \|\| undefined\} sizes=\{PHOTO_SIZES\}/, 'the same sizes, or a browser loads two');
 });
 
 test('anything else is a 404', async () => {

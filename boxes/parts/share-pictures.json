@@ -1,0 +1,24 @@
+{
+  "id": "share-pictures",
+  "name": "Share pictures",
+  "does": "The picture a chat shows when somebody passes on a link: one per product, made at build from its own photo, and the square logo for the browser's tab and search results.",
+  "kind": "public",
+  "files": [
+    "lib/share-picture.js",
+    "src/lib/share.ts",
+    "src/pages/share/pictures.json.ts",
+    "scripts/share-pictures.mjs"
+  ],
+  "tests": [
+    "test/share-picture.test.js"
+  ],
+  "uses": [
+    "image-upload",
+    "seo",
+    "site-data"
+  ],
+  "data": [
+    "pictures.json"
+  ],
+  "reads": []
+}
