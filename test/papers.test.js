@@ -91,3 +91,14 @@ test('PHOTO_CREDITS.md names the packaging photos that are there, and no others'
   assert.deepEqual([...page.matchAll(/^\| `([\w-]+\.webp)`/gm)].map((m) => m[1]).filter((f) => !have.has(f)), [], 'named, but gone');
   assert.deepEqual([...have].filter((f) => !page.includes(f)), [], 'there, but not named');
 });
+
+test('every package that is installed is used, and every command can run', () => {
+  const pkg = JSON.parse(read('package.json')), names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+  const code = [...under('src'), ...under('src', /\.css$/), ...under('lib'), ...under('scripts'), 'server.js', 'astro.config.mjs'].map(read).join('\n'), commands = Object.values(pkg.scripts).join('\n');
+  const used = (n) => new RegExp(`(from|import\\(|import|require\\(|@import|url\\()\\s*['"]${n}(/[^'"]*)?['"]`).test(code) || new RegExp(`(^|\\s)${n}(\\s|$)`, 'm').test(commands);
+  // the editor's types for Node: nothing imports them
+  assert.deepEqual(names.filter((n) => n !== '@types/node' && !used(n)), []);
+  assert.equal(used('terser'), false, 'the check sees a package nobody uses');
+  // "astro check" stops and asks to install a package of its own
+  assert.ok(!/astro check/.test(commands) || names.includes('@astrojs/check'), 'npm run check has what it needs');
+});

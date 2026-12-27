@@ -17,7 +17,6 @@
     "boxes:check": "node scripts/boxes.mjs --check",
     "box:new": "node scripts/boxes.mjs new",
     "preview": "astro preview",
-    "check": "astro check",
     "astro": "astro",
     "start": "node server.js"
   },
@@ -53,7 +52,6 @@
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "concurrently": "^8.2.2",
-    "terser": "^5.46.1"
+    "concurrently": "^8.2.2"
   }
 }
