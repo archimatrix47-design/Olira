@@ -2020,6 +2020,7 @@
     "enquiry-work",
     "packaging-3d",
     "product-pages",
+    "request-map",
     "site-shell",
     "staff-accounts",
     "staff-reminders",
@@ -2045,6 +2046,7 @@
     "enquiry-work",
     "packaging-3d",
     "product-pages",
+    "request-map",
     "site-shell",
     "staff-accounts",
     "staff-reminders",
@@ -2882,7 +2884,8 @@
     "src/components/team/views/InWork.astro",
     "src/scripts/team/in-work.js",
     "src/components/team/views/Patterns.astro",
-    "src/scripts/team/manager/patterns.js"
+    "src/scripts/team/manager/patterns.js",
+    "src/scripts/team/manager/orders-card.js"
    ],
    "tests": [
     "test/request-map.test.js",
@@ -2890,7 +2893,8 @@
     "test/map-work.test.js",
     "test/map-screen.test.js",
     "test/in-work.test.js",
-    "test/patterns-screen.test.js"
+    "test/patterns-screen.test.js",
+    "test/orders-card.test.js"
    ],
    "data": [
     "request-patterns.json"
@@ -2910,6 +2914,7 @@
    "usedBy": [
     "enquiry-work",
     "lead-store",
+    "manager-reports",
     "staff-reminders",
     "team-workspace",
     "work-moves",

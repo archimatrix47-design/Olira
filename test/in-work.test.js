@@ -44,8 +44,8 @@ test('by line, by person who holds it or does an open step, by nobody, and those
   assert.deepEqual(names({ line: 'agri' }), ['Export']);
   assert.deepEqual(names({ who: 'abebe' }), ['Export']);
   assert.deepEqual(names({ who: 'meron' }), ['Press'], 'one step is enough');
-  assert.deepEqual(names({ client: true }), ['Deposit', 'Artwork']);
-  assert.deepEqual(names({ client: true, line: 'agri' }), []);
+  assert.deepEqual(names({ show: 'client' }), ['Deposit', 'Artwork']);
+  assert.deepEqual(names({ show: 'client', line: 'agri' }), []);
   freeSteps(waitsNoDay, HANA, { by: BOSS, why: 'their account was removed' });
   assert.deepEqual(names({ who: 'none' }), ['Artwork'], 'its holder left');
   assert.ok(!names({ who: 'hana' }).includes('Artwork'));

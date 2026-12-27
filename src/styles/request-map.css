@@ -146,6 +146,11 @@ button.rm-doc:hover { border-color: var(--ink-2); }
   .rm-row-map > span:last-child { margin-top: 0; }
 }
 
+/* the two lines on the manager's dashboard */
+.rm-order { align-items: center; }
+.rm-order .rm-order-n { flex: none; min-width: 2.25rem; font-size: 1.5rem; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rm-order .rm-order-n.is-warn { color: var(--danger); }
+
 /* ---------- the pattern editor: the steps on the left, the map they make on the right ---------- */
 .rm-pt-said { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
 .rm-pt-said > p { flex: 1 1 20rem; font-size: .9375rem; line-height: 1.45; }

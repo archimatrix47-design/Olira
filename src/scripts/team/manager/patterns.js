@@ -154,7 +154,7 @@ function live() {
   if (r.error) { box.replaceChildren(h('p', { class: 'a-note' }, steps.some((s) => s.name) || rows.some((x) => x.name.value.trim()) ? r.error : 'Give the first step a name.')); return; }
   let n = 0;
   const rec = { status: 'won', files: [], assignee: null, map: mapFrom(r.steps, { line, newId: () => `doc-${++n}` }) };
-  box.replaceChildren(mapBoard(rec, EXAMPLE, { week: session.week, holder: 'Whoever holds it' }));
+  box.replaceChildren(mapBoard(rec, EXAMPLE, { week: session.week, holder: 'Whoever holds it' }), ...(r.steps.some((s) => s.pay === 'paid') ? [] : [h('p', { class: 'a-note' }, 'No step is the last payment, so these orders are not counted under "Won, not yet paid" on the dashboard. Under "More" of that step, choose "Paid in full".')]));
 }
 function refused(e) {
   if (e.status === 401) return;

@@ -17,6 +17,7 @@ import { certAlerts } from '../../admin/cert-alerts.js';
 import { getJSON } from '../../common.js';
 import { api } from '../../admin/api.js';
 import { renderTargets } from '../targets.js';
+import { ordersCard } from './orders-card.js';
 import { seen } from '../news.js';
 
 const view = () => $('[data-view="dashboard"]');
@@ -41,6 +42,7 @@ async function load() {
     renderKpis(a, leads, days);
     showTargets(tg?.targets || {}, leads);
     renderTeam(leads);
+    $('#ovOrders').replaceChildren(...ordersCard(leads, { week: session.week }));
     renderWait(leads);
     renderTrend(a, leads);
     renderFacts(a, leads, days);
