@@ -1,6 +1,7 @@
 // Admin screen: the optional Google tags.
 import { $, api, toast, save } from './api.js';
 import { bindOnce, invalid } from './form-help.js';
+import { adsNumber } from '../../../lib/ads-number.js';
 
 /* ---------- marketing ---------- */
 export async function showMarketing() {
@@ -17,7 +18,7 @@ export async function showMarketing() {
     $('#adsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.currentTarget, id = f.elements.conversionId.value.trim();
-      if (id && !/^\d{10}$/.test(id)) return invalid(f.elements.conversionId, 'A Conversion ID is 10 digits.');
+      if (id && !adsNumber(id)) return invalid(f.elements.conversionId, 'A Conversion ID is 8 to 12 digits, with or without AW- in front.');
       const value = f.elements.conversionValue.value.trim();
       if (value && !(Number(value) >= 0)) return invalid(f.elements.conversionValue, 'The value is a number, for example 10.');
       await save(f.querySelector('button[type=submit]'), async () => {
@@ -53,7 +54,7 @@ async function loadMarketing() {
     ads.conversionValue.value = c?.ads?.conversionValue ?? '';
     const set = (el, on, text) => { el.className = `a-status ${on ? 'on' : ''}`; el.textContent = text; };
     set($('#gaState'), !!ga.measurementId.value, ga.measurementId.value ? `On, ${ga.measurementId.value}` : 'Off');
-    set($('#adsState'), !!ads.conversionId.value, ads.conversionId.value ? 'On' : 'Off');
+    set($('#adsState'), !!ads.conversionId.value, ads.conversionId.value ? `On, AW-${ads.conversionId.value}` : 'Off');
     const v = $('#verifyForm').elements, g = c?.verification?.google || '', b = c?.verification?.bing || '';
     v.google.value = g ? `google${g}.html` : '';
     v.bing.value = b;

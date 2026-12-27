@@ -74,12 +74,12 @@ test('Google\'s tools: read from the integration settings exactly as the pages l
   // the same two patterns the layout checks before it loads Google's tag
   const layout = read('src/layouts/SiteLayout.astro');
   assert.ok(layout.includes('/^G-[A-Z0-9]{10}$/.test(ga'), 'Analytics: the layout\'s pattern');
-  assert.ok(layout.includes('/^[0-9]{10}$/.test(c.ads.conversionId'), 'Ads: the layout\'s pattern');
+  assert.ok(layout.includes('/^(AW-?)?[0-9]{8,12}$/i.test(c.ads.conversionId'), 'Ads: the layout\'s pattern (8 to 12 digits since WO-17, test/ads-number.test.js)');
   const off = { analytics: { measurementId: '', propertyId: '' }, ads: { conversionId: '', conversionLabel: '', conversionValue: 10 } };
   assert.deepEqual(googleToolsOn(off), []);
   assert.deepEqual(googleToolsOn({}), [], 'the staging copy answers {}');
   assert.deepEqual(googleToolsOn({ analytics: { measurementId: 'G-ABC123DEF4' } }), ['Google Analytics']);
-  assert.deepEqual(googleToolsOn({ analytics: { measurementId: 'G-short' }, ads: { conversionId: '1234567890' } }), ['Google Ads'], 'an ID the layout would not load is not "on"');
+  assert.deepEqual(googleToolsOn({ analytics: { measurementId: 'G-short' }, ads: { conversionId: '123456789' } }), ['Google Ads'], 'an ID the layout would not load is not "on"');
   assert.equal(googleSentence(off), GOOGLE_OFF);
   assert.equal(googleSentence({ analytics: { measurementId: 'G-ABC123DEF4' } }), 'We now use Google Analytics, one of Google\'s measuring tools. It sets cookies of its own.');
   assert.equal(googleSentence({ analytics: { measurementId: 'G-ABC123DEF4' }, ads: { conversionId: '1234567890' } }), 'We now use Google Analytics and Google Ads, Google\'s measuring tools. They set cookies of their own.');

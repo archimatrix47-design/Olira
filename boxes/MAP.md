@@ -217,7 +217,7 @@ flowchart LR
 | **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
 | **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, packaging-catalogue, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 5 | 10 |
 | **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, site-basics, site-data, site-shell, social-links, staff-ui, storage, web-guards | 4 | 10 |
-| **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 4 |
+| **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 5 |
 | **search-verification** | Proves to Google and others that the site is ours. | admin-sign-in, marketing-tags, storage, web-guards | 3 | 1 |
 
 ## Catalogues

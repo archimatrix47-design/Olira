@@ -2128,9 +2128,12 @@
     "lib/integrations.js",
     "src/scripts/admin/marketing.js",
     "src/components/admin/views/Marketing.astro",
-    "src/pages/admin-integrations.astro"
+    "src/pages/admin-integrations.astro",
+    "lib/ads-number.js"
    ],
-   "tests": [],
+   "tests": [
+    "test/ads-number.test.js"
+   ],
    "data": [
     "integrations-config.json"
    ],
@@ -2758,6 +2761,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "marketing-tags",
     "seo",
     "site-data",
     "site-shell"

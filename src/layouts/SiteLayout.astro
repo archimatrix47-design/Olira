@@ -74,7 +74,7 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   fetch('/api/integrations').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
     if (!c) return;
     var ga = c.analytics && c.analytics.measurementId;
-    var aw = c.ads && /^[0-9]{10}$/.test(c.ads.conversionId || '') ? 'AW-' + c.ads.conversionId : '';
+    var aw = c.ads && /^(AW-?)?[0-9]{8,12}$/i.test(c.ads.conversionId || '') ? 'AW-' + c.ads.conversionId.replace(/^AW-?/i, '') : ''; // lib/ads-number.js
     if (!/^G-[A-Z0-9]{10}$/.test(ga || '')) ga = '';
     if (!ga && !aw) return;
     var s = document.createElement('script'); s.async = true;
