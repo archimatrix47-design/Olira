@@ -1365,7 +1365,8 @@
     "test/enquiry.test.js",
     "test/message-optional.test.js",
     "test/enquiry-emails.test.js",
-    "test/slow-mail.test.js"
+    "test/slow-mail.test.js",
+    "test/reply-promise.test.js"
    ],
    "data": [],
    "reads": [],

@@ -100,8 +100,8 @@ test('the buyer\'s email thanks in the name of its own line (WO-34) and adds the
   await s.post({ product: 'Packaging', line: 'pack', bundle: [{ productId: 'bag', sizeId: 'm', qty: 20000, colours: 1 }, { productId: 'pizza', sizeId: 's', qty: 3000 }] });
   const [agri, pack] = s.toBuyers();
   const words = {
-    A: ['Thank you for your enquiry to Olira Agro. We have received it and will get back to you within 24 hours.', 'Olira Agro'],
-    P: ['Thank you for your request to Olira Packaging. We have received it and will get back to you within 24 hours.', 'Olira Packaging'],
+    A: ['Thank you for your enquiry to Olira Agro. We have received it and will get back to you within one working day.', 'Olira Agro'],
+    P: ['Thank you for your request to Olira Packaging. We have received it and will get back to you within one working day.', 'Olira Packaging'],
   };
   for (const m of [agri, pack]) {
     const reference = m.html.match(/Your reference is ([A-Z]-\d{8}-[A-Z0-9]{4})\./)?.[1];

@@ -87,7 +87,7 @@ export function agriFaq() {
     { q: 'Where are the products processed?', a: `At our facility in Burayu, ${contact.factory?.city || 'west of Addis Ababa'}, where they are cleaned, sorted and tested. The facility processes 20 MT of sesame a day.` },
     ...(certs.length ? [{ q: 'Which certifications does Olira hold?', a: `${list(certs)}.` }] : []),
     ...(products.some(isCoffee) ? [{ q: EU_COFFEE.faqQuestion, a: EU_COFFEE.answer }] : []),
-    { q: 'How do I get a quote?', a: 'Send the product, volume and destination port with the enquiry form on the agriculture page. The export team answers within 24 hours.' },
+    { q: 'How do I get a quote?', a: 'Send the product, volume and destination port with the enquiry form on the agriculture page. The export team answers within one working day.' },
   ];
 }
 
@@ -99,6 +99,6 @@ export function packFaq() {
     { q: 'Can I see my design before I order?', a: 'Yes. The mockup studio on the packaging page puts your logo, text or full artwork on our bags and boxes. Download the mockup, or send it with your quote request.' },
     { q: 'How do I choose the right size?', a: 'Measure the width, depth and height of what goes inside, then choose the size whose measurements are a little larger. Where the team has measured it, each size also says what it holds, for example in grams of coffee. Not sure? Send your product\'s measurements with your request and we will suggest a size.' },
     { q: 'Which artwork files should I send?', a: 'PDF, AI, EPS or SVG print best. PNG, JPG and WebP also work. Attach up to 3 files of 10 MB each to the quote request.' },
-    { q: 'How do I get a quote?', a: 'Add the products you need to the packing list, with the size, quantity and print colours of each, and send it with your artwork. We usually reply within 24 hours.' },
+    { q: 'How do I get a quote?', a: 'Add the products you need to the packing list, with the size, quantity and print colours of each, and send it with your artwork. We usually reply within one working day.' },
   ];
 }
