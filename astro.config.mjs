@@ -31,7 +31,8 @@ export default defineConfig({
       minify: 'esbuild',
       rollupOptions: {
         output: {
-          manualChunks: undefined
+          // two small helpers many pages use go into one file, so sharing them costs a page no request more
+          manualChunks: (id) => (/[\\/]lib[\\/](text|thumb-url)\.js$/.test(id) ? 'small' : undefined)
         }
       }
     },
