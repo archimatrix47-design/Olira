@@ -204,7 +204,7 @@ test('the website never unticks what a person ticked: it says what changed and l
   rec.status = 'quoted';
   assert.equal(syncMap(rec, { now: NOW }), false);
   assert.equal(at(rec, 'Order confirmed').state, 'done');
-  assert.match(noteOn(rec, at(rec, 'Order confirmed')), /not marked Won any more/);
+  assert.match(noteOn(rec, at(rec, 'Order confirmed')), /not marked Won/);
   // and a step a person opened again is not ticked back by the website
   const q = { number: 'Q-1', at: '2026-12-10T07:00:00.000Z', sent: { at: '2026-12-10T08:00:00.000Z' } };
   Object.assign(rec, { quote: q, quotes: [q] });

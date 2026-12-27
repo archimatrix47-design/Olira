@@ -6,12 +6,18 @@
   "plugged": true,
   "files": [
     "lib/request-map.js",
-    "lib/map-rules.js"
+    "lib/map-rules.js",
+    "src/scripts/team/map-lines.js",
+    "src/scripts/team/map-board.js",
+    "src/scripts/team/map-tab.js",
+    "src/scripts/team/map-fields.js",
+    "src/styles/request-map.css"
   ],
   "tests": [
     "test/request-map.test.js",
     "test/map-rules.test.js",
-    "test/map-work.test.js"
+    "test/map-work.test.js",
+    "test/map-screen.test.js"
   ],
   "uses": [
     "enquiries",

@@ -1,0 +1,121 @@
+/* A request's map (WO-39): the Map tab of an enquiry, the page "Requests in work" and the pattern
+   editor. The picture itself is drawn by scripts/team/map-board.js; the lines are an SVG over the
+   boxes on a wide screen, and a rail with a dot per step on a phone. Colours are the staff look's own
+   (staff-theme.css): green for what is done, amber for what is missing, always with a word or a tick. */
+
+.t-lead-tabs { justify-self: start; }
+
+/* the Map tab takes the width of the screen: the list and its filters step aside */
+@media (min-width: 761px) {
+  .a-view.is-map > :is(.t-inbox-head, .t-toolbar, .t-only, .t-bulk, .t-start) { display: none; }
+  .a-view.is-map .t-inbox { grid-template-columns: minmax(0, 1fr); }
+  .a-view.is-map .t-list { display: none; }
+}
+.a-view.is-map .t-detail { background: none; box-shadow: none; border: 0; padding: 0; gap: 16px; }
+
+.rm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; container: rm / inline-size; }
+.rm h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.rm h2:focus { outline: 2px solid transparent; }
+.rm-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.rm-title { flex: 1 1 22rem; min-width: 0; display: grid; gap: 6px; }
+.rm-line { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
+.rm-actions { flex-wrap: wrap; }
+.rm-start { justify-content: center; margin-top: 14px; }
+.rm-bar { width: min(100%, 440px); height: 8px; border-radius: 999px; background: var(--line-strong); overflow: hidden; }
+.rm-bar span { display: block; height: 100%; width: calc(var(--done, 0) * 100%); border-radius: inherit; background: var(--good); }
+
+/* ---------- the board ---------- */
+.rm-board { position: relative; padding-bottom: 28px; }
+.rm-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.rm-lines path { fill: none; stroke: var(--viz-b); stroke-width: 3; stroke-linejoin: round; }
+.rm-lines path.is-done { stroke: var(--good); stroke-width: 4; }
+.rm-boxes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 44px 32px; }
+@container rm (max-width: 939px) { .rm-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 30px; } }
+@container rm (max-width: 759px) { .rm-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 28px; } }
+
+.rm-box { position: relative; min-width: 0; min-height: 132px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 12px 14px 14px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line-strong); }
+.rm-box h3 { font-size: .9375rem; font-weight: 600; line-height: 1.3; letter-spacing: 0; overflow-wrap: anywhere; }
+.rm-box.is-done h3 { padding-right: 28px; }
+.rm-box p { font-size: .8125rem; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.rm-no { font-weight: 500; color: var(--ink-2); margin-right: 3px; }
+.rm-box.is-done { border-color: var(--good); }
+.rm-box.is-now { border-color: var(--ink); box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--shadow) 40%, transparent); }
+.rm-box.is-later, .rm-box.is-skip { background: color-mix(in srgb, var(--surface) 55%, var(--canvas)); }
+.rm-box.is-skip { border-style: dashed; }
+.rm-box.is-late .rm-who { color: var(--danger); font-weight: 600; }
+.rm-tick { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--good); color: var(--surface); font-size: .8125rem; font-weight: 700; line-height: 1; }
+.rm-client { background: var(--brand); border-color: var(--brand); }
+.rm-client h3, .rm-client p { color: var(--brand-ink); }
+.rm-client p:last-child { margin-top: 6px; }
+/* a step's name is pressed to change it: the whole head of the box answers */
+button.rm-name { display: block; width: calc(100% + 16px); min-height: var(--ctl); margin: -8px -8px -4px; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.rm-name:hover { background: var(--fill-1); }
+.rm-box button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rm-money { font-weight: 600; color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+.rm-note { color: var(--warn) !important; }
+
+.rm-docs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.rm-doc { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--ctl); padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: 500 .8125rem/1.3 var(--font-sans); text-align: left; }
+.rm-doc > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+button.rm-doc { cursor: pointer; }
+button.rm-doc:hover { border-color: var(--ink-2); }
+.rm-doc.is-there { background: color-mix(in srgb, var(--good) 10%, var(--surface)); border-color: color-mix(in srgb, var(--good) 35%, var(--surface)); color: var(--good-text); }
+.rm-doc.is-missing { border: 1.5px dashed var(--warn); color: var(--warn); }
+.rm-doc-tick { flex: none; font-weight: 700; }
+.rm-done { align-self: flex-start; margin-top: auto; }
+/* on a wide screen the line says what a step waits for; a screen reader hears it, and one column shows it */
+.rm-after { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.rm-dot { display: none; position: absolute; z-index: 1; left: -32px; top: 13px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--viz-b); background: var(--canvas); }
+.rm-client .rm-dot, .rm-box.is-done .rm-dot { border-color: var(--good); background: var(--good); }
+.rm-box.is-now .rm-dot { border-color: var(--ink); }
+/* one column: a rail on the left with a dot per step */
+@container rm (max-width: 539px) {
+  .rm-lines { display: none; }
+  .rm-board { padding-bottom: 0; }
+  .rm-boxes { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-left: 32px; }
+  .rm-box { min-height: 0; }
+  .rm-box::before, .rm-box::after { content: ""; position: absolute; left: -25px; width: 4px; background: var(--viz-b); }
+  .rm-box::before { top: -10px; height: 30px; }           /* from the box above to this dot */
+  .rm-box::after { top: 20px; bottom: -8px; }             /* from this dot on */
+  .rm-client::before, .rm-box.is-last::after { display: none; }
+  .rm-box.is-in::before, .rm-box.is-out::after { background: var(--good); }
+  .rm-dot { display: block; }
+  .rm-after { position: static; width: auto; height: auto; margin: 0; clip-path: none; white-space: normal; }
+}
+
+/* ---------- a step's sheet, and a document ---------- */
+.rm-work, .rm-money-fields, .rm-sheet-docs { display: grid; gap: 10px; }
+.rm-money-fields .a-money { margin-bottom: 0; }
+.rm-sheet-docs h3 { font-size: .875rem; font-weight: 600; }
+.rm-doc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rm-doc-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rm-doc-rows .grow { flex: 1 1 9rem; min-width: 0; display: grid; font-size: .875rem; overflow-wrap: anywhere; }
+.rm-sheet-docs > .btn { justify-self: start; margin-left: -12px; }
+.rm-sheet-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-body .rm-file { height: auto !important; padding-block: 8px; }
+.rm-look { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+.rm-look-in { display: grid; gap: 12px; padding: 20px; }
+.rm-look-in h2 { overflow-wrap: anywhere; }
+.rm-picture { display: block; max-width: 100%; max-height: 60dvh; margin-inline: auto; border-radius: 8px; background: #fff; }
+.rm-note-text { color: var(--ink) !important; overflow-wrap: anywhere; }
+
+/* ---------- on paper: one page, black on white ---------- */
+.t-print.is-measured { display: block; position: absolute; left: 0; top: 0; visibility: hidden; }
+.rm-print { width: 1040px; color: #000; background: #fff; font: 400 13px/1.4 "Inter", Arial, sans-serif; }
+.t-print .rm-print h1 { margin: 0 0 4px; font: 700 22px/1.2 "Inter", Arial, sans-serif; color: #000; }
+.rm-print > p { margin: 0 0 14px; color: #000; }
+.rm-print .rm-boxes { gap: 34px 30px; }
+.rm-print .rm-board { padding-bottom: 20px; }
+.rm-print .rm-box { min-height: 96px; padding: 9px 11px; background: #fff; border: 1px solid #777; box-shadow: none; }
+.rm-print .rm-box.is-done, .rm-print .rm-client { border: 2px solid #000; }
+.rm-print .rm-box.is-now { border: 2px dashed #000; }
+.rm-print .rm-box :is(h3, p, .rm-no), .rm-print .rm-box.is-late .rm-who, .rm-print .rm-note, .rm-print .rm-money { color: #000 !important; }
+.rm-print .rm-tick { background: #000; color: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.rm-print .rm-doc { min-height: 0; padding: 4px 8px; background: #fff !important; border: 1px solid #777; color: #000 !important; }
+.rm-print .rm-doc.is-missing { border: 1.5px dashed #000; font-weight: 700; }
+.rm-print .rm-lines path { stroke: #777; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.rm-print .rm-lines path.is-done { stroke: #000; stroke-width: 4; stroke-dasharray: none; }
+.rm-print .rm-print-foot { margin: 6px 0 0; font-size: 11px; }
+@page rm-map { size: A4 landscape; margin: 10mm; }
+@media print { .rm-print { page: rm-map; break-inside: avoid; } }

@@ -27,11 +27,13 @@ import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 import { draftOf, hasDraft, keepDraft, dropDraft } from './drafts.js';
 import { foundElsewhere } from './find.js';
+import { mapTab, tabWords } from './map-tab.js';
 import { START_STEPS, startDone, showStart, startState, hideStart } from './start-here.js';
 
 let all = [];
 let bound = false;
 let selectedId = null;
+let tab = 'enquiry'; // of the open enquiry: 'enquiry' or 'map' (WO-39)
 let unanswered = false; // only those closed this month without any answer (a link from the manager's dashboard)
 let elsewhere = []; // the same search in the other tabs: [[tab, how many], ...] (SX-6)
 const TAB_NAME = { unassigned: () => (boss() ? 'Not handed out' : 'To accept'), mine: () => 'Mine', open: () => 'All open', closed: () => 'Closed' };
@@ -114,9 +116,10 @@ export async function show({ params }) {
     $('#inboxLine').value = ln === 'agri' || ln === 'pack' ? ln : 'all';
     $('#inboxOwner').value = owner && $(`#inboxOwner option[value="${CSS.escape(owner)}"]`) ? owner : '';
   }
+  const want = params.get('lead');
+  tab = want && params.get('tab') === 'map' ? 'map' : 'enquiry';
   await load();
   filtersOn();
-  const want = params.get('lead');
   if (want && all.some((l) => l.id === want)) {
     const l = all.find((x) => x.id === want);
     // a bare link (from a notification email) switches to a filter that lists the enquiry;
@@ -179,6 +182,7 @@ function writeUrl() {
   if (boss() && $('#inboxLine').value !== 'all') p.set('line', $('#inboxLine').value);
   if (boss() && $('#inboxOwner').value) p.set('owner', $('#inboxOwner').value);
   if (selectedId) p.set('lead', selectedId);
+  if (selectedId && tab === 'map') p.set('tab', 'map');
   const qs = p.toString();
   history.replaceState(null, '', `#inbox${qs ? `?${qs}` : ''}`);
 }
@@ -291,7 +295,7 @@ function renderList() {
       fromWebsite(l) ? null : SOURCE_LABEL[sourceOf(l)],
       `Received ${timeAgo(l.createdAt)}`,
     ].filter(Boolean).join('. ');
-    const btn = h('button', { type: 'button', class: 't-row', 'data-id': l.id, 'aria-label': spoken, 'aria-current': l.id === selectedId ? 'true' : null, onclick: (e) => select(l.id, { focus: true, scroll: true, event: e }) },
+    const btn = h('button', { type: 'button', class: 't-row', 'data-id': l.id, 'aria-label': spoken, 'aria-current': l.id === selectedId ? 'true' : null, onclick: (e) => { tab = 'enquiry'; select(l.id, { focus: true, scroll: true, event: e }); } },
       h('span', { class: 't-row-top' },
         h('strong', {}, l.name || 'Unknown'),
         h('time', { datetime: l.createdAt, title: formatDate(l.createdAt) }, timeAgo(l.createdAt))),
@@ -411,14 +415,14 @@ async function takeOver(l) {
 }
 /** "Move to packaging": the other team's To accept, with everything on it. */
 async function moveLine(l, to) {
-  const ok = await confirmDialog({ title: `Move to ${LINE_NAME[to]}?`, body: `It lands in the ${LINE_NAME[to]} team's To accept with its files, notes, reference and arrival time, and that team is told by email.${boss() ? '' : ' It leaves your inbox.'}`, confirm: `Move to ${LINE_NAME[to]}` });
+  const ok = await confirmDialog({ title: `Move to ${LINE_NAME[to]}?`, body: `${l.map ? `Its map is put aside, because the ${LINE_NAME[to]} steps are different: they start, and what was done stays in the timeline. ` : ''}It lands in the ${LINE_NAME[to]} team's To accept with its files, notes, reference and arrival time, and that team is told by email.${boss() ? '' : ' It leaves your inbox.'}`, confirm: `Move to ${LINE_NAME[to]}` });
   if (!ok) return;
   try {
-    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/move`, { method: 'POST', body: { to } });
+    const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/move`, { method: 'POST', body: { to, ...(l.map && { map: 'aside' }) } });
     if (r.inquiry) replace(r.inquiry);
     else { all = all.filter((x) => x.id !== l.id); dropLead(l.id); selectedId = null; setCounts(); renderKpis(); renderList(); renderDetail(); writeUrl(); }
     toast(`Moved to ${LINE_NAME[to]}. It is in the ${LINE_NAME[to]} team's To accept.`);
-  } catch (e) { toast(e.message, 'error'); }
+  } catch (e) { toast(e.message, 'error'); if (e.data?.inquiry) replace(e.data.inquiry); } // a map that started in the meantime: asked again, with it
 }
 
 /** "Undo" after a change of stage (SX-12): back exactly as it was, if nothing else happened since. */
@@ -438,10 +442,18 @@ export function replace(rec) {
 
 const bytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
+/** The two sides of an enquiry: the enquiry itself, and its map (WO-39). */
+function tabBar(l) {
+  const pick = (value, words) => h('label', {}, h('input', { type: 'radio', name: 'leadTab', value, checked: tab === value || null, onchange: () => { tab = value; renderDetail(); renderList(); writeUrl(); $(`#leadDetail input[name="leadTab"][value="${value}"]`)?.focus({ preventScroll: true }); } }), h('span', {}, words));
+  return h('div', { class: 'a-seg t-lead-tabs', role: 'radiogroup', 'aria-label': 'Show', 'data-focus-scope': `tabs-${l.id}` }, pick('enquiry', 'Enquiry'), pick('map', tabWords(l)));
+}
 function renderDetail() {
   const box = $('#leadDetail');
   const l = all.find((x) => x.id === selectedId);
+  // the map takes the width of the screen: the list and its filters step aside (request-map.css)
+  $('[data-view="inbox"]').classList.toggle('is-map', !!l && tab === 'map');
   if (!l) { leaveDraft(box); panes().classList.remove('is-detail'); box.replaceChildren(h('div', { class: 'a-empty' }, h('strong', {}, 'Choose an enquiry'), 'Its details, files and reply tools open here. Arrow keys move through the list.')); return; }
+  if (tab === 'map') { leaveDraft(box); box.replaceChildren(backButton('Inbox', back), tabBar(l), ...mapTab(l, { all, onChange: replace, fileBlob })); return; }
   // keep what someone is typing when the enquiry re-renders after an action
   const keep = captureDrafts(box, l.id);
   const sc = scoreOf(l), d = sc.details, flags = flagChips(l, d);
@@ -489,6 +501,7 @@ function renderDetail() {
 
   const parts = [
     backButton('Inbox', back),
+    tabBar(l),
     h('header', { class: 't-detail-head', 'data-focus-scope': `head-${l.id}` },
       h('div', {},
         h('h2', {}, l.name || 'Unknown'),
@@ -533,7 +546,7 @@ function renderDetail() {
   if (boss()) parts.push(h('div', { class: 't-section a-danger-zone', 'data-focus-scope': `foot-${l.id}` },
     h('button', { class: 'btn btn-danger-quiet btn-sm', type: 'button', onclick: () => remove(l) }, 'Delete enquiry'),
     h('span', { class: 'a-note' }, 'Removes it and its files for good. Mark it Lost or Archived to keep it.')));
-  box.replaceChildren(...parts);
+  box.replaceChildren(...parts.filter(Boolean)); // replaceChildren writes "null" for a part that is not there
 }
 
 /** What was promised, and by when: the enquiry's next step (WO-14, WO-11). */
@@ -878,6 +891,8 @@ function timeline(l) {
     else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: ['note', 'noanswer', 'answered'].includes(a.type) ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });
   }
+  // the map keeps its own history (lib/map-rules.js), and so does one that was put aside
+  for (const m of [...(l.maps || []), l.map]) for (const x of m?.log || []) items.push({ at: x.at, title: `Map, ${x.title}${x.by?.name ? ` by ${x.by.name}` : ''}`, text: x.text, kind: 'note' });
   if (l.note) items.push({ at: l.noteAt || l.createdAt, title: 'Earlier note', text: l.note, kind: 'note' });
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return h('ol', { class: 't-timeline' }, items.map((it) => h('li', { class: it.kind ? `is-${it.kind}` : '' },

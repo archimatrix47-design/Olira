@@ -2873,12 +2873,18 @@
    "kind": "sales",
    "files": [
     "lib/request-map.js",
-    "lib/map-rules.js"
+    "lib/map-rules.js",
+    "src/scripts/team/map-lines.js",
+    "src/scripts/team/map-board.js",
+    "src/scripts/team/map-tab.js",
+    "src/scripts/team/map-fields.js",
+    "src/styles/request-map.css"
    ],
    "tests": [
     "test/request-map.test.js",
     "test/map-rules.test.js",
-    "test/map-work.test.js"
+    "test/map-work.test.js",
+    "test/map-screen.test.js"
    ],
    "data": [
     "request-patterns.json"
@@ -2899,6 +2905,7 @@
     "enquiry-work",
     "lead-store",
     "staff-reminders",
+    "team-workspace",
     "work-moves",
     "work-week"
    ],
@@ -2986,10 +2993,15 @@
     "enquiries",
     "enquiry-work",
     "site-basics",
+    "staff-accounts",
     "staff-ui",
     "work-week"
    ],
-   "calls": {},
+   "calls": {
+    "enquiry-work": [
+     "/api/team/inquiries/:x"
+    ]
+   },
    "sends": [],
    "hears": []
   },
@@ -4414,6 +4426,7 @@
     "packaging-3d",
     "packaging-catalogue",
     "partners",
+    "request-map",
     "site-shell",
     "social-links",
     "staff-accounts",
@@ -4438,6 +4451,7 @@
     "packaging-3d",
     "packaging-catalogue",
     "partners",
+    "request-map",
     "site-shell",
     "social-links",
     "staff-accounts",

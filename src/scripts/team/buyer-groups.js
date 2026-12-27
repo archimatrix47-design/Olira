@@ -82,7 +82,7 @@ export function historyOf(lead, list, me) {
   const won = others.filter((l) => l.status === 'won');
   const quote = others.map(theirQuote).filter((q) => Number(q?.total) > 0).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
   const talking = others.find((l) => OPEN.includes(l.status) && l.assignee && l.assignee.id !== me && l.assignee.id !== lead.assignee?.id);
-  return { key: group.key, nameOnly, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
+  return { key: group.key, nameOnly, since: others.at(-1)?.createdAt || null, earlier: others.length, won: won.length, quote, servedBy: [...won, ...others].find((l) => l.assignee)?.assignee || null, talking: talking?.assignee || null,
     // everyone who worked with this buyer, the best one to hand the new enquiry to first
     people: [...new Set([talking, ...won, ...others].map((l) => l?.assignee?.id).filter(Boolean))] };
 }
