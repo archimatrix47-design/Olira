@@ -122,7 +122,9 @@ export async function show({ params }) {
     // a bare link (from a notification email) switches to a filter that lists the enquiry;
     // a URL that already names a filter or search is restored exactly as it was left
     if (!f && q == null && !filtered().some((x) => x.id === want)) {
-      const filter = waiting(l) ? 'unassigned' : OPEN.includes(l.status) ? (isMine(l) ? 'mine' : 'open') : 'closed';
+      // a manager may hold one too (WO-13), and has no "Mine" list: it is under "All open"
+      const own = isMine(l) && $('input[name="inboxFilter"][value="mine"]');
+      const filter = waiting(l) ? 'unassigned' : OPEN.includes(l.status) ? (own ? 'mine' : 'open') : 'closed';
       $(`input[name="inboxFilter"][value="${filter}"]`).checked = true;
       $('#inboxSearch').value = '';
       $('#inboxProduct').value = '';

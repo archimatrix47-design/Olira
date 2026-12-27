@@ -8,6 +8,9 @@
 
 .admin-body { min-height: 100svh; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 html:has(> body.admin-body) { scroll-behavior: auto; }
+/* no fade from page to page in the staff tools: signing in opens the workspace at once. Chrome started it
+   before the styles were in, gave it up and reported an error, in most sign-ins (27 Dec 2026) */
+@view-transition { navigation: none; }
 /* keyboard-initiated changes appear; motion is for pointer input only (Law 11) */
 html[data-input="keyboard"] body.admin-body *, html[data-input="keyboard"] body.admin-body *::before, html[data-input="keyboard"] body.admin-body *::after { transition-duration: 0s !important; }
 html[data-input="keyboard"] body.admin-body .btn:active { transform: none; }
