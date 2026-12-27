@@ -28,7 +28,8 @@ function render() {
   }));
   $('#awMost').replaceChildren(...data.levels.map((l) => h('label', {}, h('input', { type: 'radio', name: 'awMost', value: l.id, checked: data.most === l.id || null, onchange: () => most(l) }), h('span', {}, l.name))));
   $('#awLimitFields').replaceChildren(...Object.entries(data.limitsOf).map(([k, l]) => h('div', { class: 'a-field' }, h('label', { for: `aw-limit-${k}` }, l.name), h('input', { class: 'input', id: `aw-limit-${k}`, name: k, inputmode: 'numeric', autocomplete: 'off', value: String(data.limits[k]), 'aria-describedby': `aw-limit-${k}-h` }), h('p', { class: 'hint', id: `aw-limit-${k}-h` }, `From ${l.least} to ${l.most}.`))));
-  $('#awUsed').textContent = `Today ${data.today.jobs} ${data.today.jobs === 1 ? 'job' : 'jobs'} and ${data.today.answers} ${data.today.answers === 1 ? 'answer' : 'answers'}; over the last 7 days it worked, ${data.week.jobs} and ${data.week.answers}.`;
+  const used = (x) => `${x.jobs} ${x.jobs === 1 ? 'job' : 'jobs'} and ${x.answers} ${x.answers === 1 ? 'answer' : 'answers'}`;
+  $('#awUsed').textContent = data.week.jobs || data.week.answers ? `Today: ${used(data.today)}. The last 7 days it worked: ${used(data.week)}.` : 'It has had no job yet.';
   $('#awKeys').replaceChildren(...(data.keys.length ? data.keys.map((k) => h('li', {}, h('div', { class: 'grow' }, h('strong', {}, k.name), h('span', {}, `${k.lastReadAt ? `Last here ${timeAgo(k.lastReadAt)}` : 'Not here yet'}, key ${k.hint}, made ${formatDate(k.createdAt)}`)),
     h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'aria-label': `Remove ${k.name}`, onclick: () => removeKey(k) }, 'Remove'))) : [h('li', { class: 'a-note' }, 'Nothing is connected.')]));
   const change = (c) => h('li', {}, h('div', { class: 'grow' }, h('strong', {}, c.what), h('span', {}, `${c.by}, ${formatDate(c.at)}`)));
