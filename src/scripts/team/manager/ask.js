@@ -8,13 +8,13 @@
 // never as HTML. "Download the data log" gives the same log as a file.
 import { $, $$, h, api, toast, busy } from '../../admin/api.js';
 import { messagesFor, requestFor, readLine, streamLines } from './ask-model.js';
-import { answer as builtIn, periodOf } from '../../../../lib/ask-rules.js';
+import { answer as builtIn, planOf } from '../../../../lib/ask-rules.js';
 import { barList } from '../../admin/charts.js';
 import * as store from '../../admin/store.js';
 import { session, followupsOf } from '../session.js';
 
 let bound = false, cfg = null, schema = null, controller = null;
-let log = null, logDays = 0;
+let log = null, logOf = '', named = null;
 let history = []; // this conversation: { q, a }
 const PROGRAM = { ollama: 'Ollama', openai: 'the model server' };
 
@@ -37,11 +37,20 @@ export async function show() {
 }
 
 const days = () => Number($('#askDays').value) || 30;
-async function getLog() {
-  if (log && logDays === days()) return log;
-  log = await api(`/api/team/manager/ai-log?days=${days()}`);
-  logDays = days();
+/** The log for these days (lib/periods.js), or for the period chosen on the page. */
+async function getLog(span = null) {
+  const query = span && !span.rolling ? `from=${span.from}&to=${span.to}` : `days=${span ? span.days : days()}`;
+  if (log && logOf === query) return log;
+  log = await api(`/api/team/manager/ai-log?${query}`);
+  logOf = query;
   return log;
+}
+/** The products of both catalogues, hidden ones too, so that a question can name one: { id, name, line }. */
+async function productList() {
+  if (named) return named;
+  const [agri, pack] = await Promise.all([store.products(), api('/api/packaging-products?scope=all')]);
+  named = [['agri', agri], ['pack', pack]].flatMap(([line, all]) => all.filter((p) => p?.name).map(({ id, name }) => ({ id, name, line })));
+  return named;
 }
 
 function bind() {
@@ -74,22 +83,23 @@ function ask(question) {
 async function askWebsite(question) {
   if (controller) return;
   if (!question) { toast('Type a question, or choose one above.', 'error'); $('#askQ').focus(); return; }
-  const want = periodOf(question);
-  if (want && want !== days()) $('#askDays').value = String(want); // "this week" asks about the last 7 days
   const out = h('div', { class: 'a-ask-a', 'aria-busy': 'true' }, 'Working it out.');
   $('#askThread').append(h('div', { class: 'a-ask-turn' }, h('p', { class: 'a-ask-q' }, question), out));
   $('#askQ').value = '';
   try {
-    const [data, inbox] = await Promise.all([getLog(), store.inquiries()]);
+    const now = Date.now(), lists = { products: await productList(), members: session.members, days: days(), now };
+    // the days a question names are for that question alone: the next one starts from the page's period again (WO-18)
+    const plan = planOf(question, lists);
+    const [data, inbox, targets] = await Promise.all([getLog(plan.span), store.inquiries(), plan.topic === 'targets' ? api(`/api/team/targets?month=${plan.month}`) : null]);
     const leads = Array.isArray(inbox?.inquiries) ? inbox.inquiries : [];
-    const a = builtIn(question, { log: data, leads, members: session.members, overdue: followupsOf(leads) });
+    const a = builtIn(question, { ...lists, log: data, leads, targets, overdue: followupsOf(leads) });
     out.replaceChildren(...[
       ...a.lines.map((s) => h('p', {}, s)),
       a.bars?.length ? barList(a.bars) : null,
       a.ideas ? h('div', { class: 'a-ask-ideas' }, a.ideas.map((idea) => h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { $('#askQ').value = idea; ask(idea); } }, idea))) : null,
       a.link ? h('p', { class: 'a-ask-check' }, h('a', { href: a.link.href }, `Check it in ${a.link.label}`)) : null,
     ].filter(Boolean));
-    $('#askStatus').textContent = a.lines[0] || 'Answer ready.';
+    $('#askStatus').textContent = a.lines.slice(0, a.lines[0]?.endsWith(':') ? 2 : 1).join(' ') || 'Answer ready.';
     $('#askClear').hidden = false;
   } catch (e) {
     if (e.status !== 401) { out.textContent = e.message; out.classList.add('is-error'); }

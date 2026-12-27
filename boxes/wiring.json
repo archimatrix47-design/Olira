@@ -503,7 +503,8 @@
     "src/scripts/team/manager/ask-model.js",
     "src/components/admin/views/AiAccess.astro",
     "src/components/team/views/Ask.astro",
-    "lib/ask-rules.js"
+    "lib/ask-rules.js",
+    "lib/ask-read.js"
    ],
    "tests": [
     "test/ai-access.test.js",
@@ -521,8 +522,10 @@
     "enquiry-work",
     "manager-reports",
     "packaging-3d",
+    "packaging-catalogue",
     "page-speed",
     "product-pages",
+    "scorecard",
     "site-log",
     "sources",
     "staff-accounts",
@@ -609,12 +612,20 @@
     "packaging-3d",
     "page-speed",
     "product-pages",
+    "scorecard",
     "sources",
     "staff-accounts",
     "staff-ui",
     "targets"
    ],
-   "calls": {},
+   "calls": {
+    "packaging-catalogue": [
+     "/api/packaging-products"
+    ],
+    "targets": [
+     "/api/team/targets"
+    ]
+   },
    "sends": [],
    "hears": []
   },
@@ -2464,6 +2475,7 @@
     "thumbs"
    ],
    "usedBy": [
+    "ai-access",
     "analytics",
     "certificates",
     "enquiries",
@@ -3124,7 +3136,9 @@
     "work-week"
    ],
    "usedBy": [
+    "ai-access",
     "manager-reports",
+    "site-log",
     "targets",
     "team-workspace"
    ],
@@ -3551,6 +3565,7 @@
     "certificates",
     "lead-store",
     "packaging-catalogue",
+    "scorecard",
     "site-basics",
     "site-health",
     "staff-ui",
@@ -3637,6 +3652,7 @@
    "guards": 0,
    "imports": [
     "ai-access",
+    "scorecard",
     "site-basics",
     "staff-ui"
    ],

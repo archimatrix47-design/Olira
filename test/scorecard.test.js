@@ -11,6 +11,8 @@ import { spanOf, weekSpan, monthSpan, quarterSpan, yearSpan, daySpan, lastDays, 
 import { periodFigures, stageAt, quotedWaitingAt, moneyText } from '../lib/period-figures.js';
 import { buyerTimes, repeatIn } from '../lib/buyer-match.js';
 import { scorecardOf, waitingNow, registerScorecard, COLUMNS } from '../lib/scorecard.js';
+import { answer } from '../lib/ask-rules.js';
+import { buildAiLog } from '../lib/ai-log.js';
 import { fakePage } from './fake-page.js';
 
 const HOUR = 3600000, DAY = 24 * HOUR, realFetch = globalThis.fetch; // fakePage puts its own in place
@@ -138,7 +140,7 @@ function asLastWeek() {
   try { return { list: madeUpWeek(), from: last.from, to: last.to }; } finally { shift = 0; }
 }
 
-test('the Scorecard and the Report say the same about the same week, number by number', async () => {
+test('the Scorecard, the Report and Ask the data say the same about the same week, number by number', async () => {
   const { list, from, to } = asLastWeek();
   const page = fakePage({ '/api/team/inquiries': { inquiries: list }, '/api/team/manager/scorecard': scorecardOf(list, { visitsOf: visits(), firstTracked: '2026-01-01', waiting: { [to]: { agri: 3, pack: 1 } } }) });
   const screen = await import('../src/scripts/team/manager/scorecard.js'), { rowsOf, notesOf } = screen;
@@ -161,6 +163,22 @@ test('the Scorecard and the Report say the same about the same week, number by n
   assert.match(deals, /^Enquiries quoted 2 USD 40,000 and ETB 120,000 Quote rate 20% 1 of the 5 that arrived have been quoted since Won 2 USD 92,500, 1 without a value Quoted and waiting 2 At the end of \S+ \S+ Repeat buyers 1 /);
   assert.match(page.text('#enLost'), /Minimum order too high 1/);
   assert.equal(page.rows('#enVolume').length, 8, 'the seven days of that week and the heading');
+
+  // Ask the data, for the same week in words (WO-18); its log is for the same days
+  const empty = { series: [], uniques: 200, views: 400, pages: {}, productClicks: {}, channels: { direct: 150, search: 50 }, events: {}, heat: {}, referrers: {}, campaigns: {}, entries: {}, eng: {}, vitals: {}, devices: {}, countries: {}, langs: {}, funnel: {} };
+  const week = weekSpan(Date.now(), 1), log = buildAiLog({ now: week.until, judged: Date.now(), days: 7, cur: empty, prev: empty, inquiries: list });
+  const ask = (q, more) => answer(q, { leads: list, log, products: [{ id: 'pz', name: 'Pizza boxes', line: 'pack' }], ...more }).lines.join(' ');
+  assert.match(ask('How many enquiries last week?'), /^5 enquiries last week \(.*: 3 agriculture and 2 packaging\. How they came: Website 4, Phone call 1\./);
+  assert.match(ask('How many buyers were contacted within 24 hours last week?'), /^3 of 4 buyers who wrote last week .* \(75%\) were contacted within 24 hours/);
+  assert.match(ask('How much did we win last week?'), /2 enquiries won and 1 lost, a win rate of 67%, .* Value won: USD 92,500\. 1 won without a value: .* 2 enquiries quoted, worth USD 40,000 and ETB 120,000\./);
+  assert.match(ask('How many quotes last week?'), /^2 enquiries quoted last week .*Of the 5 that arrived last week \(.*\), 1 \(20%\) has been quoted since\. 2 enquiries were quoted and waiting on the buyer at the end of it\./);
+  assert.match(ask('Why did we lose last week?'), /1 enquiry lost, most for: Minimum order too high \(1 of 1\)\./);
+  assert.match(ask('How many repeat buyers last week?'), /1 repeat buyer, who wrote and had written before\./);
+  assert.match(ask('How many enquiries per 100 visitors last week?'), /: 2 website enquiries for every 100 visitors \(4 of 200\)\./);
+  assert.deepEqual([log.enquiries.received, log.enquiries.won, log.enquiries.lost, log.enquiries.quotes.sent, log.enquiries.contactedWithin24Hours.count], [5, 2, 1, 2, 3], 'and the log a connected model reads');
+  // one line, and one product in it
+  assert.match(ask('How many packaging enquiries last week?'), /^2 packaging enquiries last week/);
+  assert.match(ask('How much did we win for pizza boxes last week?'), /1 enquiry for Pizza boxes won and 0 lost/);
 
   // a week with nothing in it reads 0; what nobody counted reads "Not known", with the reason
   const old = scorecardOf([], { firstTracked: null }), rows = Object.fromEntries(rowsOf(old, 'all').map((r) => [r.key, r.cells[0]]));
@@ -213,6 +231,10 @@ test('the manager only: a team and the admin are refused on the server', async (
       assert.deepEqual([r.by, r.columns.length, r.lines.all.at(-1).received], ['week', 8, 0]);
       assert.equal((await call(`${url}?by=month`, token)).by, 'month');
       for (const bad of ['?by=year', '?by=week&by=month', '?by[a]=1', '?by=']) assert.equal((await call(url + bad, token)).status, 400, bad);
+      // Ask the data reads the visits of exactly those days; a period from outside is checked
+      const wk = weekSpan(Date.now(), 1), own = await call(`/api/team/manager/ai-log?from=${wk.from}&to=${wk.to}`, token);
+      assert.deepEqual([own.status, own.period, own.previousPeriod], [200, { days: 7, from: wk.from, to: wk.to }, { from: before(wk).from, to: before(wk).to }]);
+      for (const bad of ['?from=2026-12-14', '?from=2026-02-30&to=2026-03-02', '?from[]=2026-12-14&to=2026-12-20', '?from=2020-01-01&to=2026-01-01', '?from=2999-01-01&to=2999-01-02']) assert.equal((await call(`/api/team/manager/ai-log${bad}`, token)).status, 400, bad);
     }
   } finally { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 });

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { registerAnalytics } from '../lib/analytics.js';
 import { registerSiteLog } from '../lib/site-log.js';
 import { dayKey } from '../lib/format.js';
+import { weekSpan, before } from '../lib/periods.js';
 
 process.env.NODE_ENV = 'test';
 const DAY = 86400000;
@@ -80,4 +81,14 @@ test('the log holds this month\'s own targets, as the dashboard does, not the on
   const log = await s.log.buildLog({ days: 30 });
   assert.deepEqual(asked, [dayKey().slice(0, 7)]);
   assert.deepEqual([log.targets.agriculture.enquiries.target, log.targets.agriculture.contactedWithin24HoursPercent.target, log.targets.packaging], [20, 90, undefined]);
+});
+
+test('the log of a week counts the visits of exactly that week, and of the days so far (WO-18)', async () => {
+  const now = Date.now(), last = weekSpan(now, 1), prev = before(last), current = weekSpan(now);
+  const visits = (views) => ({ views, uniq: 1, fn: { visit: 1 } });
+  const s = site({ inquiries: [], days: { [prev.from]: visits(1), [prev.to]: visits(10), [last.from]: visits(100), [last.to]: visits(1000), [current.from]: visits(10000) } });
+  const log = await s.log.buildLog({ days: 7, span: last });
+  assert.deepEqual([log.traffic.totals.views, log.traffic.previous.views, log.traffic.daily.length], [1100, 11, 7]);
+  const far = await s.log.buildLog({ days: 7, span: current });
+  assert.deepEqual([far.traffic.totals.views, far.traffic.previous.views], [10000, 1100]);
 });

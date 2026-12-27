@@ -12,7 +12,8 @@
     "src/scripts/team/manager/ask-model.js",
     "src/components/admin/views/AiAccess.astro",
     "src/components/team/views/Ask.astro",
-    "lib/ask-rules.js"
+    "lib/ask-rules.js",
+    "lib/ask-read.js"
   ],
   "tests": [
     "test/ai-access.test.js",
@@ -26,8 +27,10 @@
     "enquiry-work",
     "manager-reports",
     "packaging-3d",
+    "packaging-catalogue",
     "page-speed",
     "product-pages",
+    "scorecard",
     "site-log",
     "sources",
     "staff-accounts",
