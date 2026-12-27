@@ -497,7 +497,7 @@ a.reach-num:hover { color: var(--accent); text-decoration: underline; }
    pseudo-elements hang off <html>, outside .sheet-site's tokens.
    Browsers without support simply load the page.
    ========================================================= */
-@view-transition { navigation: auto; }
+@view-transition { navigation: auto; } /* and in the head of every page, in time for the browser (SiteLayout.astro) */
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: vt-fade-in .34s cubic-bezier(0, 0, .2, 1) both; }
