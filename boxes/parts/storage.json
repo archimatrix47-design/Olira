@@ -30,6 +30,7 @@
     "team.json",
     "confirmations.json",
     "backup-status.json",
-    "nightly-status.json"
+    "nightly-status.json",
+    "scorecard.json"
   ]
 }

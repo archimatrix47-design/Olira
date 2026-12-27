@@ -45,6 +45,7 @@
   "site-health",
   "site-log",
   "ai-access",
+  "scorecard",
   "admin-tools",
   "old-addresses",
   "static-site",
@@ -261,7 +262,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "adminAuth",
@@ -660,6 +661,7 @@
     "agri-catalogue",
     "enquiries",
     "packaging-catalogue",
+    "scorecard",
     "site-health",
     "site-log",
     "site-shell",
@@ -1553,6 +1555,7 @@
     "lib/lead-rules.js",
     "lib/buyer-words.js",
     "lib/buyer-time.js",
+    "lib/buyer-match.js",
     "lib/quote-rules.js",
     "src/scripts/team/inbox.js",
     "src/scripts/team/lists.js",
@@ -1627,6 +1630,7 @@
     "packing-list",
     "quote-pdf",
     "request-map",
+    "scorecard",
     "sources",
     "staff-accounts",
     "staff-intake",
@@ -1984,6 +1988,7 @@
     "enquiry-work",
     "quote-pdf",
     "request-map",
+    "scorecard",
     "site-health",
     "site-log",
     "staff-intake",
@@ -2298,7 +2303,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "distPath",
@@ -3088,6 +3093,98 @@
    "sends": [],
    "hears": []
   },
+  "scorecard": {
+   "name": "Weekly scorecard",
+   "does": "The business week by week and month by month, for the manager: one count for the Scorecard, the Report and Ask the data.",
+   "kind": "insight",
+   "files": [
+    "lib/scorecard.js",
+    "lib/periods.js",
+    "lib/period-figures.js"
+   ],
+   "tests": [
+    "test/scorecard.test.js"
+   ],
+   "data": [
+    "scorecard.json"
+   ],
+   "reads": [],
+   "uses": [
+    "analytics",
+    "enquiry-work",
+    "lead-store",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "work-week"
+   ],
+   "usedBy": [
+    "targets"
+   ],
+   "plugOrder": 34,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    },
+    {
+     "name": "roleAuth",
+     "from": "staff-accounts",
+     "as": "roleAuth"
+    },
+    {
+     "name": "leads",
+     "from": "lead-store",
+     "as": "the whole box"
+    },
+    {
+     "name": "workWeek",
+     "from": "work-week",
+     "as": "workWeek"
+    },
+    {
+     "name": "aggregateAnalytics",
+     "from": "analytics",
+     "as": "aggregateAnalytics"
+    },
+    {
+     "name": "firstTracked",
+     "from": "analytics",
+     "as": "firstTracked"
+    }
+   ],
+   "offers": [
+    "noteWaiting"
+   ],
+   "routes": [
+    "GET /api/team/manager/scorecard"
+   ],
+   "guards": 0,
+   "imports": [
+    "enquiry-work",
+    "staff-ui",
+    "work-week"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "search-verification": {
    "name": "Search verification",
    "does": "Proves to Google and others that the site is ours.",
@@ -3798,6 +3895,7 @@
     "partners",
     "quote-pdf",
     "request-map",
+    "scorecard",
     "site-health",
     "social-links",
     "staff-intake",
@@ -4217,6 +4315,7 @@
     "packing-list",
     "partners",
     "request-map",
+    "scorecard",
     "seo",
     "site-health",
     "site-log",
@@ -4334,7 +4433,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 37,
+   "plugOrder": 38,
    "receives": [
     {
      "name": "PORT",
@@ -4420,7 +4519,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "uploadsDir",
@@ -4475,7 +4574,8 @@
     "team.json",
     "confirmations.json",
     "backup-status.json",
-    "nightly-status.json"
+    "nightly-status.json",
+    "scorecard.json"
    ],
    "uses": [
     "site-basics"
@@ -4502,6 +4602,7 @@
     "partners",
     "quote-pdf",
     "request-map",
+    "scorecard",
     "search-verification",
     "site-health",
     "site-log",
@@ -4562,6 +4663,7 @@
    "reads": [],
    "uses": [
     "enquiry-work",
+    "scorecard",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -4610,6 +4712,7 @@
    "guards": 0,
    "imports": [
     "enquiry-work",
+    "scorecard",
     "staff-accounts",
     "staff-ui"
    ],
@@ -5025,6 +5128,7 @@
     "enquiry-work",
     "manager-reports",
     "request-map",
+    "scorecard",
     "site-data",
     "staff-accounts",
     "staff-reminders",

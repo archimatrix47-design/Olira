@@ -16,6 +16,7 @@
   ],
   "uses": [
     "enquiry-work",
+    "scorecard",
     "staff-accounts",
     "staff-ui",
     "storage"

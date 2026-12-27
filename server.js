@@ -38,6 +38,7 @@ import { registerAdminTools } from './lib/admin-tools.js';
 import { registerOldAddresses } from './lib/old-addresses.js';
 import { registerStaticSite } from './lib/static-site.js';
 import { registerStartup } from './lib/startup.js';
+import { registerScorecard } from './lib/scorecard.js';
 import { registerStaffReminders } from './lib/staff-reminders.js';
 import { registerWorkMoves } from './lib/work-moves.js';
 import { registerRequestMap } from './lib/request-map.js';
@@ -105,6 +106,7 @@ plug('enquiries', registerEnquiries, { rateLimit, audit, logError, leads, sendEm
 const { runHealthChecks } = plug('site-health', registerHealth, { dataDir, uploadsDir, distPath, analyticsPath, isLoginDisabled, leads, readJsonFile, teamAuth });
 const { buildLog, history } = plug('site-log', registerSiteLog, { dataDir, distPath, readJsonFile, logError, leads, aggregateAnalytics, todayKey, firstTracked, catalogue, agriProducts, listCertificates: certificates.list, runHealthChecks });
 const ai = plug('ai-access', registerAiAccess, { dataDir, readJsonFile, writeJsonFile, adminAuth, roleAuth, makeRateLimiter, audit, buildLog, history });
+plug('scorecard', registerScorecard, { dataDir, readJsonFile, writeJsonFile, logError, roleAuth, leads, workWeek, aggregateAnalytics, firstTracked });
 plug('admin-tools', registerAdminTools, { adminAuth, rateLimit, auditLogPath, dataDir, uploadsDir, distPath, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, audit, logError, healthChecks: runHealthChecks, leads, aggregateAnalytics });
 
 /* ---------- last: the pages, the 404 and the error handler ---------- */

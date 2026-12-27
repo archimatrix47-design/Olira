@@ -93,8 +93,8 @@ test('the fourth figure: buyers contacted within 24 hours, a share against its t
 });
 
 test('progress counts this month: enquiries, enquiries quoted, value won in the currency', () => {
-  const now = new Date(2026, 9, 16, 12).getTime(); // 16 October, about half way
-  const oct = (d) => new Date(2026, 9, d, 10).toISOString(), sep = new Date(2026, 8, 28, 10).toISOString();
+  const now = Date.UTC(2026, 9, 16, 9); // 16 October, 12:00 in Addis Ababa: half way
+  const oct = (d) => new Date(Date.UTC(2026, 9, d, 7)).toISOString(), sep = new Date(Date.UTC(2026, 8, 28, 7)).toISOString();
   const leads = [
     { line: 'agri', createdAt: oct(2), status: 'won', quote: { currency: 'USD', total: 92500 }, history: [{ status: 'won', at: oct(10) }], activity: [{ type: 'quote', at: oct(5) }, { type: 'reply', at: oct(5) }] },
     { line: 'agri', createdAt: oct(8), status: 'quoted', activity: [{ type: 'quote', at: oct(9) }, { type: 'reply', at: oct(9) }, { type: 'quote', at: oct(12) }, { type: 'reply', at: oct(12) }] },
@@ -113,4 +113,11 @@ test('progress counts this month: enquiries, enquiries quoted, value won in the 
   assert.equal(p.enquiries.onPace, false, '2 of 6 by mid month is behind');
   assert.equal(p.quotes.onPace, true, '2 of 4 by mid month is on pace');
   assert.equal(progress(leads, {}, 'agri', now).enquiries.target, null, 'no target set');
+});
+
+test('the month of the targets is the one in Addis Ababa, whatever the zone of the server', () => {
+  // 31 December 22:30 UTC is already 2027 in Addis Ababa
+  const m = monthOf(Date.parse('2026-12-31T22:30:00Z'));
+  assert.deepEqual([m.name, new Date(m.start).toISOString()], ['January 2027', '2026-12-31T21:00:00.000Z']);
+  assert.equal(monthOf(Date.parse('2026-12-31T20:30:00Z')).name, 'December 2026');
 });

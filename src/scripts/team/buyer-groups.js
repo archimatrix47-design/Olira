@@ -1,6 +1,7 @@
 // Grouping enquiries by buyer, and what is known about each buyer. Pure: no page,
 // no session, so the tests run it in Node (test/buyers.test.js); buyers.js shows it.
 import { detailsOf, lineOfLead, phoneOf, phoneMark, productsAsked, latestQuote, sentQuote, worthOf, withoutValue } from '../../../lib/lead-rules.js';
+import { contactMarks, domainOf, joined } from '../../../lib/buyer-match.js'; // who is proven to be the same buyer
 import { withText } from '../whatsapp-text.js';
 
 const OPEN = ['new', 'read', 'contacted', 'quoted'];
@@ -8,31 +9,6 @@ const OPEN = ['new', 'read', 'contacted', 'quoted'];
 const LEGAL = /\b(l\.?l\.?c|ltd|limited|plc|inc|incorporated|corp|corporation|co|company|gmbh|b\.?v|n\.?v|s\.?a|sarl|s\.?r\.?l|s\.?p\.?a|fze|fzco|fz-llc|pte|pvt|private|ag|oy|ab|jsc|ojsc|llp|est|establishment)\b\.?/g;
 /** A company name reduced to what identifies it: "Gulf Trading L.L.C." -> "gulf trading". */
 export const companyKey = (name) => String(name || '').toLowerCase().replace(LEGAL, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-/** A phone number as one buyer's mark, however it was typed; none for made-up ones such as 0900000000. */
-const phoneKey = (l) => phoneMark(l.phone);
-
-/** The contact details a buyer is known by: email address, its business domain, phone number. A company name is not one: anybody can type it. */
-const contactMarks = (l) => { const email = String(l.email || '').trim().toLowerCase(), d = domainOf(l), phone = phoneKey(l); return [d && `dom:${d}`, email && `em:${email}`, phone && `ph:${phone}`].filter(Boolean); };
-const domainOf = (l) => { const d = detailsOf(l); return d.domain && !d.freeMail ? d.domain : ''; };
-
-/** Enquiries that share a mark, directly or through others: [{ keys (a Set), leads }]. */
-function joined(list, marksOf) {
-  const up = new Map(); // every mark points to another mark of its group
-  const top = (k) => { while (up.get(k) !== k) { up.set(k, up.get(up.get(k))); k = up.get(k); } return k; };
-  const marks = new Map(list.map((l) => [l, marksOf(l)]));
-  for (const [l, own] of marks) {
-    if (!own.length) own.push(`em:${l.id}`);
-    for (const k of own) if (!up.has(k)) up.set(k, k);
-    for (const k of own.slice(1)) up.set(top(k), top(own[0]));
-  }
-  const groups = new Map();
-  for (const [l, own] of marks) {
-    const g = groups.get(top(own[0])) || { keys: new Set(), leads: [] };
-    groups.set(top(own[0]), g); g.leads.push(l); for (const k of own) g.keys.add(k);
-  }
-  return [...groups.values()];
-}
 
 /**
  * Enquiries grouped by buyer: the same company name, the same email address or the same phone

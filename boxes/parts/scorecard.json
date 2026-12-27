@@ -1,0 +1,28 @@
+{
+  "id": "scorecard",
+  "name": "Weekly scorecard",
+  "does": "The business week by week and month by month, for the manager: one count for the Scorecard, the Report and Ask the data.",
+  "kind": "insight",
+  "plugged": true,
+  "files": [
+    "lib/scorecard.js",
+    "lib/periods.js",
+    "lib/period-figures.js"
+  ],
+  "tests": [
+    "test/scorecard.test.js"
+  ],
+  "uses": [
+    "analytics",
+    "enquiry-work",
+    "lead-store",
+    "staff-accounts",
+    "staff-ui",
+    "storage",
+    "work-week"
+  ],
+  "data": [
+    "scorecard.json"
+  ],
+  "reads": []
+}

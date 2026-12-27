@@ -62,6 +62,7 @@ data/email-status.json
 data/confirmations.json
 data/backup-status.json
 data/nightly-status.json
+data/scorecard.json
 data/admin-audit.log
 data/inquiries-pending.json
 data/database.json

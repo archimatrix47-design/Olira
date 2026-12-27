@@ -9,6 +9,7 @@
     "lib/lead-rules.js",
     "lib/buyer-words.js",
     "lib/buyer-time.js",
+    "lib/buyer-match.js",
     "lib/quote-rules.js",
     "src/scripts/team/inbox.js",
     "src/scripts/team/lists.js",
