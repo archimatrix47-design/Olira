@@ -630,6 +630,37 @@
    "sends": [],
    "hears": []
   },
+  "ai-worker": {
+   "name": "AI worker",
+   "does": "The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected.",
+   "kind": "sales",
+   "files": [
+    "lib/actions/index.js",
+    "lib/actions/enquiries.js",
+    "lib/actions/office.js",
+    "lib/ai-tasks.js"
+   ],
+   "tests": [
+    "test/actions.test.js"
+   ],
+   "data": [],
+   "reads": [],
+   "uses": [
+    "staff-ui"
+   ],
+   "usedBy": [],
+   "plugOrder": null,
+   "receives": [],
+   "offers": [],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "staff-ui"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
   "analytics": {
    "name": "Visitor counts",
    "does": "The site's own counts: no cookies, no third party, no IP address kept. Answers the Traffic and Insights screens.",
@@ -4362,6 +4393,7 @@
     "admin-tools",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "analytics",
     "branding",
     "certificates",
