@@ -63,7 +63,7 @@ test('sign-ins, wrong passwords and settings changes are in the log; filters wor
   assert.ok(texts.includes('The administrator signed in'), texts.slice(0, 8).join(' | '));
   assert.ok(texts.includes('A wrong admin password was tried'));
   assert.ok(texts.includes('Company details saved'), 'settings changes are audited');
-  assert.ok(texts.some((t) => t.startsWith('Staff account saved: Mgr Tools')));
+  assert.ok(texts.some((t) => t.startsWith('Staff account added: Mgr Tools')));
   assert.ok(all.every((i) => i.at && i.device), 'each entry has a time and a device');
   assert.ok(Date.parse(all[0].at) >= Date.parse(all.at(-1).at), 'newest first');
   const problems = (await (await req('GET', '/api/admin/activity?kind=problem', { token: admin })).json()).items;

@@ -12,6 +12,7 @@ let state = null, bound = false, editing = null; // editing: the currency whose 
 const view = () => $('[data-view="taxbank"]');
 const at = (t) => staffDate(t, { time: true });
 const either = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} or ${list.at(-1)}` : list[0] || '');
+const person = (p) => (p.email ? `${p.name} (${p.email})` : p.name); // two accounts can have one name; the address tells them apart (SEC-27)
 const both = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] || '');
 const HINTS = { branch: 'Optional.', name: 'Exactly as the bank writes it.', account: 'As it stands on the bank\'s paper. Spaces are fine.', swift: 'Optional. A buyer abroad needs it: 8 or 11 letters and digits.' };
 
@@ -30,9 +31,23 @@ function render(r) {
     ? (manager ? 'There is no accountant yet, so a manager types these in. Another manager confirms the bank details.' : '')
     : `${both(r.accountants)} ${r.accountants.length > 1 ? 'look' : 'looks'} after these. A manager confirms the bank details.`;
   $('#tbWho').hidden = !$('#tbWho').textContent;
+  $('#tbNew').textContent = r.mayFrom ? `The site administrator made or changed your account less than three days ago. You can type in and confirm bank details from ${at(r.mayFrom)}.` : '';
+  $('#tbNew').hidden = !r.mayFrom;
+  $('#tbOwner').hidden = r.owner;
   renderTax();
   renderBanks();
-  $('#tbLog').replaceChildren(...(r.log.length ? r.log.map((x) => h('li', {}, h('div', { class: 'grow' }, h('strong', {}, x.text), h('span', {}, `${x.by}, ${at(x.at)}`)))) : [h('li', { class: 'a-note' }, 'Nothing yet.')]));
+  renderLog();
+}
+
+/** What was changed, the newest first: a dozen lines, the rest on a press. */
+const SHORT = 12;
+let allLines = false;
+function renderLog() {
+  const log = state.log, more = $('#tbLogMore');
+  $('#tbLog').replaceChildren(...(log.length ? log.slice(0, allLines ? log.length : SHORT).map((x) => h('li', {}, h('div', { class: 'grow' }, h('strong', {}, x.text), h('span', {}, `${x.by}, ${at(x.at)}`)))) : [h('li', { class: 'a-note' }, 'Nothing yet.')]));
+  more.hidden = log.length <= SHORT;
+  more.textContent = allLines ? 'Show fewer' : `Show all ${log.length}`;
+  more.onclick = () => { allLines = !allLines; renderLog(); };
 }
 
 /* ---------- VAT and the tax number ---------- */
@@ -65,13 +80,15 @@ async function saveTax(e) {
     const r = await api('/api/team/tax-and-bank', { method: 'POST', body: { tax: { registered: registered(), rate: rate.disabled ? '' : rate.value, taxNumber: number.value } } });
     clean(f); // what is on the page is what is saved
     if (editing) { state = r; renderTax(); } else render(r);
-    toast(r.changed ? 'Saved. New quotes use it from now on.' : 'Nothing was changed.');
+    toast(r.changed ? `Saved. New quotes use it from now on. ${TAX_MAIL[r.mail] || ''}`.trim() : 'Nothing was changed.');
   } catch (x) {
     err.textContent = x.message; err.parentElement.hidden = false;
     const el = x.field === 'rate' ? rate : x.field === 'taxNumber' ? number : null;
     if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
   } finally { done(); }
 }
+
+const TAX_MAIL = { none: 'No email left: the mail server took none. Tell the managers yourself.', 'no mail': 'Email is not set up on this website, so tell the managers yourself.' };
 
 /* ---------- the bank details of each currency ---------- */
 const facts = (v) => h('dl', { class: 't-facts' }, bankLines(v).map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, x))));
@@ -95,25 +112,52 @@ function card(c) {
   const body = [];
   if (editing === c) body.push(form(c, w?.value || now?.value || {}));
   else if (w) {
-    body.push(compare(now?.value, w.value), h('p', { class: 'a-note' }, `${both(w.typedBy)} ${w.value ? 'typed this in' : 'asked to take the bank details off quotes'} on ${at(w.at)}.`));
+    body.push(compare(now?.value, w.value), h('p', { class: 'a-note' }, `${both(w.typers.map(person))} ${w.value ? 'typed this in' : 'asked to take the bank details off quotes'} on ${at(w.at)}.`), untold(c));
     if (w.mayConfirm) {
-      body.push(h('p', {}, `Before you confirm: compare the number with the bank's own paper, and ask ${both(w.typedBy)} in person or by phone.`),
-        h('div', { class: 'a-actions' }, button('Refuse', () => answer(c, w, false)), button('Confirm', () => answer(c, w, true), 'btn-primary')));
+      body.push(h('p', {}, `Before you confirm: compare the number with the bank's own paper, and ask ${both(w.typedBy)} in person or by phone.`), confirmForm(c, w));
     } else {
       const waits = w.confirmers.length ? `It waits for ${either(w.confirmers)} to confirm it. Until then quotes keep what stands under "On quotes now".`
+        : w.later.length ? `It waits. ${w.later.map((m) => `${m.name} can confirm it from ${at(m.from)}`).join(', ')}: the site administrator made or changed the account less than three days ago.`
         : manager ? 'It waits, and nobody can confirm it: whoever typed something in can never confirm it, and there is no other manager account. Ask the site administrator to add one.'
           : 'It waits, and nobody can confirm it: there is no manager account. Ask the site administrator to add one.';
       body.push(h('p', { class: 't-tb-waits' }, manager && w.mine && w.confirmers.length ? `You typed this in yourself. ${waits}` : waits));
-      const mine = [state.mayType ? button('Change it', () => edit(c)) : null, state.mayType || w.mine ? button('Take this change back', () => back(c), 'btn-ghost') : null].filter(Boolean);
+      const mine = [state.mayType && !state.mayFrom ? button('Change it', () => edit(c)) : null, state.mayType || w.mine ? button('Take this change back', () => back(c), 'btn-ghost') : null].filter(Boolean);
+      if (manager && !w.mine) mine.unshift(button('Refuse', () => answer(c, w, false)));
       if (mine.length) body.push(h('div', { class: 'a-actions' }, ...mine));
     }
   } else {
     body.push(now ? facts(now.value) : h('p', { class: 'a-note' }, `Nothing yet: quotes in ${name} carry no bank details.`));
-    if (now) body.push(h('p', { class: 'a-note' }, `Typed in by ${both(now.typedBy)}, confirmed by ${now.confirmedBy} on ${at(now.at)}.`));
-    if (state.mayType) body.push(h('div', { class: 'a-actions' }, button(now ? 'Change them' : 'Type them in', () => edit(c)), now ? button('Take them off quotes', () => takeOff(c), 'btn-ghost') : null));
+    if (now) body.push(h('p', { class: 'a-note' }, `Typed in by ${both(now.typers.map(person))}, confirmed by ${person(now.confirmer)} on ${at(now.at)}.`));
+    body.push(untold(c));
+    if (state.mayType && !state.mayFrom) body.push(h('div', { class: 'a-actions' }, button(now ? 'Change them' : 'Type them in', () => edit(c)), now ? button('Take them off quotes', () => takeOff(c), 'btn-ghost') : null));
   }
   return h('section', { class: 'a-card t-tb-card', 'aria-labelledby': `h-tb-${c}`, 'data-currency': c },
-    h('div', { class: 't-tb-head' }, h('h2', { id: `h-tb-${c}`, tabindex: '-1' }, `${name} (${c})`), w ? h('span', { class: 'a-tag' }, 'Waiting for a manager') : null), ...body);
+    h('div', { class: 't-tb-head' }, h('h2', { id: `h-tb-${c}`, tabindex: '-1' }, `${name} (${c})`), w ? h('span', { class: 'a-tag' }, 'Waiting for a manager') : null), ...body.filter(Boolean));
+}
+
+/** An email about this change did not leave yet: said here until it did (SEC-31). */
+const untold = (c) => (state.untold[c] ? h('p', { class: 'a-note t-tb-untold' }, `${state.untold[c] === 'waits' ? 'No email about this has left yet.' : 'No email about the last change has left yet.'} The website keeps trying for a week. Until then, tell the others yourself.`) : null);
+
+/**
+ * Confirming needs the last four signs from the bank's paper: a press alone, also the second of a double
+ * press after the details were changed meanwhile, brings nothing into force (SEC-28).
+ */
+function confirmForm(c, w) {
+  const id = `tb-${c}-four`, input = h('input', { class: 'input num', id, name: 'four', maxlength: '9', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-describedby': `${id}-hint ${id}-err` });
+  const err = h('p', { class: 'err', id: `${id}-err`, role: 'alert' });
+  const f = h('form', { class: 't-tb-confirm', novalidate: true },
+    h('div', { class: 'a-field' }, h('label', { for: id }, w.value ? 'Last four signs of the account number, from the bank\'s paper' : 'Last four signs of the account number that is taken off'), input,
+      h('p', { class: 'hint', id: `${id}-hint` }, w.value ? 'Read them from the paper, not from this page.' : 'It stands under "On quotes now".'), err),
+    h('div', { class: 'a-actions' }, h('button', { class: 'btn btn-secondary', type: 'button', onclick: onePress(() => answer(c, w, false)) }, 'Refuse'), h('button', { class: 'btn btn-primary', type: 'submit' }, 'Confirm')));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    input.removeAttribute('aria-invalid'); err.textContent = '';
+    const done = busy(f.querySelector('button[type=submit]'), 'Confirming');
+    const wrong = await answer(c, w, true, input.value);
+    done();
+    if (wrong) { err.textContent = wrong; input.setAttribute('aria-invalid', 'true'); input.focus(); }
+  });
+  return f;
 }
 
 function form(c, v) {
@@ -138,11 +182,12 @@ function form(c, v) {
   return f;
 }
 const send = (path, body) => api(`/api/team/tax-and-bank${path}`, { method: 'POST', body });
+const WAIT_MAIL = { told: 'An email about it left.', part: 'An email about it left, but not to everybody.', lately: 'They had an email about these bank details in the last hour.', going: 'The email is still on its way: if nobody hears of it, tell them yourself.', none: 'No email left: the mail server took none. The website tries again, but tell them yourself.', 'no mail': 'Email is not set up on this website, so tell them yourself.' };
 /** After a change was typed in: who has to confirm it, and whether they hear of it by email. */
 function saved(c) {
   const w = state.waiting[c];
   if (!w?.confirmers.length) return 'Saved. It waits, and nobody can confirm it yet: see the page.';
-  return `Saved. It waits for ${either(w.confirmers)}. ${{ told: 'They get an email.', lately: 'They had an email about it a few minutes ago.', 'no mail': 'Email is not set up on this website, so tell them yourself.' }[state.mail] || ''}`.trim();
+  return `Saved. It waits for ${either(w.confirmers)}. ${WAIT_MAIL[state.mail] || ''}`.trim();
 }
 
 function edit(c) {
@@ -153,11 +198,11 @@ function close(c, r = state) { editing = null; if (isDirty($('#tbTaxForm'))) { s
 
 async function run(c, fn, ok) {
   try { const r = await fn(); close(c, r); toast(typeof ok === 'function' ? ok(r) : ok); }
-  catch (x) { toast(x.message, 'error'); if (x.status === 409) { const r = await api('/api/team/tax-and-bank').catch(() => null); if (r) close(c, r); } }
+  catch (x) { if (x.data?.code === 'four') return x.message; toast(x.message, 'error'); if (x.status === 409) { const r = await api('/api/team/tax-and-bank').catch(() => null); if (r) close(c, r); } }
 }
 /** What a confirmed change says: what is on quotes now, and whether the others heard of it. */
-export const confirmed = (c, on, mail) => `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry ${on ? 'these' : 'no'} bank details from now on. ${{ told: 'The other managers and the accountant get an email.', nobody: 'Nobody else could be told: there is no other manager and no accountant.', 'no mail': 'Email is not set up on this website, so tell the other managers and the accountant yourself.' }[mail] || ''}`.trim();
-const answer = (c, w, yes) => run(c, () => send(`/bank/${c}/answer`, { id: w.id, confirm: yes }), yes ? (r) => confirmed(c, !!w.value, r.mail) : 'Refused. Quotes keep what they had.');
+export const confirmed = (c, on, mail) => `Confirmed. Quotes in ${BANK_CURRENCIES[c]} carry ${on ? 'these' : 'no'} bank details from now on. ${{ told: 'The others got an email.', part: 'An email left, but not to everybody.', going: 'The email to the others is still on its way.', none: 'No email left: the mail server took none. The website tries again, but tell the others yourself.', nobody: 'Nobody else could be told: there is no other manager and no accountant.', 'no mail': 'Email is not set up on this website, so tell the other managers and the accountant yourself.' }[mail] || ''}`.trim();
+const answer = (c, w, yes, four) => run(c, () => send(`/bank/${c}/answer`, { id: w.id, confirm: yes, ...(yes && { four }) }), yes ? (r) => confirmed(c, !!w.value, r.mail) : 'Refused. Quotes keep what they had.');
 const back = (c) => run(c, () => send(`/bank/${c}`, { back: true }), 'Taken back. Quotes keep what they had.');
 async function takeOff(c) {
   if (!(await confirmDialog({ title: `Take the bank details for ${BANK_CURRENCIES[c]} off quotes?`, body: 'A manager has to confirm it. Until then quotes keep them.', confirm: 'Ask a manager' }))) return;

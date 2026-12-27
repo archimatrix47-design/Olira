@@ -4,6 +4,7 @@
 // plainly made up (Example Bank, 0000 0000 ...).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { lastFour } from '../lib/bank-details.js';
 import { workOut, quoteTotal, chooseVat, whyNoVat, vatLabel, payable, waitsForVat, mailWaitsForVat } from '../lib/vat.js';
 
 const RATE = { registered: true, rate: 15 };
@@ -109,7 +110,7 @@ const reply = (id, more) => call('POST', `/api/team/inquiries/${id}/reply`, hana
 const taxes = (tax) => call('POST', '/api/team/tax-and-bank', tigist.token, { tax });
 async function bank(currency, value) {
   const w = (await call('POST', `/api/team/tax-and-bank/bank/${currency}`, tigist.token, { bank: value })).waiting[currency];
-  assert.equal((await call('POST', `/api/team/tax-and-bank/bank/${currency}/answer`, selam.token, { id: w.id, confirm: true })).http, 200);
+  assert.equal((await call('POST', `/api/team/tax-and-bank/bank/${currency}/answer`, selam.token, { id: w.id, confirm: true, four: lastFour(w.value.account) })).http, 200);
 }
 
 test.before(async () => {

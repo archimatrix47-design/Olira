@@ -9,7 +9,9 @@
     "lib/bank-details.js",
     "lib/vat.js",
     "src/scripts/team/tax-and-bank.js",
-    "src/components/team/views/TaxAndBank.astro"
+    "src/components/team/views/TaxAndBank.astro",
+    "lib/other-account.js",
+    "src/scripts/team/other-account.js"
   ],
   "tests": [
     "test/tax-and-bank.test.js",
@@ -18,6 +20,7 @@
   ],
   "uses": [
     "email",
+    "notices",
     "quote-pdf",
     "site-basics",
     "staff-accounts",

@@ -419,6 +419,7 @@ async function takeOver(l) {
 const MOVE_TOLD = {
   sent: () => ', and they were told by email.',
   often: () => '. They had three emails about it in the last hour, so no new one went out.',
+  limit: () => '. No email went out: your moves have written to colleagues very often in the last hour. Tell them yourself.',
   none: (team) => `. The email to them did not go out: tell the ${team} team yourself.`,
 };
 /** "Move to packaging": the other team's To accept, with everything on it. */

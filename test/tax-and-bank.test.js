@@ -76,11 +76,11 @@ test('everything starts empty, and nothing is filled in for anybody', async () =
 
 test('one manager alone: may type bank details in while there is no accountant, but never confirm them', async () => {
   const r = await call('POST', bankOf('USD'), selam.token, { bank: OLD });
-  assert.deepEqual([r.status, r.mail], [200, 'no mail'], 'there is nobody to write to');
+  assert.deepEqual([r.status, r.mail], [200, 'nobody'], 'there is nobody to write to');
   const w = r.waiting.USD;
   assert.deepEqual([w.mine, w.mayConfirm, w.confirmers], [true, false, []], 'the page can say why it waits');
   assert.equal(r.bank.USD, null, 'nothing is in force');
-  const own = await call('POST', `${bankOf('USD')}/answer`, selam.token, { id: w.id, confirm: true });
+  const own = await call('POST', `${bankOf('USD')}/answer`, selam.token, { id: w.id, confirm: true, four: '1111' });
   assert.deepEqual([own.status, own.code], [403, 'own']);
   assert.equal(file().bank.USD, undefined);
 });
@@ -91,10 +91,10 @@ test('a second manager confirms what was on the screen, and nothing else', async
   assert.deepEqual([seen.value.account, seen.mayConfirm, seen.typedBy], ['0000 0000 1111', true, ['Selam']]);
   // changed after she looked: what she saw is not what would come into force
   assert.equal((await call('POST', bankOf('USD'), selam.token, { bank: NEW })).status, 200);
-  const late = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: seen.id, confirm: true });
+  const late = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: seen.id, confirm: true, four: '1111' });
   assert.deepEqual([late.status, late.code], [409, 'changed']);
   const now = (await call('GET', ALL, meron.token)).waiting.USD;
-  const ok = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: now.id, confirm: true });
+  const ok = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: now.id, confirm: true, four: '2222' });
   assert.equal(ok.status, 200);
   assert.deepEqual([ok.bank.USD.value.account, ok.bank.USD.typedBy, ok.bank.USD.confirmedBy, ok.waiting], ['0000 0000 2222', ['Selam'], 'Meron', {}]);
 });
@@ -146,7 +146,7 @@ test('the managers get one email that a change waits, without any number in it',
   await settle();
   assert.equal(smtp.mails.length, 2, 'two managers, one email each');
   const id = file().waiting.ETB.id;
-  assert.equal((await call('POST', `${bankOf('ETB')}/answer`, selam.token, { id, confirm: true })).status, 200);
+  assert.equal((await call('POST', `${bankOf('ETB')}/answer`, selam.token, { id, confirm: true, four: '2222' })).status, 200);
   assert.equal((await call('POST', bankOf('ETB'), tigist.token, { bank: OLD })).mail, 'told');
   assert.equal((await call('POST', bankOf('ETB'), tigist.token, { back: true })).status, 200);
   assert.deepEqual(file().waiting, {});
@@ -159,13 +159,13 @@ test('a confirmed change is told at once to every other manager and the accounta
   await settle(); smtp.clear();
   for (const [bank, who, others] of [[OLD, selam, ['meron', 'tigist']], [NEW, meron, ['selam', 'tigist']]]) {
     const w = (await call('POST', bankOf('ETB'), tigist.token, { bank })).waiting.ETB;
-    const r = await call('POST', `${bankOf('ETB')}/answer`, who.token, { id: w.id, confirm: true });
+    const r = await call('POST', `${bankOf('ETB')}/answer`, who.token, { id: w.id, confirm: true, four: lastFour(bank.account) });
     assert.deepEqual([r.status, r.mail], [200, 'told']);
     await settle();
     const told = smtp.mails.filter((m) => /Bank details for ETB were changed/.test(m.subject));
     assert.deepEqual(told.map((m) => m.to[0]).sort(), others.map((n) => `${n}@example.com`), 'everybody but the one who confirmed');
     for (const m of told) {
-      assert.match(words(m), /quotes in Ethiopian birr \(ETB\)[\s\S]*Typed in by Tigist\. Confirmed by (Selam|Meron) on \d{1,2} \w+ \d{4}[\s\S]*If you did not expect this, look at Tax and bank details now and tell the company owner\./);
+      assert.match(words(m), /quotes in Ethiopian birr \(ETB\)[\s\S]*Typed in by Tigist \(tigist@example\.com\)\. Confirmed by (Selam|Meron) \((selam|meron)@example\.com\) on \d{1,2} \w+ \d{4}[\s\S]*If you did not expect this, look at Tax and bank details now and tell the company owner\./);
       assert.doesNotMatch(words(m), /0000|1111|2222|Example Bank|Example Trading/);
       assert.ok(words(m).includes(`/team/${m.to[0].startsWith('tigist') ? 'accountant' : 'manager'}/#taxbank`), 'the link opens their own page');
     }
@@ -185,15 +185,15 @@ test('the answer to a confirmation never waits for the email: a dead mail server
   let people = { accountants: [], managers: [selam2, meron2] }, send = () => Promise.reject(new Error('refused'));
   registerTaxAndBank(app2, { dataDir: dir, readJsonFile: (f, d) => store.get(f) ?? d, writeJsonFile: (f, v) => { store.set(f, JSON.parse(JSON.stringify(v))); return true; }, audit() {}, logError: (w, e, more) => errors.push([w, e.message, more.member]), roleAuth: () => pass, teamAuth: pass, accountsPeople: () => people, sendEmail: (...a) => send(...a), loadEmailConfig: () => ({ smtpUser: 'u', smtpPassword: 'p' }), makeRateLimiter: () => pass });
   const post = (p, user, body) => new Promise((done) => { const res = { status() { return res; }, set() {}, json: done }; routes[p]({ params: { currency: 'ETB' }, body, user, headers: {} }, res); });
-  const change = async (bank) => (await post('/api/team/tax-and-bank/bank/:currency', selam2, { bank })).waiting.ETB.id, answer = (id) => post('/api/team/tax-and-bank/bank/:currency/answer', meron2, { id, confirm: true });
-  assert.equal((await answer(await change(OLD))).mail, 'told');
+  const change = async (bank) => (await post('/api/team/tax-and-bank/bank/:currency', selam2, { bank })).waiting.ETB.id, answer = (id, four) => post('/api/team/tax-and-bank/bank/:currency/answer', meron2, { id, confirm: true, four });
+  assert.equal((await answer(await change(OLD), '1111')).mail, 'none', 'and the page is told the truth (SEC-31)');
   await settle();
   assert.deepEqual(errors.at(-1), ['bank_details_mail_failed', 'refused', 's'], 'a failure is in the error log');
   send = () => new Promise(() => {}); // a mail server that never answers
-  assert.equal(await Promise.race([answer(await change(NEW)).then((r) => r.mail), settle().then(() => 'it waited')]), 'told');
+  assert.equal((await answer(await change(NEW), '2222')).mail, 'going', 'the page waits a moment for it, and no longer');
   const id = await change(OLD);
   people = { accountants: [], managers: [meron2] };
-  assert.equal((await answer(id)).mail, 'nobody', 'the one who typed it in is gone, and there is no accountant');
+  assert.equal((await answer(id, '1111')).mail, 'nobody', 'the one who typed it in is gone, and there is no accountant');
 });
 
 test('taking details off quotes is a change like any other', async () => {
@@ -201,11 +201,11 @@ test('taking details off quotes is a change like any other', async () => {
   assert.equal((await call('POST', bankOf('USD'), tigist.token, { bank: NEW })).status, 409, 'the same as in force');
   const r = await call('POST', bankOf('USD'), tigist.token, { remove: true });
   assert.deepEqual([r.status, r.waiting.USD.value, r.bank.USD.value.account], [200, null, '0000 0000 2222']);
-  const ok = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: r.waiting.USD.id, confirm: true });
+  const ok = await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: r.waiting.USD.id, confirm: true, four: '2222' });
   assert.deepEqual([ok.status, ok.bank.USD, ok.mail], [200, null, 'told']);
   // and back again for the tests below
   const w = (await call('POST', bankOf('USD'), tigist.token, { bank: OLD })).waiting.USD;
-  assert.equal((await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: w.id, confirm: true })).status, 200);
+  assert.equal((await call('POST', `${bankOf('USD')}/answer`, meron.token, { id: w.id, confirm: true, four: '1111' })).status, 200);
 });
 
 test('the tax form: the rate only with a registration, and what cannot be right is refused with words', async () => {
@@ -243,11 +243,11 @@ test('the logs name who and when, with the last four digits at most', async () =
 
 test('the made-up numbers are in no answer but the page of the accountant and the manager, and the quote itself', async () => {
   // plain values that stand out, in force for every currency, and the tax number
-  const tax = 'TAXNO 7777 7777', account = 'ACCT 8888 8888', bank = { bank: 'Example Bank Findme', branch: '', name: 'Findme Example Trading', account, swift: 'FINDMEXX' };
+  const tax = '0000 7777 7777', account = 'ACCT 8888 8888', bank = { bank: 'Example Bank Findme', branch: '', name: 'Findme Example Trading', account, swift: 'FINDMEXX' };
   assert.equal((await call('POST', ALL, tigist.token, { tax: { registered: true, rate: '12.5', taxNumber: tax } })).status, 200);
   for (const c of ['USD', 'EUR', 'ETB']) {
     const w = (await call('POST', bankOf(c), tigist.token, { bank })).waiting[c];
-    assert.equal((await call('POST', `${bankOf(c)}/answer`, meron.token, { id: w.id, confirm: true })).status, 200);
+    assert.equal((await call('POST', `${bankOf(c)}/answer`, meron.token, { id: w.id, confirm: true, four: '8888' })).status, 200);
   }
   await call('POST', bankOf('USD'), tigist.token, { bank: { ...bank, account: 'ACCT 9999 9999' } }); // and one that waits
   await call('POST', '/api/inquiry', null, { name: 'Test Buyer', email: 'buyer@example.com', message: 'A price, please.', product: 'Pizza boxes', line: 'pack' });

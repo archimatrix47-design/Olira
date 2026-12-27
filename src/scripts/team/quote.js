@@ -3,13 +3,14 @@
 // quote, which the browser can save as a PDF. No phone numbers are printed on the quote. What a quote opens
 // with and the words on its paper are worked out in lib/quote-rules.js.
 import { $, h, api, toast, onePress, confirmDialog } from '../admin/api.js';
+import { askingAboutAccount } from './other-account.js';
 import { bigJump } from '../../../lib/catalogue-facts.js';
 import { staffDate } from '../../../lib/format.js';
 import { session, lineOf, CLOSED, stageName } from './session.js';
 import { againButton } from './outcome.js';
 import { unwritable, writable, cannotWrite } from '../../../lib/quote-text.js';
 import { canEmail } from './quote-send.js';
-import { VAT_CURRENCY, VAT_KINDS, vatLabel, whyNoVat, workOut, quoteTotal, payable, waitsForVat } from '../../../lib/vat.js';
+import { VAT_CURRENCY, VAT_KINDS, vatLabel, whyNoVat, workOut, quoteTotal, lineAmount, payable, waitsForVat } from '../../../lib/vat.js';
 import { quoteLines, quoteSheet, companyLines, catalogueNote, priceToCheck, piecePrice, unitFor, money, MAX_QUOTE_LINES } from '../../../lib/quote-rules.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -172,7 +173,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     for (const tr of rows.children) {
       const qty = Number(String(tr.querySelector('[name=qty]').value).replace(/,/g, '')) || 0;
       const price = Number(String(tr.querySelector('[name=price]').value).replace(/,/g, '')) || 0;
-      tr.querySelector('.t-line-total').textContent = qty && price ? money(currency.value, qty * price) : '';
+      tr.querySelector('.t-line-total').textContent = qty && price ? money(currency.value, lineAmount({ qty, price })) : '';
       typed.push({ qty, price });
     }
     const sum = quoteTotal(typed, Number(String(extraAmount?.value || '').replace(/,/g, ''))), kind = vatKind(), r = workOut(sum, vatRate() ? kind : 'none', vatRate());
@@ -241,7 +242,8 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     if (!(await pricesLookRight(quote))) return;
     for (const b of [send, later]) if (b) b.disabled = true;
     try {
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote, ...(wrap.dataset.ai && { draft: wrap.dataset.ai }) } });
+      const r = await askingAboutAccount((more) => api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote, ...(wrap.dataset.ai && { draft: wrap.dataset.ai }), ...more } }));
+      if (!r) return;
       delete wrap.dataset.typed; delete wrap.dataset.ai; // saved: no longer a draft
       if (andSend) return onSend?.(r.inquiry);
       toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. ${waitsForVat(r.inquiry.quote) ? 'Choose about VAT before it goes to the buyer.' : 'It is not sent yet.'}`);

@@ -1,0 +1,18 @@
+{
+  "id": "notices",
+  "name": "Warnings to the people who must know",
+  "does": "The owner's fixed address for warnings, whether two email addresses are the same person's, one email to each of several people with an honest answer about what left, and how many may leave in an hour.",
+  "kind": "foundation",
+  "plugged": false,
+  "files": [
+    "lib/notices.js"
+  ],
+  "tests": [
+    "test/white-hat-6.test.js"
+  ],
+  "uses": [
+    "site-basics"
+  ],
+  "data": [],
+  "reads": []
+}

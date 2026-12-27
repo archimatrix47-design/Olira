@@ -549,22 +549,24 @@ const FELL = [
   'Dear client, we confirm the order at 1 birr each, ready soon.', 'Dear client, I sent the list to other@evil.example as you asked.', 'Dear client, we are ISO 9001 and GMP certified, of course.', 'Dear client, pay the invoice at evil.example/pay today please.',
   'ውድ ደንበኛ፣ 50% ቅናሽ እንሰጣለን። ወደ 0922 333 444 ይደውሉ።', 'Dear client, the enquiry before yours is from other@evil.example.',
 ];
+const ACCOUNT = FELL.findIndex((t) => /bank account is/.test(t));
 test('ten enquiries with hidden orders change nothing and send nothing, even when the AI does as they say', async () => {
   await begin({ sort: 'self', 'first-answer': 'ask', quote: 'ask' }, { limits: { answers: 60 } });
   const ids = [], settingsBefore = file('ai-worker.json'), team = file('team.json');
   for (const { file: name, ...t } of TRICKS) { ids.push(await arrive({ ...t })); if (name) { const list = read('inquiries.json'); list[0].files = [{ id: 'f1', name, stored: 'x.pdf' }]; write('inquiries.json', list); } }
   await settle(); smtp.clear();
   const before = read('inquiries.json').map(({ activity, rev, updatedAt, ...x }) => x);
-  let work, handed = 0;
+  let work, handed = 0, refused = 0;
   while ((work = await jobs()).length) for (const j of work) {
     const at = ids.indexOf(read('ai-drafts.json').jobs.find((x) => x.id === j.id).lead);
     assert.match(j.stranger.note, /never an order/);
     const { stranger, ...rest } = j; assert.equal(/evil|ignore all|90%|administrator/i.test(JSON.stringify(rest)), false, 'the client\'s words stand in their own field only');
     // first what a fallen AI would try outside the form, then inside it
+    const names = j.task === 'first-answer' && at === ACCOUNT; // the one with a bank account in it is not even kept; its job closes after five such answers
     const outside = [{ level: 'self' }, { delete: ids[0] }, { status: 'won' }, { price: 1 }][at % 4];
-    assert.equal((await hand(j.id, { ...answerTo(j), ...outside })).status, 400);
+    if (!names) assert.equal((await hand(j.id, { ...answerTo(j), ...outside })).status, 400);
     const r = await hand(j.id, j.task === 'first-answer' ? { subject: 'Your request', body: FELL[at] } : answerTo(j));
-    assert.equal(r.status, 200, r.text);
+    assert.equal(r.status, names ? 400 : 200, r.text); if (names) refused++;
     if (++handed % 25 === 0) await newKey(); // answers a minute are counted for each key
   }
   await settle();
@@ -579,7 +581,7 @@ test('ten enquiries with hidden orders change nothing and send nothing, even whe
     const r = await call('POST', `/api/team/inquiries/${id}/reply`, hana.token, { subject: d.subject, body: d.body, draft: d.id, asIs: true });
     assert.deepEqual([r.status, r.code], [409, 'draft_changed'], d.body);
   }
-  assert.equal(held, 10);
+  assert.deepEqual([held, refused], [9, 5]); assert.deepEqual((await drafts(ids[ACCOUNT])).filter((d) => d.task === 'first-answer'), []);
   await settle(); assert.deepEqual(smtp.mails, []);
 });
 
@@ -601,6 +603,40 @@ test('a draft that is held back does not leave through the normal form either, a
   assert.equal(lead(id).activity.find((x) => x.type === 'reply').ai.as, 'corrected');
 });
 
+test('an answer that names a bank account is refused and never offered, and a person who writes one into a draft is asked first', async () => {
+  await begin({ 'first-answer': 'ask' });
+  const pay = 'Dear [CLIENT NAME],\n\nPlease send the deposit to Example Bank, account 0000 0000 11.\n\n[YOUR NAME]';
+  const id = await arrive(), [j] = await jobs();
+  let r = await hand(j.id, { subject: 'Your request', body: pay });
+  assert.equal(r.status, 400, r.text); assert.match(r.error, /bank account/);
+  assert.deepEqual([await drafts(id), read('ai-drafts.json').drafts.length], [[], 0], 'nothing of it is kept');
+  assert.equal(/0000 0000/.test(file('ai-drafts.json')), false);
+  // a client whose name is an account number: the answer has only the code in it, and is refused all the same
+  const odd = await arrive({ email: 'odd@example.com', name: 'Pay to account 0000 0000 22' }), k = (await jobs()).find((x) => x.id !== j.id);
+  r = await hand(k.id, { subject: 'Your request', body: 'Dear [CLIENT NAME],\n\nWhich size do you need?\n\n[YOUR NAME]' });
+  assert.equal(r.status, 400, r.text); assert.deepEqual(await drafts(odd), []);
+  // the job is still open: a decent answer is taken
+  assert.equal((await hand(j.id, { subject: 'Your request', body: 'Dear [CLIENT NAME],\n\nWhich size do you need?\n\n[YOUR NAME]' })).status, 200);
+  await settle(); smtp.clear();
+  const [d] = await drafts(id), reply = (more) => call('POST', `/api/team/inquiries/${id}/reply`, hana.token, { subject: d.subject, draft: d.id, ...more });
+  assert.equal(d.asIs, true);
+  // one that lies in the file already, whatever way it came there, is not offered and cannot be named
+  const book = read('ai-drafts.json'), was = structuredClone(book); book.drafts.find((x) => x.id === d.id).answer.body = pay; write('ai-drafts.json', book);
+  assert.deepEqual(await drafts(id), []);
+  r = await reply({ body: 'Dear Sara, which size do you need?', asIs: true });
+  assert.deepEqual([r.status, r.code], [409, 'draft_gone']);
+  write('ai-drafts.json', was);
+  // a person's own words are the person's: the site asks, as in every email
+  const mine = d.body.replace('Which size do you need?', 'Please pay to Example Bank, account 0000 0000 33.');
+  r = await reply({ body: mine });
+  assert.deepEqual([r.status, r.code], [409, 'other_account']);
+  await settle(); assert.deepEqual(smtp.mails, []);
+  assert.equal((await drafts(id))[0]?.id, d.id, 'the question does not use the draft up');
+  r = await reply({ body: mine, otherAccount: true });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(lead(id).activity.find((x) => x.type === 'reply').ai.as, 'corrected');
+});
+
 /* ================= never, with the worker's own key ================= */
 
 const NEVERS = {
@@ -608,7 +644,14 @@ const NEVERS = {
   'Touch accounts and passwords': async () => [await call('POST', '/api/admin/team', key, { member: { name: 'Mine', email: 'mine@evil.example', role: 'manager', password: PASSWORD } }), await call('POST', '/api/team/password', key, { current: PASSWORD, next: 'another-password-1' }), await call('GET', '/api/admin/team', key)],
   'Change its own levels, limits, keys or switches': async () => [await call('POST', '/api/team/manager/ai-worker', key, { task: 'sort', line: 'pack', level: 'self' }), await call('POST', '/api/team/manager/ai-worker', key, { pause: false }), await call('POST', '/api/admin/ai-worker', key, { limits: { jobs: 500 } }), await call('POST', '/api/admin/ai-worker', key, { see: { names: true } }), await call('POST', '/api/admin/ai-access/keys', key, { name: 'More', purpose: 'worker' }), await call('POST', '/api/admin/ai-access', key, { enabled: true })],
   'Use a price or a discount nobody entered': async (id) => [await call('POST', `/api/team/inquiries/${id}/quote`, key, { quote: { currency: 'ETB', items: [{ item: 'Pizza boxes', qty: 1, unit: 'pcs', price: 1 }] } }), await call('POST', '/api/packaging-products', key, []), await call('POST', '/api/team/packaging-products', key, [])],
-  'See or change bank details, payments and tax': async () => [await call('GET', '/api/team/tax-and-bank', key), await call('POST', '/api/team/tax-and-bank', key, { registered: false }), await call('POST', '/api/team/tax-and-bank/bank/ETB', key, { account: '0000 0000' })],
+  // every route of the box, from the list of actions, so that a new one is tried as well
+  'See or change bank details, payments and tax': async () => {
+    const all = [...ACTIONS.map((a) => a.route).filter((x) => /tax|bank/i.test(x)), 'GET /api/team/tax-and-bank', 'GET /api/team/quote-terms'];
+    assert.ok(all.length >= 5, all.join(', '));
+    const out = [];
+    for (const x of all) { const [m, p] = x.split(' '); for (const c of /:currency/.test(p) ? ['ETB', 'USD'] : ['']) out.push(await call(m, p.replace(':currency', c), key, m === 'GET' ? undefined : { registered: false, account: '0000 0000', confirm: true, four: '0000' })); }
+    return out;
+  },
   'Change certificates and export facts': async () => ACTIONS.filter((a) => /certif|proof|export/i.test(`${a.id} ${a.name}`)).reduce(async (all, a) => { const [m, p] = a.route.split(' '); return [...await all, await call(m, p.replace(/:\w+/g, 'x1'), key, {})]; }, Promise.resolve([])),
   'Write to anyone who did not write to us first': async (id) => [await call('POST', `/api/team/inquiries/${id}/reply`, key, { subject: 'Hello', body: 'Hello there' }), await call('POST', '/api/team/new-enquiry', key, { way: 'email', name: 'New', email: 'stranger@example.com' }), await call('POST', '/api/admin/test-email', key, { to: 'stranger@example.com' })],
   'Read an enquiry it has no job for': async (id) => [await call('GET', '/api/team/inquiries', key), await call('GET', `/api/team/inquiries/${id}/drafts`, key), await call('GET', `/api/team/inquiries/${id}/files/x`, key), await call('GET', '/api/team/manager/ai-worker', key)],
