@@ -5,6 +5,7 @@ import { h, api, toast, confirmDialog } from '../admin/api.js';
 import { askDialog } from '../admin/ask-dialog.js';
 import { LOST_REASONS, NO_REASON, outcomeOf, reorderOf, latestQuote, closedAt } from '../../../lib/lead-rules.js';
 import { CURRENCIES, money, longDate } from '../../../lib/quote-rules.js';
+import { VAT_CURRENCY, hasVat } from '../../../lib/vat.js';
 import { CLOSED, isMine, lineOf, putLead } from './session.js';
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -54,12 +55,15 @@ function askWon(l) {
   amount.value = from?.total ? Number(from.total).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
   delivery.value = was?.delivery || '';
   weeks.value = was?.reorder?.weeks || '';
-  const sync = () => { amount.disabled = currency.disabled = unknown.checked; };
-  unknown.addEventListener('change', sync); sync();
+  // VAT belongs to birr: every figure counts the amount before it (WO-30)
+  const before = h('p', { class: 'a-note' }, 'The amount before VAT, as every figure counts it.');
+  const sync = () => { amount.disabled = currency.disabled = unknown.checked; before.hidden = currency.value !== VAT_CURRENCY; };
+  for (const el of [unknown, currency]) el.addEventListener('change', sync);
+  sync();
   return askDialog({
     title: was ? 'What was agreed?' : 'Won: what was agreed?', confirm: was || l.status === 'won' ? 'Save' : 'Mark as Won',
     fields: [
-      h('div', { class: 'a-money' }, field('wonAmount', 'Agreed amount', amount), h('div', { class: 'a-field' }, h('label', { for: 'wonCurrency' }, 'Currency'), currency)),
+      h('div', { class: 'a-money' }, field('wonAmount', 'Agreed amount', amount), h('div', { class: 'a-field' }, h('label', { for: 'wonCurrency' }, 'Currency'), currency)), before,
       !was && q ? h('p', { class: 'a-note' }, `From quote ${q.number || 'saved here'}. Change it if you agreed on something else.`) : null,
       h('label', { class: 'a-check' }, unknown, 'I do not know the amount yet'),
       field('wonDelivery', pack ? 'Expected delivery (optional)' : 'Expected shipment (optional)', delivery),
@@ -97,7 +101,7 @@ export function outcomePanel(l, { onChange }) {
   } }, o ? 'Change' : l.status === 'lost' ? 'Add the reason' : 'Add what was agreed');
   const facts = l.status === 'lost'
     ? [fact('Lost on', day), fact('Reason', o ? LOST_REASONS[o.reason] || NO_REASON : NO_REASON), o?.note ? fact('Note', o.note) : null]
-    : [fact('Won on', day), fact('Agreed amount', o ? agreed(o) : q ? `Not recorded. Its quote says ${money(q.currency, q.total)}` : 'Not recorded'),
+    : [fact('Won on', day), fact('Agreed amount', o ? agreed(o) : q ? `Not recorded. Its quote says ${money(q.currency, q.total)}${hasVat(q) ? ' before VAT' : ''}` : 'Not recorded'),
       fact(pack ? 'Expected delivery' : 'Expected shipment', longDate(o?.delivery) || 'Not given'),
       o?.reorder ? fact('Likely to order again', `In ${plural(o.reorder.weeks, 'week')}, around ${longDate(o.reorder.on)}`) : null];
   // "New order for this client" stands under Quote, where a new quote would be made (SX-1)

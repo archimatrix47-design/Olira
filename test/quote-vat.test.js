@@ -312,3 +312,23 @@ test('the screens: a draft offers only the choice; an old quote prints as before
   assert.match(page.text('#printSheet'), /Total ETB 37,537\.01 Prepared by Hana, hana@example\.com\.$/);
   assert.doesNotMatch(page.text('#printSheet'), /VAT|Bank|To accept|invoice/);
 });
+
+test('where a value is read, it says once that it is before VAT; what a buyer pays is said with VAT', async () => {
+  const { moneyHint } = await import('../src/scripts/team/map-tab.js'), { orderLines } = await import('../src/scripts/team/manager/orders-card.js'), { notesOf } = await import('../src/scripts/team/manager/scorecard.js'), { outcomePanel } = await import('../src/scripts/team/outcome.js');
+  const at1 = new Date().toISOString(), vat = { kind: 'added', rate: 15, amount: 15000, gross: 115000 }, q = (more) => ({ number: 'Q-1', at: at1, currency: 'ETB', total: 100000, items: [], sent: { at: at1 }, ...more });
+  const won = (quote, amount) => ({ id: 'w', createdAt: at1, line: 'pack', status: 'won', quote, quotes: [quote], history: [{ status: 'won', at: at1 }], activity: [], ...(amount && { outcome: { status: 'won', amount: { currency: 'ETB', total: amount } } }) });
+  // the deposit is typed against what the buyer pays
+  assert.equal(moneyHint(won(q({ vat }), 100000)), 'The order: ETB 115,000.00 with VAT.');
+  assert.equal(moneyHint(won(q({ vat }), 95000)), 'The order: ETB 95,000.00 before VAT.', 'agreed on something else: what was typed, and what it is');
+  for (const quote of [q(), q({ vat: { kind: 'none' } })]) assert.equal(moneyHint(won(quote, 100000)), 'The order: ETB 100,000.00.');
+  assert.match(orderLines([{ ...won(q({ vat }), 100000), map: { steps: [{ id: 'a', name: 'Paid', pay: 'paid', who: { kind: 'holder' }, days: 1, docs: [], after: [] }], log: [] } }], {}).unpaid.text, /^Worth ETB 100,000 before VAT\./);
+  const words = (el) => el.textContent.replace(/\s+/g, ' ');
+  assert.match(words(outcomePanel(won(q({ vat })), {})), /Its quote says ETB 100,000\.00 before VAT/);
+  assert.doesNotMatch(words(outcomePanel(won(q()), {})), /VAT/);
+  const data = { by: 'week', lines: { all: [{ waiting: 0, visitors: 1, sources: {} }] }, notes: {} };
+  assert.equal(notesOf(data, 'all').join(' ').match(/Values are the amounts before VAT\./g).length, 1);
+  const read = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.match(read('scripts/team/manager/report.js'), /\$\{VALUES_NOTE\}/);
+  assert.match(read('components/team/views/Pipeline.astro'), /the value of the quotes in each, before VAT/);
+  assert.match(read('components/team/views/Targets.astro'), /value won \(before VAT\)/);
+});

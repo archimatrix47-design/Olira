@@ -2105,6 +2105,7 @@
     "staff-reminders",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "work-moves",
     "work-week"
    ],
@@ -2132,6 +2133,7 @@
     "staff-reminders",
     "staff-ui",
     "targets",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {
@@ -3016,6 +3018,7 @@
     "staff-reminders",
     "staff-ui",
     "storage",
+    "tax-and-bank",
     "web-guards",
     "work-week"
    ],
@@ -3119,6 +3122,7 @@
     "site-basics",
     "staff-accounts",
     "staff-ui",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {
@@ -3154,6 +3158,7 @@
     "staff-accounts",
     "staff-ui",
     "storage",
+    "tax-and-bank",
     "work-week"
    ],
    "usedBy": [
@@ -3221,6 +3226,7 @@
    "imports": [
     "enquiry-work",
     "staff-ui",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {},
@@ -4820,7 +4826,10 @@
    ],
    "usedBy": [
     "enquiry-work",
+    "manager-reports",
     "quote-pdf",
+    "request-map",
+    "scorecard",
     "team-workspace"
    ],
    "plugOrder": 7,

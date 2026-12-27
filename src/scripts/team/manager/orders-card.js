@@ -3,7 +3,8 @@
 // staff typed; orders whose map says nothing about the payment are named, never counted as paid.
 import { h } from '../../admin/api.js';
 import { int } from '../../../../lib/format.js';
-import { valueByCurrency, withoutValue } from '../../../../lib/lead-rules.js';
+import { valueByCurrency, withoutValue, latestQuote } from '../../../../lib/lead-rules.js';
+import { hasVat } from '../../../../lib/vat.js';
 import { stepsDue, notYetPaid, paymentUnknown, moneyIn, dueThisWeek } from '../../../../lib/map-rules.js';
 import { dueText, groupOf } from '../../../../lib/follow-rules.js';
 
@@ -15,10 +16,11 @@ export function orderLines(leads, { now = Date.now(), week } = {}) {
   const deposits = {};
   for (const m of unpaid.flatMap((l) => moneyIn(l.map)).filter((x) => x.pay === 'deposit')) deposits[m.currency] = (deposits[m.currency] || 0) + m.amount;
   const worth = sums(valueByCurrency(unpaid)), none = withoutValue(unpaid), got = sums(deposits);
+  const vat = unpaid.some((l) => hasVat(latestQuote(l))) ? ' before VAT' : ''; // the deposits beside it were paid with it
   const first = rows[0], step = first && stepsDue(first.rec, week).find((d) => d.due === first.due);
   const group = first && groupOf(first.due, now, week);
   return {
-    unpaid: { count: unpaid.length, text: unpaid.length ? [worth ? `Worth ${worth}${none ? `, ${int(none)} without a value` : ''}.` : `${none === 1 ? 'It has' : 'They have'} no value yet.`, got ? `Deposits received: ${got}.` : 'No deposit received yet.'].join(' ') : 'No won order waits for its last payment.' },
+    unpaid: { count: unpaid.length, text: unpaid.length ? [worth ? `Worth ${worth}${vat}${none ? `, ${int(none)} without a value` : ''}.` : `${none === 1 ? 'It has' : 'They have'} no value yet.`, got ? `Deposits received: ${got}.` : 'No deposit received yet.'].join(' ') : 'No won order waits for its last payment.' },
     due: { count: rows.length, late, text: first ? `${late ? `${int(late)} late. ` : ''}First: ${first.rec.company || first.rec.name || 'Unknown'}. ${step.label}. ${dueText({ due: first.due, group: group === 'later' ? 'soon' : group }, now)}.` : 'No step has its day this week.' },
     unknown: unknown ? `${int(unknown)} won ${unknown === 1 ? 'order has' : 'orders have'} no step for the last payment on a map, so ${unknown === 1 ? 'it is' : 'they are'} not counted here. ` : '',
   };

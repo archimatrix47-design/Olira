@@ -5,6 +5,7 @@
 import { $, $$, h, api, toast } from '../../admin/api.js';
 import { int, pct, decimal, believable, shortDate, longDate, staffDate, UNDER_COUNTED, CHANNEL_NAMES, MONTHS } from '../../../../lib/format.js';
 import { MEANS, moneyText } from '../../../../lib/period-figures.js';
+import { VALUES_NOTE } from '../../../../lib/vat.js';
 import { daysText, monthName } from '../../../../lib/periods.js';
 
 const LINE = { all: 'Both lines', agri: 'Agriculture', pack: 'Packaging' };
@@ -97,7 +98,7 @@ export function notesOf(data, line) {
   if (figs.some((x) => x.waiting === null)) out.push(`Waiting now: how many follow-ups were late when a ${period} ended is written down each night, ${n.waitingSince ? `since ${longDate(n.waitingSince)}` : 'from now on'}. Where nothing was written down it is not known.`);
   if (figs.some((x) => x.visitors === null)) out.push(n.visitsSince ? `Visitors are counted from ${longDate(n.visitsSince)}. A ${period} that began earlier has no rate.` : 'No visitors have been counted yet, so there is no rate.');
   if (n.sourcesSince && figs.some((x) => x.visitors !== null && x.sources === null)) out.push(`Visits by source are right from ${longDate(n.sourcesSince)}: before that, pages opened inside the website counted as direct.`);
-  out.push(`Per 100 visitors counts website enquiries only${line === 'all' ? '' : `, those of ${LINE[line].toLowerCase()}, against the visitors of the whole website`}. A source is known when the enquiry was sent on the day of the visit; the others are in the total.`);
+  out.push(`Per 100 visitors counts website enquiries only${line === 'all' ? '' : `, those of ${LINE[line].toLowerCase()}, against the visitors of the whole website`}. A source is known when the enquiry was sent on the day of the visit; the others are in the total. ${VALUES_NOTE}`);
   return out;
 }
 

@@ -8,6 +8,7 @@ import { session, lineOf, stageName, OPEN, loadName } from './session.js';
 import { sourceOf, scoreOf, latestQuote, worthOf } from '../../../lib/lead-rules.js';
 import { STATES, LIMITS, PAYS, headline, progressOf, isClosed, hasDoc, stateOf, stepOf, noteOn, moneyIn, nextSteps, missingDocs, missingNow, missingText, cleanMoney, mayPass, passRefusal } from '../../../lib/map-rules.js';
 import { CURRENCIES, money as cash } from '../../../lib/quote-rules.js';
+import { hasVat, payable } from '../../../lib/vat.js';
 import { dayKey } from '../../../lib/format.js';
 import { historyOf } from './buyer-groups.js';
 import { downloadPdf } from './quote-send.js';
@@ -107,8 +108,10 @@ const daysInput = (v) => h('input', { class: 'input', name: 'days', inputmode: '
 
 /** What was agreed and what came in already, to type the amount against: "The order: ETB 85,000. Received so far: ETB 20,000." */
 export function moneyHint(l) {
-  const q = worthOf(l), got = moneyIn(l.map);
-  return [q && Number(q.total) > 0 ? `The order: ${cash(q.currency, q.total)}.` : '', got.length ? `Received so far: ${got.map((m) => cash(m.currency, m.amount)).join(', ')}.` : ''].filter(Boolean).join(' ');
+  const q = worthOf(l), got = moneyIn(l.map), last = latestQuote(l), vat = hasVat(last) && last.currency === q?.currency;
+  // what is agreed is written down before VAT, and what comes in is paid with it (WO-30)
+  const order = vat && last.total === q.total ? `${cash(q.currency, payable(last))} with VAT` : `${cash(q?.currency, q?.total)}${vat ? ' before VAT' : ''}`;
+  return [q && Number(q.total) > 0 ? `The order: ${order}.` : '', got.length ? `Received so far: ${got.map((m) => cash(m.currency, m.amount)).join(', ')}.` : ''].filter(Boolean).join(' ');
 }
 
 async function stepSheet(l, s, ctx, wanted = '') {

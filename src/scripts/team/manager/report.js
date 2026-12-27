@@ -8,6 +8,7 @@ import { kpiCard, contactCard, bucketsFor } from '../../admin/widgets.js';
 import { int, pct, hours, delta, staffDate, NO_DATA } from '../../../../lib/format.js';
 import { weekSpan, monthSpan, lastDays, before, readSpan, daysText } from '../../../../lib/periods.js';
 import { periodFigures, moneyText } from '../../../../lib/period-figures.js';
+import { VALUES_NOTE } from '../../../../lib/vat.js';
 import { fromWebsite, sourceOf, SOURCE_LABEL, twoParts, twoPartsText, othersSince, othersNote } from '../../../../lib/lead-rules.js';
 import { STAGES, lineOfLead, scoreOf, contactSpeed, firstContactAt, closedIn, inPeriod, ageHours, productDemand, whyLost, whyLostByProduct } from '../../../../lib/lead-rules.js';
 import { OPEN } from '../session.js';
@@ -94,7 +95,7 @@ function render() {
     kpiCard({ label: 'Repeat buyers', value: int(f.repeatBuyers), context: 'Wrote in this period, and before it' }),
   );
   // from which day clients who did not use the website are in these figures, and how this period's came (WO-14)
-  $('#enOthers').textContent = `${othersNote(othersSince(everything))} Enquiries per 100 visitors and "contacted within 24 hours" count website enquiries only.`;
+  $('#enOthers').textContent = `${othersNote(othersSince(everything))} Enquiries per 100 visitors and "contacted within 24 hours" count website enquiries only. ${VALUES_NOTE}`;
   const ways = {};
   for (const l of cur) ways[sourceOf(l)] = (ways[sourceOf(l)] || 0) + 1;
   $('#enWays').replaceChildren(barList(Object.entries(ways).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: SOURCE_LABEL[k], value: v })), { emptyText: 'No enquiries in this period.' }));
