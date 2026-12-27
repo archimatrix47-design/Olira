@@ -12,13 +12,16 @@
     "lib/ai-names.js",
     "lib/ai-answers.js",
     "lib/ai-jobs.js",
-    "lib/ai-worker.js"
+    "lib/ai-worker.js",
+    "src/scripts/team/ai-box.js",
+    "src/styles/ai-worker.css"
   ],
   "tests": [
     "test/actions.test.js",
     "test/ai-names.test.js",
     "test/ai-answers.test.js",
-    "test/ai-worker.test.js"
+    "test/ai-worker.test.js",
+    "test/ai-box.test.js"
   ],
   "uses": [
     "admin-sign-in",

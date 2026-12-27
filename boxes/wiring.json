@@ -648,13 +648,16 @@
     "lib/ai-names.js",
     "lib/ai-answers.js",
     "lib/ai-jobs.js",
-    "lib/ai-worker.js"
+    "lib/ai-worker.js",
+    "src/scripts/team/ai-box.js",
+    "src/styles/ai-worker.css"
    ],
    "tests": [
     "test/actions.test.js",
     "test/ai-names.test.js",
     "test/ai-answers.test.js",
-    "test/ai-worker.test.js"
+    "test/ai-worker.test.js",
+    "test/ai-box.test.js"
    ],
    "data": [
     "ai-worker.json",
@@ -680,7 +683,8 @@
     "work-week"
    ],
    "usedBy": [
-    "enquiry-work"
+    "enquiry-work",
+    "team-workspace"
    ],
    "plugOrder": 35,
    "receives": [
@@ -801,10 +805,15 @@
     "product-pages",
     "request-map",
     "site-basics",
+    "staff-accounts",
     "staff-ui",
     "work-week"
    ],
-   "calls": {},
+   "calls": {
+    "enquiry-work": [
+     "/api/team/inquiries/:x"
+    ]
+   },
    "sends": [],
    "hears": []
   },
@@ -1972,6 +1981,7 @@
    ],
    "guards": 0,
    "imports": [
+    "ai-worker",
     "contact",
     "customer-list",
     "email",
@@ -5148,6 +5158,7 @@
     "admin-sign-in",
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "analytics",
     "enquiry-work",
     "manager-reports",
@@ -5175,6 +5186,7 @@
    "imports": [
     "agri-catalogue",
     "ai-access",
+    "ai-worker",
     "analytics",
     "enquiry-work",
     "manager-reports",

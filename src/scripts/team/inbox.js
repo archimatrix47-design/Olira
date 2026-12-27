@@ -23,7 +23,8 @@ import { confirmSelect } from '../admin/stage-control.js';
 import { closing, outcomePanel, outcomeWords } from './outcome.js';
 import { monthOf } from '../../../lib/targets-progress.js';
 import { scrollBehavior, captureFocus, restoreFocus } from '../admin/motion.js';
-import { quoteBuilder, printQuote } from './quote.js';
+import { quoteBuilder, printQuote, defaults } from './quote.js';
+import { aiBox, aiWords, forgetDrafts, undoButton } from './ai-box.js';
 import { quoteBar, HOW as SENT_WORDS, NOT_SENT } from './quote-send.js';
 import { arrowKeys, backButton } from '../admin/tools.js';
 import { draftOf, hasDraft, keepDraft, dropDraft } from './drafts.js';
@@ -444,7 +445,7 @@ export function gone(id) {
   setCounts(); renderKpis(); renderList(); renderDetail(); writeUrl();
 }
 export function replace(rec) {
-  putLead(rec);
+  putLead(rec); forgetDrafts(rec.id);
   const i = all.findIndex((x) => x.id === rec.id);
   if (i >= 0) all[i] = rec; else all.unshift(rec);
   const focus = captureFocus();
@@ -550,9 +551,12 @@ function renderDetail() {
       if (!(await confirmDialog({ title: 'Clear what you were writing?', body: 'The email, quote and note written here and not sent are cleared on this device.', confirm: 'Clear it' }))) return;
       dropDraft(l.id); delete box.dataset.lead; renderList(); renderDetail();
     } }, 'Clear it')));
+  const made = prepared?.id === l.id ? prepared.quote : null; // a quote the AI worker prepared, on its way into the form
+  prepared = null;
   parts.push(
+    aiBox(l, { onChange: (rec) => (rec ? replace(rec) : gone(l.id)), use: (d) => useDraft(l, d) }),
     section('Reply by email', composer(l, { onSent: (rec) => (rec ? replace(rec) : gone(l.id)), draft: keep.reply })),
-    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote), onVat: CLOSED.includes(l.status) ? null : openVat }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: keep.quote, typed: keep.quoteTyped })),
+    section('Quote', quoteBar(l, { onChange: replace, onSend: () => openReply(l), onPrint: () => printQuote(l, l.quote), onVat: CLOSED.includes(l.status) ? null : openVat }), quoteBuilder(l, { onSaved: replace, onSend: openReply, draft: made || keep.quote, typed: made ? true : keep.quoteTyped })),
     section('Log a call, message or note', logForm(l, keep.log)),
     section('Timeline', timeline(l)),
   );
@@ -572,12 +576,28 @@ function nextStepLine(l) {
   return h('div', { class: 't-next-step' }, h('p', {}, h('strong', {}, 'Next step: '), `${s.text || 'Get back to the client'}, by ${day}${s.by?.name ? ` (${s.by.id === session.user?.id ? 'you' : s.by.name})` : ''}.`),
     h('div', { class: 'a-actions' }, btn('Done', () => stepPost(l, { done: true }, 'Done. It is off Follow-ups.')), btn('Change', () => setNextStep(l))));
 }
-async function setNextStep(l) {
-  const text = h('input', { class: 'input', name: 'text', maxlength: '200', autocomplete: 'off', value: l.nextStep?.text || '', placeholder: 'Send the price, call back, send a sample' });
-  const on = h('input', { class: 'input', name: 'on', type: 'date', min: dayKey(), value: l.nextStep?.on || dayKey() });
+/* ---------- a draft of the AI worker, into the form it belongs to (WO-37) ---------- */
+let prepared = null;
+const toForm = (el) => el?.closest('section').scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+async function useDraft(l, d) {
+  const box = $('#leadDetail');
+  if (d.task === 'documents') { tab = 'map'; renderDetail(); renderList(); writeUrl(); return $('#leadDetail input[name="leadTab"]:checked')?.focus(); }
+  if (d.task === 'follow-up') return setNextStep(l, d);
+  if (d.task === 'first-answer') { const form = box.querySelector('[data-compose]'); toForm(form); return form?.__ai(d); }
+  if (d.task === 'sort') { const form = box.querySelector('[data-log]'); toForm(form); return form?.__ai(d); }
+  const open = box.querySelector('[data-quote]');
+  if (open?.dataset.typed === '1' && !(await confirmDialog({ title: 'Replace your quote?', body: 'The draft replaces what you have filled in so far.', confirm: 'Replace' }))) return;
+  prepared = { id: l.id, quote: { ...defaults(l), currency: d.quote.currency, items: d.quote.items, vat: '', ai: d.id } };
+  renderDetail();
+  const form = box.querySelector('[data-quote]');
+  toForm(form); form?.querySelector('[name=qty]')?.focus({ preventScroll: true });
+}
+async function setNextStep(l, from = null) {
+  const text = h('input', { class: 'input', name: 'text', maxlength: '200', autocomplete: 'off', value: from?.text || l.nextStep?.text || '', placeholder: 'Send the price, call back, send a sample' });
+  const on = h('input', { class: 'input', name: 'on', type: 'date', min: dayKey(), value: from?.on || l.nextStep?.on || dayKey() });
   const body = await askDialog({ title: 'Next step', body: 'It shows in Follow-ups on its day; until then the usual reminders wait.', fields: [h('label', { class: 'a-field' }, h('span', {}, 'What'), text), h('label', { class: 'a-field' }, h('span', {}, 'By'), on)], confirm: 'Save the next step',
     read: () => { if (!text.value.trim()) throw new Error('Write the next step in a line.'); if (!on.value) throw new Error('Choose the day.'); return { text: text.value, on: on.value }; } });
-  if (body) stepPost(l, body, 'Next step saved.');
+  if (body) stepPost(l, from ? { ...body, draft: from.id } : body, 'Next step saved.');
 }
 async function stepPost(l, body, ok) {
   try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/next-step`, { method: 'POST', body }); replace(r.inquiry); toast(ok); }
@@ -623,10 +643,10 @@ const notSent = (l) => OPEN.includes(l.status) && !!unsentQuote(l);
 function domDrafts(box) {
   const val = (sel) => box.querySelector(sel)?.value;
   return {
-    reply: box.querySelector('[data-compose]') ? { subject: val('[data-compose] [name=subject]'), body: val('[data-compose] [name=body]'), fromTemplate: box.querySelector('[data-compose] [name=body]').dataset.fromTemplate, quotePdf: box.querySelector('[data-compose] [name=quotePdf]')?.checked } : null,
+    reply: box.querySelector('[data-compose]') ? { subject: val('[data-compose] [name=subject]'), body: val('[data-compose] [name=body]'), fromTemplate: box.querySelector('[data-compose] [name=body]').dataset.fromTemplate, quotePdf: box.querySelector('[data-compose] [name=quotePdf]')?.checked, ...(box.querySelector('[data-compose]').dataset.ai && { ai: box.querySelector('[data-compose]').dataset.ai }) } : null,
     quote: box.querySelector('[data-quote]')?.__draft?.() || null,
     quoteTyped: box.querySelector('[data-quote]')?.dataset.typed === '1',
-    log: { type: val('[data-log] [name=type]'), text: val('[data-log] [name=text]') },
+    log: { type: val('[data-log] [name=type]'), text: val('[data-log] [name=text]'), ...(box.querySelector('[data-log]')?.dataset.ai && { ai: box.querySelector('[data-log]').dataset.ai }) },
   };
 }
 const hasForms = (box) => !!box.querySelector('[data-compose], [data-log]');
@@ -873,18 +893,19 @@ function logForm(l, keep = {}) {
   const text = h('textarea', { class: 'input', name: 'text', maxlength: '2000', rows: '3', 'aria-label': 'What was said or agreed', placeholder: 'What was said or agreed, and the next step' });
   if (keep?.text) text.value = keep.text;
   const save = h('button', { class: 'btn btn-secondary', type: 'submit' }, 'Save to the timeline');
-  const form = h('form', { class: 't-log', 'data-log': '', novalidate: true }, h('div', { class: 't-log-row' }, type), text, h('div', { class: 'a-actions' }, save,
+  const form = h('form', { class: 't-log', 'data-log': '', 'data-ai': keep?.ai || '', novalidate: true }, h('div', { class: 't-log-row' }, type), text, h('div', { class: 'a-actions' }, save,
     h('span', { class: 'a-note' }, 'A call, message or email moves a new enquiry to Contacted. "Called, no answer" does not: it comes back in Follow-ups the next working day.')));
+  form.__ai = (d) => { type.value = 'note'; text.value = d.text; form.dataset.ai = d.id; text.focus({ preventScroll: true }); }; // a draft of the AI worker (WO-37)
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!text.value.trim() && !['noanswer', 'answered'].includes(type.value)) { toast(type.value === 'note' ? 'Write the note first.' : 'Add a line about what was discussed.', 'error'); return text.focus(); }
     save.disabled = true;
     try {
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: type.value, text: text.value } });
-      text.value = '';
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/activity`, { method: 'POST', body: { type: type.value, text: text.value, ...(type.value === 'note' && form.dataset.ai && { draft: form.dataset.ai }) } });
+      text.value = ''; form.dataset.ai = '';
       replace(r.inquiry);
       toast(type.value === 'noanswer' ? 'Saved. It comes back in Follow-ups the next working day.' : type.value === 'answered' ? 'Saved. It waits for our answer, at the top of Follow-ups.' : 'Saved to the timeline.');
-    } catch (x) { toast(x.message, 'error'); }
+    } catch (x) { toast(x.message, 'error'); if (/^draft_/.test(x.data?.code || '')) form.dataset.ai = ''; }
     finally { save.disabled = false; }
   });
   return form;
@@ -894,9 +915,9 @@ function logForm(l, keep = {}) {
 function timeline(l) {
   const items = l.again ? [] : l.addedBy ? [{ at: l.addedAt || l.createdAt, title: `Added by ${l.addedBy.name}: ${WAYS[l.source] || 'not from the website'}` }] : [{ at: l.createdAt, title: 'Enquiry arrived from the website', text: null }];
   for (const x of l.history || []) items.push({ at: x.at, title: `Moved to ${stageName(x.status)}${x.by ? ` by ${x.by.name}` : ''}` });
-  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', noanswer: 'Called, no answer', answered: 'The buyer answered', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', quote: 'Quote saved', file: 'File added' };
+  const label = { accepted: 'Accepted', released: 'Released', assigned: 'Handed to', reply: 'Email sent', call: 'Phone call', noanswer: 'Called, no answer', answered: 'The buyer answered', whatsapp: 'WhatsApp or Telegram', email: 'Email from own mailbox', meeting: 'Meeting', note: 'Note', 'ai-note': 'Note', quote: 'Quote saved', file: 'File added' };
   for (const a of l.activity || []) {
-    const by = a.by ? ` by ${a.by.name}` : '';
+    const by = a.by ? ` by ${a.by.name}` : '', before = items.length;
     if (a.type === 'reply') items.push({ at: a.at, title: `Email sent${by}: ${a.subject}`, text: a.text, extra: a.attachments?.length ? `Attached: ${a.attachments.map((x) => x.name).join(', ')}` : null, kind: 'reply' });
     else if (a.type === 'assigned') items.push({ at: a.at, title: `Handed to ${a.text}${by}` });
     else if (a.type === 'released') items.push({ at: a.at, title: `Released${by}` });
@@ -912,8 +933,10 @@ function timeline(l) {
     else if (a.type === 'first') items.push({ at: a.at, title: `${WAYS[a.how] || 'First contact'}, the first conversation${by}`, text: a.text, kind: 'contact' });
     else if (a.type === 'details') items.push({ at: a.at, title: `Details changed${by}`, text: a.text, kind: 'note' });
     else if (a.type === 'step') items.push({ at: a.at, title: `Next step${by}`, text: a.text, kind: 'note' });
-    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: ['note', 'noanswer', 'answered'].includes(a.type) ? 'note' : 'contact' });
+    else if (a.type !== 'accepted') items.push({ at: a.at, title: `${label[a.type] || a.type}${by}`, text: a.text, kind: ['note', 'ai-note', 'noanswer', 'answered'].includes(a.type) ? 'note' : 'contact' });
     else items.push({ at: a.at, title: `Accepted${by}` });
+    // it began as a draft of the AI worker: who approved it, whether it was corrected, and how to take it back
+    if (a.ai && items.length > before) Object.assign(items.at(-1), { extra: [items.at(-1).extra, aiWords(a)].filter(Boolean).join('. '), undo: undoButton(l, a, replace) });
   }
   // the map keeps its own history (lib/map-rules.js), and so does one that was put aside
   for (const m of [...(l.maps || []), l.map]) for (const x of m?.log || []) items.push({ at: x.at, title: `Map, ${x.title}${x.by?.name ? ` by ${x.by.name}` : ''}`, text: x.text, kind: 'note' });
@@ -922,5 +945,5 @@ function timeline(l) {
   return h('ol', { class: 't-timeline' }, items.map((it) => h('li', { class: it.kind ? `is-${it.kind}` : '' },
     h('div', { class: 't-tl-head' }, h('strong', {}, it.title), h('time', { datetime: it.at, title: formatDate(it.at) }, timeAgo(it.at))),
     it.text ? (it.kind === 'reply' ? h('details', {}, h('summary', {}, 'Show the email'), h('p', { class: 't-tl-text' }, it.text)) : h('p', { class: 't-tl-text' }, it.text)) : null,
-    it.extra ? h('p', { class: 'a-note' }, it.extra) : null)));
+    it.extra ? h('p', { class: 'a-note' }, it.extra) : null, it.undo || null)));
 }

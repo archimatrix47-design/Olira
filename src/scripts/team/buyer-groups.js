@@ -84,7 +84,7 @@ export function helloText(l) {
 const GENERIC_NAME = /^(Agricultural products|Packaging|Not specified|Other|Several products)$/i;
 
 const mostCommon = (arr) => { const c = new Map(); for (const v of arr) if (v) c.set(v, (c.get(v) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
-const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity || []).map((a) => Date.parse(a.at) || 0), ...(l.history || []).map((x) => Date.parse(x.at) || 0));
+const lastTouch = (l) => Math.max(Date.parse(l.createdAt) || 0, ...(l.activity || []).filter((a) => a.type !== 'ai-note').map((a) => Date.parse(a.at) || 0), ...(l.history || []).map((x) => Date.parse(x.at) || 0));
 // the quote a buyer knows: the newest one that was sent, or the one they bought at; not one that is only saved
 const theirQuote = (l) => (l.status === 'won' ? latestQuote(l) : sentQuote(l));
 const sumBy = (list) => { const s = {}; for (const q of list) if (q && Number(q.total)) s[q.currency] = (s[q.currency] || 0) + Number(q.total); return s; };

@@ -119,6 +119,7 @@ let certList = null;
 const sendableCerts = () => (certList ||= api('/api/certifications').then((list) => (Array.isArray(list) ? list : []).filter((c) => c.file && ['valid', 'expiring'].includes(c.status))).catch(() => { certList = null; return []; }));
 
 export function composer(l, { onSent, draft } = {}) {
+  let ai = draft?.ai || ''; // the draft of the AI worker this email began as (WO-37): told to the server, which writes down whether it was changed
   const tpls = templatesFor(l);
   const select = h('select', { class: 'input', 'aria-label': 'Start from a template' },
     h('option', { value: '' }, 'Start from a template'),
@@ -149,10 +150,11 @@ export function composer(l, { onSent, draft } = {}) {
     if (pdf && t === tpls.quote) pdf.checked = true;
     if (t.attach) { const box = form.querySelector(`input[name=attach][value="${CSS.escape(t.attach)}"]`); if (box) box.checked = true; }
     body.dataset.fromTemplate = 'yes';
+    began('');
     body.focus();
   };
   select.addEventListener('change', apply);
-  body.addEventListener('input', () => { body.dataset.fromTemplate = 'no'; });
+  body.addEventListener('input', () => { body.dataset.fromTemplate = 'no'; if (!body.value.trim()) began(''); });
 
   const files = (l.files || []);
   const attach = files.length ? h('fieldset', { class: 'a-fieldset t-attach' }, h('legend', { class: 'a-label' }, 'Attach'),
@@ -182,10 +184,12 @@ export function composer(l, { onSent, draft } = {}) {
   const status = h('p', { class: 'a-note', role: 'status', 'aria-live': 'polite' });
   const logSent = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', hidden: true }, 'I sent it from my email app, log it');
 
-  const form = h('form', { class: 't-compose', 'data-compose': '', novalidate: true },
+  const aiNote = h('p', { class: 'a-note', hidden: !ai || null }, 'It began as a draft of the AI worker. Read it through before you send it.');
+  const began = (id) => { ai = id; form.dataset.ai = id; aiNote.hidden = !id; };
+  const form = h('form', { class: 't-compose', 'data-compose': '', 'data-ai': ai, novalidate: true },
     // not every client came by email: nothing here that could only fail
     h('p', { class: 'a-note' }, canEmail(l) ? `To ${l.email}. ${session.user?.email ? `Replies from the buyer go to ${session.user.email}.` : 'Replies go to the company inbox.'}` : 'This enquiry has no email address, so the website cannot write to this buyer. If they gave you one, write from your own email app.'),
-    h('div', { class: 't-compose-row' }, select, insertQuote), subject, body, ...(canEmail(l) ? [pdfBox, attach, certBox, copyMe] : []),
+    h('div', { class: 't-compose-row' }, select, insertQuote), subject, body, aiNote, ...(canEmail(l) ? [pdfBox, attach, certBox, copyMe] : []),
     h('div', { class: 'a-actions' }, canEmail(l) ? send : null, mailApp, logSent), status);
 
   const refreshMailto = () => { mailApp.href = `mailto:${encodeURIComponent(l.email || '')}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(body.value)}`; };
@@ -215,18 +219,27 @@ export function composer(l, { onSent, draft } = {}) {
       const attachments = [...form.querySelectorAll('input[name=attach]:checked')].map((i) => i.value);
       const certificates = [...form.querySelectorAll('input[name=cert]:checked')].map((i) => i.value);
       const withPdf = !!pdf?.checked, goes = quoteGoes();
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, quote: withPdf ? l.quote.number : undefined, copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false } });
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/reply`, { method: 'POST', body: { subject: subject.value, body: body.value, attachments, certificates, quote: withPdf ? l.quote.number : undefined, ...(ai && { draft: ai }), copyMe: form.querySelector('input[name=copyMe]')?.checked ?? false } });
       status.textContent = '';
       const parts = [goes ? `quote ${l.quote.number}` : '', certificates.length ? `${certificates.length} certificate${certificates.length === 1 ? '' : 's'}` : ''].filter(Boolean);
       toast(r.warning || `Email sent to ${l.email}${parts.length ? `, with ${parts.join(' and ')}` : ''}.`, r.warning ? 'error' : 'ok');
-      subject.value = ''; body.value = ''; if (pdf) pdf.checked = false;
+      subject.value = ''; body.value = ''; began(''); if (pdf) pdf.checked = false;
       onSent?.(r.inquiry);
     } catch (x) {
+      if (/^draft_/.test(x.data?.code || '')) { began(''); status.textContent = x.message; toast(x.message, 'error'); return; }
       status.textContent = x.status === 503 || x.status === 502 ? `${x.message} Use "Open in my email app" instead${pdf?.checked ? ', attach the PDF yourself' : ''}, then log it.` : x.message;
       toast(x.message, 'error');
       logSent.hidden = false;
     } finally { send.disabled = false; send.textContent = 'Send email'; }
   });
+  /** A draft of the AI worker goes into the email: from here on it is an email like any other. */
+  form.__ai = async (d) => {
+    if (body.value.trim() && body.dataset.fromTemplate !== 'yes' && !ai && !(await confirmDialog({ title: 'Replace your email?', body: 'The draft replaces what you have written so far.', confirm: 'Replace' }))) return;
+    subject.value = d.subject; body.value = d.body; body.dataset.fromTemplate = 'no';
+    began(d.id); refreshMailto();
+    status.textContent = canEmail(l) ? 'The draft is in this email. Change what you want, then press Send email.' : '';
+    body.focus({ preventScroll: true });
+  };
   /** Put the saved quote into the email: its text in place and the PDF ticked. What was typed stays. */
   form.__quote = () => {
     if (!quote) return;

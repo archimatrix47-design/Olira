@@ -1,0 +1,66 @@
+/* The AI worker (WO-37): the quiet box in an enquiry, the manager's page, the admin's page. */
+
+/* a draft: what it wrote on the grey of a quotation, then why it waits, then the buttons */
+.t-ai .t-ai-draft + .t-ai-draft { padding-top: 14px; border-top: 1px solid var(--line); }
+.t-ai-draft { display: grid; gap: 10px; }
+.t-ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.t-ai-head h4 { margin: 0; font-size: .9375rem; font-weight: 600; }
+.t-ai-text { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: .9375rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-ai-text > * { margin: 0; }
+.t-ai-text > * + * { margin-top: 8px; }
+.t-ai-text ul { padding-left: 18px; white-space: normal; display: grid; gap: 4px; }
+.t-ai-why { padding-left: 12px; border-left: 3px solid var(--warn); font-size: .875rem; line-height: 1.5; color: var(--ink); }
+.t-ai-why > * { margin: 0; }
+.t-ai-why ul { padding-left: 16px; }
+.t-ai-why ul + p { margin-top: 4px; }
+.a-tag.t-to-client { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); box-shadow: none; white-space: nowrap; }
+
+/* the manager's page: the work on the left, the rules on the right */
+.t-aw { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.t-aw-main, .t-aw-side { display: grid; gap: 16px; min-width: 0; }
+.t-aw-card { display: grid; gap: 12px; justify-items: stretch; }
+.t-aw-card > h2 { margin: 0; font-size: 1.0625rem; }
+.t-aw-card > h2 + * { margin-top: 0; }
+.t-aw-card > h2:has(+ .a-rows) { margin-bottom: -8px; }
+.t-aw-card > :is(.hint, .a-note) { margin: 0; }
+.t-aw-card > .a-seg { justify-self: start; }
+.t-aw-list .t-aw-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.t-aw-row { display: flex; align-items: center; gap: 8px 12px; }
+.t-aw-row strong, .t-aw-list strong { overflow-wrap: anywhere; }
+.t-aw-body { display: grid; gap: 12px; }
+.t-aw-body[hidden] { display: none; }
+.t-aw-summary { display: grid; gap: 8px; }
+.t-aw-summary + .t-aw-summary { margin-top: 16px; }
+.t-aw-summary h3 { margin: 0; font-size: .875rem; }
+.t-aw-summary .a-actions { align-items: center; }
+.a-rows li.t-aw-task { display: grid; gap: 6px; justify-items: start; }
+.t-aw-task > .a-note { margin: 0; }
+.t-aw-task > .a-note:empty { display: none; }
+.t-aw-seg .is-shut span { color: var(--ink-3); text-decoration: line-through; }
+.t-aw-seg .is-shut:hover span { color: var(--ink-3); }
+.t-aw-seg .is-shut input { cursor: not-allowed; }
+.t-aw-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.t-aw-offer p { margin: 0; flex: 1 1 200px; font-size: .875rem; }
+.t-aw-never { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .9375rem; color: var(--ink-2); }
+.t-aw-means summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: .875rem; font-weight: 600; }
+.t-aw-means dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: .875rem; }
+.t-aw-means dt { font-weight: 600; }
+.t-aw-means dd { margin: 0; color: var(--ink-2); }
+
+/* the admin's page */
+.a-aw { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.a-aw-side { display: grid; gap: 16px; min-width: 0; }
+.a-aw-says { margin: 0 0 16px; }
+.a-aw ~ .a-card { margin-top: 16px; }
+.a-aw .a-two { gap: 12px 16px; }
+.a-aw-sees label { cursor: pointer; }
+.a-aw-sees .a-check { flex: none; justify-content: flex-end; min-width: 44px; }
+.a-aw-stop { font-weight: 600; }
+
+@media (max-width: 980px) { .t-aw, .a-aw { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) {
+  .t-aw-row { flex-wrap: wrap; }
+  .t-aw-row .grow { flex: 1 1 100%; }
+  .t-aw-seg { display: grid; grid-template-columns: repeat(4, auto); justify-self: stretch; }
+  .t-aw-seg span { justify-content: center; padding-inline: 6px; width: 100%; white-space: nowrap; }
+}

@@ -22,7 +22,7 @@ export async function leads(force = false) {
   if (!loading || force) {
     // a manager gets both lines; the server ignores the line for anyone else
     const url = session.oversees ? '/api/team/inquiries' : `/api/team/inquiries?line=${session.line}`;
-    loading = api(url).then((r) => { cache = Array.isArray(r.inquiries) ? r.inquiries : []; loading = null; seen(r.at); return cache; })
+    loading = api(url).then((r) => { cache = Array.isArray(r.inquiries) ? r.inquiries : []; loading = null; session.ai = r.ai === true; seen(r.at); return cache; }) // ai: only while the AI worker has a task (WO-37)
       .catch((e) => { loading = null; throw e; });
   }
   return loading;

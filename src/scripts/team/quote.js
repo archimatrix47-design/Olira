@@ -216,6 +216,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     terms,
     spelled.length ? h('div', { class: 'a-three' }, ...spelled) : null,
     spelled.length ? h('p', { class: 'a-note' }, 'The PDF has no letters for what the buyer typed, so the quote uses these instead.') : null,
+    draft?.ai ? h('p', { class: 'a-note' }, 'It began as a draft of the AI worker, with the prices your team entered. Read it through; the choice about VAT is yours.') : null,
     field('Notes for the buyer', 'notes', q.notes, { tag: 'textarea', maxlength: '1500', rows: '3' }),
     h('div', { class: 't-quote-foot' }, h('div', {}, before, total), h('div', { class: 'a-actions' }, send, later)),
     mail ? null : h('p', { class: 'a-note' }, 'This enquiry has no email address. Save the quote, then download or share the PDF and press "I sent it another way".'),
@@ -224,6 +225,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   form.addEventListener('submit', (e) => { e.preventDefault(); store(mail); });
   // typed in by someone, so kept on this device until saved (SX-2); what the form opened with is not a draft
   if (typed) wrap.dataset.typed = '1';
+  if (draft?.ai) wrap.dataset.ai = draft.ai; // began as a draft of the AI worker (WO-37): told to the server when it is saved
   form.addEventListener('input', () => { wrap.dataset.typed = '1'; });
   // saving is not sending: the enquiry becomes Quoted when the quote goes to the buyer;
   // a second press while the first is on its way is ignored (SX-12)
@@ -239,12 +241,12 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
     if (!(await pricesLookRight(quote))) return;
     for (const b of [send, later]) if (b) b.disabled = true;
     try {
-      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote } });
-      delete wrap.dataset.typed; // saved: no longer a draft
+      const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/quote`, { method: 'POST', body: { quote, ...(wrap.dataset.ai && { draft: wrap.dataset.ai }) } });
+      delete wrap.dataset.typed; delete wrap.dataset.ai; // saved: no longer a draft
       if (andSend) return onSend?.(r.inquiry);
       toast(r.unchanged ? `Nothing was changed, so quote ${r.inquiry.quote.number} stays as it is.` : `Quote ${r.inquiry.quote.number} saved. ${waitsForVat(r.inquiry.quote) ? 'Choose about VAT before it goes to the buyer.' : 'It is not sent yet.'}`);
       onSaved?.(r.inquiry);
-    } catch (x) { toast(x.message, 'error'); if (x.data?.code === 'vat_rate') quoteTerms(true).then((t) => { vatTerms = t; recalc(); }, () => {}); }
+    } catch (x) { toast(x.message, 'error'); if (/^draft_/.test(x.data?.code || '')) delete wrap.dataset.ai; if (x.data?.code === 'vat_rate') quoteTerms(true).then((t) => { vatTerms = t; recalc(); }, () => {}); }
     finally { for (const b of [send, later]) if (b) b.disabled = false; }
   });
 
@@ -276,7 +278,7 @@ export function quoteBuilder(l, { onSaved, onSend, draft, typed } = {}) {
   }
 
   // what is in the form word for word, to put back when the enquiry is drawn again
-  wrap.__draft = () => (wrap.open ? { ...read(), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);
+  wrap.__draft = () => (wrap.open ? { ...read(), ...(wrap.dataset.ai && { ai: wrap.dataset.ai }), items: [...rows.children].map((tr) => ({ ...Object.fromEntries(['item', 'detail', 'qty', 'unit', 'price'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])), per1000: tr.__per1000() })) } : null);
   if (draft) wrap.open = true;
   wrap.append(summary, datalist, form);
   return wrap;

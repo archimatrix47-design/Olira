@@ -268,7 +268,7 @@ flowchart LR
 
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
-| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | admin-sign-in, agri-catalogue, ai-access, certificates, enquiries, enquiry-work, lead-store, packaging-catalogue, product-pages, request-map, site-basics, staff-accounts, staff-ui, storage, web-guards, work-week | 10 | 8 |
+| **ai-worker** | The control room for an AI that prepares work: the list of everything staff can change, the tasks and their levels, the jobs it may fetch, the checks on its answers, the drafts beside the work, and the manager's and the admin's pages. No AI is connected. | admin-sign-in, agri-catalogue, ai-access, certificates, enquiries, enquiry-work, lead-store, packaging-catalogue, product-pages, request-map, site-basics, staff-accounts, staff-ui, storage, web-guards, work-week | 10 | 10 |
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
@@ -315,7 +315,7 @@ flowchart LR
 | Box | What it does | Connects to | Routes | Files |
 | --- | --- | --- | --- | --- |
 | **staff-ui** | What the staff screens share: the look, the API helper, charts, number formats and the unsaved-changes guard. | admin-sign-in, admin-tools, agri-catalogue, analytics, branding, certificates, contact, email, enquiry-work, marketing-tags, packaging-catalogue, social-links, staff-accounts | 0 | 12 |
-| **team-workspace** | The workspace page for each team, the manager and the accountant: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, tax-and-bank, work-week | 0 | 7 |
+| **team-workspace** | The workspace page for each team, the manager and the accountant: its sections and sign-in check. | admin-sign-in, agri-catalogue, ai-access, ai-worker, analytics, enquiry-work, manager-reports, mockup-studio, packaging-3d, packaging-catalogue, partners, request-map, scorecard, site-shell, social-links, staff-accounts, staff-reminders, staff-ui, targets, tax-and-bank, work-week | 0 | 7 |
 
 ## Tools
 
