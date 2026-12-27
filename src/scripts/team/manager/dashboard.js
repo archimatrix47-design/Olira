@@ -117,7 +117,7 @@ function renderTeam(leads) {
   const rows = people.map((m) => ({
     m,
     open: leads.filter((l) => l.assignee?.id === m.id && OPEN.includes(l.status)).length,
-    overdue: due.filter((d) => d.lead.assignee?.id === m.id).length,
+    overdue: due.filter((d) => d.owner === m.id).length,
   })).sort((x, y) => y.overdue - x.overdue || y.open - x.open || x.m.name.localeCompare(y.m.name));
   const saved = unsentOf(leads).length, plan = followupPlan(leads), waiting = buyersWaiting(leads), silent = closedUnanswered(leads, monthOf().start).length;
   const loose = (line) => leads.filter((l) => !l.assignee && OPEN.includes(l.status) && lineOfLead(l) === line).length;

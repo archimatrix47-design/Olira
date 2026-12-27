@@ -86,11 +86,11 @@ test('switching off, moving to the other team and removing first count, then han
   const sara = await member(a, 'Sara', 'agri'), dawit = await member(a, 'Dawit', 'pack'), kebede = await member(a, 'Kebede', 'agri');
   const hold = async (m, product, line) => { const r = await arrive(product, line); await call('POST', `/api/team/inquiries/${r.id}`, m.token, { assign: 'me' }); return r.id; };
   const s1 = await hold(sara, 'Humera sesame', 'agri'), s2 = await hold(sara, 'Coffee', 'agri');
-  assert.deepEqual(await call('GET', `/api/admin/team/${sara.id}/held`, a), { status: 200, open: 2 });
+  assert.deepEqual(await call('GET', `/api/admin/team/${sara.id}/held`, a), { status: 200, open: 2, steps: 0 });
   const off = await call('POST', '/api/admin/team', a, { member: { id: sara.id, name: 'Sara', email: 'sara@example.com', role: 'agri', active: false } });
   assert.equal(off.handedBack, 2);
   for (const id of [s1, s2]) assert.equal(listed().find((x) => x.id === id).assignee, undefined);
-  assert.deepEqual(await call('GET', `/api/admin/team/${sara.id}/held`, a), { status: 200, open: 0 });
+  assert.deepEqual(await call('GET', `/api/admin/team/${sara.id}/held`, a), { status: 200, open: 0, steps: 0 });
   // moved to the other team
   const k1 = await hold(kebede, 'Humera sesame', 'agri');
   const moved = await call('POST', '/api/admin/team', a, { member: { id: kebede.id, name: 'Kebede', email: 'kebede@example.com', role: 'pack' } });

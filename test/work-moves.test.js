@@ -168,7 +168,7 @@ test('when a person leaves, their open work goes back to To accept; each team re
   // the admin's question first: a number, never the enquiries
   assert.equal((await b.call('GET', '/api/admin/team/meron/held', null)).status, 401, 'not without the admin');
   const count = await b.call('GET', '/api/admin/team/meron/held', null, undefined, { 'x-admin': 'yes' });
-  assert.deepEqual(count, { status: 200, open: 3 });
+  assert.deepEqual(count, { status: 200, open: 3, steps: 0 });
   assert.equal(await b.moves.handBack({ id: 'meron', name: 'Meron' }, 'removed'), 3);
   const all = await b.leads.all();
   for (const x of [a1, p1, p2]) assert.equal(all.find((y) => y.id === x.id).assignee, undefined);

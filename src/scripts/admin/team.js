@@ -185,8 +185,11 @@ async function copyWelcome() {
   catch { text.focus(); text.select(); toast('Press Ctrl+C (or Copy on a phone) to copy the selected text.'); }
 }
 
-/** How many open enquiries this person holds: a number only, the admin never sees enquiries (WO-13, SX-10). */
-const heldCount = (id) => api(`/api/admin/team/${encodeURIComponent(id)}/held`).then((r) => r.open).catch(() => null);
-const backText = (n) => (n == null ? 'Any open enquiries they hold go back to To accept, and the team and the managers are told.'
-  : n === 0 ? 'They hold no open enquiries.'
-    : `${n} open ${n === 1 ? 'enquiry goes' : 'enquiries go'} back to To accept, and the team and the managers are told.`);
+/** How many open enquiries this person holds and steps of requests they do: numbers only, the admin never sees enquiries (WO-13, SX-10, WO-39). */
+const heldCount = (id) => api(`/api/admin/team/${encodeURIComponent(id)}/held`).catch(() => null);
+export const backText = (h) => {
+  if (h?.open == null) return 'Any open enquiries they hold go back to To accept, and the team and the managers are told.';
+  const n = h.open, k = h.steps || 0;
+  return [n === 0 ? 'They hold no open enquiries.' : `${n} open ${n === 1 ? 'enquiry goes' : 'enquiries go'} back to To accept, and the team and the managers are told.`,
+    k ? `${k} ${k === 1 ? 'step' : 'steps'} of requests they were to do ${k === 1 ? 'falls' : 'fall'} to whoever holds the request, and they are told.` : null].filter(Boolean).join(' ');
+};

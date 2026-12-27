@@ -41,7 +41,7 @@ function statsFor(m, days) {
   return {
     m,
     open: held.filter((l) => OPEN.includes(l.status)).length,
-    overdue: followupsOf(all).filter((d) => d.lead.assignee?.id === m.id).length,
+    overdue: followupsOf(all).filter((d) => d.owner === m.id).length, // the steps they do on others' requests too (WO-39)
     taken: arrived.length, other: arrived.filter((l) => !fromWebsite(l)).length,
     contact: personFigure(arrived, m.id),
     replies: acts.filter((a) => a.type === 'reply').length,
@@ -61,7 +61,7 @@ function withoutPerson(days, people) {
   return [['No owner', (l) => !l.assignee], ['Someone no longer on the teams', (l) => l.assignee && !here.has(l.assignee.id)]].map(([name, test]) => {
     const list = all.filter(test);
     const won = closedIn(list, 'won', days), lost = closedIn(list, 'lost', days);
-    return { name, open: list.filter((l) => OPEN.includes(l.status)).length, overdue: due.filter((d) => test(d.lead)).length, won, lost, winRate: winRate(won, lost) };
+    return { name, open: list.filter((l) => OPEN.includes(l.status)).length, overdue: due.filter((d) => test({ assignee: d.owner ? { id: d.owner } : null })).length, won, lost, winRate: winRate(won, lost) };
   }).filter((r) => r.open || r.won.length || r.lost.length);
 }
 

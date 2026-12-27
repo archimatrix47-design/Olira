@@ -1923,6 +1923,7 @@
    "reads": [],
    "uses": [
     "enquiry-work",
+    "request-map",
     "staging",
     "storage"
    ],
@@ -1986,6 +1987,7 @@
    "routes": [],
    "guards": 0,
    "imports": [
+    "request-map",
     "staging"
    ],
    "calls": {},
@@ -2875,7 +2877,8 @@
    ],
    "tests": [
     "test/request-map.test.js",
-    "test/map-rules.test.js"
+    "test/map-rules.test.js",
+    "test/map-work.test.js"
    ],
    "data": [
     "request-patterns.json"
@@ -2894,7 +2897,10 @@
    ],
    "usedBy": [
     "enquiry-work",
-    "work-moves"
+    "lead-store",
+    "staff-reminders",
+    "work-moves",
+    "work-week"
    ],
    "plugOrder": 27,
    "receives": [
@@ -3822,6 +3828,7 @@
     "enquiries",
     "enquiry-work",
     "lead-store",
+    "request-map",
     "site-basics",
     "staff-accounts",
     "staff-ui",
@@ -3906,6 +3913,7 @@
     "email",
     "enquiries",
     "lead-store",
+    "request-map",
     "site-basics",
     "staff-ui",
     "staging",
@@ -4738,6 +4746,7 @@
    "imports": [
     "enquiries",
     "enquiry-work",
+    "request-map",
     "staff-ui"
    ],
    "calls": {},
@@ -4764,6 +4773,7 @@
    "reads": [],
    "uses": [
     "enquiry-work",
+    "request-map",
     "staff-accounts",
     "staff-ui",
     "storage"
@@ -4821,6 +4831,7 @@
    "guards": 0,
    "imports": [
     "enquiry-work",
+    "request-map",
     "staff-accounts",
     "staff-ui"
    ],

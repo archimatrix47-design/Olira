@@ -51,7 +51,7 @@ export const awayDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(
 /** What a person holds: open, and late by the working week (the manager's view of all enquiries). */
 export function loadOf(id, list) {
   const open = list.filter((l) => l.assignee?.id === id && OPEN.includes(l.status)).length;
-  const late = followupsOf(list).filter((d) => d.lead.assignee?.id === id).length;
+  const late = followupsOf(list).filter((d) => d.owner === id).length;
   return { open, late };
 }
 /** "Abebe: 8 open, 2 late, away until 12 January" */

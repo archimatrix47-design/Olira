@@ -10,7 +10,8 @@
   ],
   "tests": [
     "test/request-map.test.js",
-    "test/map-rules.test.js"
+    "test/map-rules.test.js",
+    "test/map-work.test.js"
   ],
   "uses": [
     "enquiries",

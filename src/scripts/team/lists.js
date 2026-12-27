@@ -3,6 +3,7 @@ import { $, h, api, toast, formatDate, timeAgo } from '../admin/api.js';
 import { hours } from '../../../lib/format.js';
 import { session, leads, putLead, OPEN, followupPlan, isMine, stageName, lineOf, LINE_LABEL, memberName, awayDay } from './session.js';
 import { dueOf, dueText, groupOf } from '../../../lib/follow-rules.js';
+import { stepsDue } from '../../../lib/map-rules.js';
 import { printQuote } from './quote.js';
 import { sentAnotherWay, stateOf, renewQuote } from './quote-send.js';
 import { againButton } from './outcome.js';
@@ -16,6 +17,8 @@ function whileLoading(box, rows) {
   const t = setTimeout(() => box.replaceChildren(...Array.from({ length: rows }, () => h('div', { class: 't-skel-row', 'aria-hidden': 'true' }, h('span', { class: 't-skel' }), h('span', { class: 't-skel' })))), 400);
   return () => { clearTimeout(t); box.removeAttribute('aria-busy'); };
 }
+// a step of its map (WO-39) opens the map, everything else the enquiry
+const openAt = (l, d) => `#inbox?lead=${encodeURIComponent(l.id)}${d?.kind === 'mapstep' ? '&tab=map' : ''}`;
 const leadLink = (l, text = 'Open') => h('a', { class: 'btn btn-secondary btn-sm', href: `#inbox?lead=${encodeURIComponent(l.id)}` }, text);
 
 export async function showFollowups() {
@@ -43,7 +46,7 @@ export async function showFollowups() {
     const SHOWN = 8; // the most urgent first; the rest a click away
     box.replaceChildren(...groups.map(({ group, title, note, items }) => {
       const ul = h('ul', { class: 'a-rows' }, items.map((d, i) => { const l = d.lead; return h('li', { hidden: i >= SHOWN || null },
-        h('a', { class: 'a-row-link', href: `#inbox?lead=${encodeURIComponent(l.id)}` },
+        h('a', { class: 'a-row-link', href: openAt(l, d) },
           h('div', { class: 'grow' },
             h('strong', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`),
             h('span', { class: 't-follow-what' }, d.label),
@@ -67,20 +70,21 @@ export async function showFollowups() {
   } catch (e) { done(); if (e.status !== 401) toast(e.message, 'error'); }
 }
 
-/** "Covering for Abebe, away until 12 January": their open enquiries, most urgent first, each with "Take over" (WO-13). */
+/** "Covering for Abebe, away until 12 January": their open enquiries and the steps of maps that are theirs, most urgent first, an enquiry with "Take over" (WO-13). */
 function covering(all) {
   if (session.oversees) return [];
   return session.away.filter((a) => a.standIn === session.user?.id).map((a) => {
     const name = memberName(a.member);
     const theirs = all.filter((l) => l.assignee?.id === a.member && OPEN.includes(l.status)).map((l) => ({ l, d: dueOf(l, { week: session.week }) }))
+      .concat(all.flatMap((l) => stepsDue(l, session.week).filter((s) => s.owner === a.member).map((s) => ({ l, d: { kind: 'mapstep', ...s } }))))
       .sort((x, y) => (x.d?.due ?? Infinity) - (y.d?.due ?? Infinity));
     return h('section', { class: 'a-card t-follow-group t-cover', 'aria-labelledby': `fu-cover-${a.member}` },
       h('header', {}, h('h2', { id: `fu-cover-${a.member}` }, `Covering for ${name}`, h('b', {}, String(theirs.length))), h('p', {}, `${name} is away until ${awayDay(a.until)} and named you as stand-in. Take over what cannot wait; the rest stays theirs.`)),
       theirs.length ? h('ul', { class: 'a-rows' }, theirs.map(({ l, d }) => h('li', {},
-        h('a', { class: 'a-row-link', href: `#inbox?lead=${encodeURIComponent(l.id)}` },
+        h('a', { class: 'a-row-link', href: openAt(l, d) },
           h('div', { class: 'grow' }, h('strong', {}, `${l.name || 'Unknown'}${l.company ? `, ${l.company}` : ''}`), d ? h('span', { class: 't-follow-what' }, d.label) : null, h('span', {}, `${stageName(l.status)}. Arrived ${timeAgo(l.createdAt)}.`)),
           d ? h('span', { class: `t-follow-when${groupOf(d.due, Date.now(), session.week) === 'late' ? '' : ' is-soon'}` }, dueText({ due: d.due, group: groupOf(d.due, Date.now(), session.week) })) : null),
-        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: async (e) => {
+        d?.kind === 'mapstep' ? null : h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: async (e) => {
           e.currentTarget.disabled = true;
           try { const r = await api(`/api/team/inquiries/${encodeURIComponent(l.id)}/take-over`, { method: 'POST', body: {} }); putLead(r.inquiry); toast(`It is yours now, while ${name} is away.`); showFollowups(); }
           catch (x) { toast(x.message, 'error'); e.currentTarget.disabled = false; }
