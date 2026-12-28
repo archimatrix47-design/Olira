@@ -336,3 +336,51 @@ test('the database is on this server: other hosts and ports are refused, network
   for (const e of [{ code: 'ECONNREFUSED' }, { code: 'ETIMEDOUT' }, { cause: { code: 'EHOSTUNREACH' } }, new Error('connect ECONNREFUSED 127.0.0.1:3307')]) assert.equal(plainDbError(e), 'Could not reach the database server.');
   assert.equal(plainDbError({ code: 'ER_ACCESS_DENIED_ERROR' }), 'ER_ACCESS_DENIED_ERROR', 'a wrong password is still said plainly');
 });
+
+/* ---------- the real package over the wire ---------- */
+/** A statement as the server reads it, with or without \ as a sign of its own: its texts, and what stands around them. */
+function readBy(sql, backslash) {
+  const SAID = { n: '\n', r: '\r', t: '\t', 0: '\0', b: '\b', Z: '\x1a', '%': '\\%', _: '\\_' }, texts = [];
+  let around = '';
+  for (let i = 0; i < sql.length; i++) {
+    if (sql[i] !== "'") { around += sql[i]; continue; }
+    let text = '';
+    for (i++; i < sql.length; i++) {
+      if (backslash && sql[i] === '\\') { i++; text += SAID[sql[i]] ?? sql[i]; continue; }
+      if (sql[i] !== "'") { text += sql[i]; continue; }
+      if (sql[i + 1] !== "'") break;
+      text += "'"; i++;
+    }
+    around += `<${texts.push(text) - 1}>`;
+  }
+  // a \ is sent as a sum that comes to the same in both modes: REPLACE('a\%b', '\%', LEFT('\%', 1))
+  around = around.replace(/REPLACE\(<(\d+)>, <(\d+)>, LEFT\(<(\d+)>, 1\)\)/g, (_, text, from, to) => { texts[text] = texts[text].replaceAll(texts[from], () => texts[to][0]); return `<${text}>`; });
+  return { around: around.replace(/<\d+>/g, '?'), texts: [...around.matchAll(/<(\d+)>/g)].map((m) => texts[m[1]]) };
+}
+
+// SEC-41: a database may run in a mode (NO_BACKSLASH_ESCAPES) in which \' ends a text. mysql2 before 3.25.0
+// did not look, so a buyer's name could become part of the statement. Here the package itself speaks to a
+// small server that says which mode it is in, and what arrives is read the way that server would.
+for (const [mode, status] of [['as usual', 2], ['with NO_BACKSLASH_ESCAPES', 2 | 512]]) {
+  test(`mariadb ${mode}: what a buyer typed arrives as text, never as part of the statement`, async () => {
+    const heard = [], dir = tmp();
+    const server = (await import('mysql2')).default.createServer((conn) => {
+      conn.on('error', () => {});
+      conn.on('query', (sql) => { heard.push(sql); conn.sequenceId = 1; conn.writeOk({ affectedRows: 1, serverStatus: status }); });
+      conn.serverHandshake({ protocolVersion: 10, serverVersion: '10.11.6-MariaDB', connectionId: 1, statusFlags: status, characterSet: 45, capabilityFlags: 0xffffff & ~0x820 });
+    });
+    await new Promise((up) => { server.listen(0, '127.0.0.1', up); });
+    const store = mariaLeadStore({ config: { host: '127.0.0.1', port: server._server.address().port, database: 'd', user: 'u', password: '' }, dataDir: dir, readJsonFile, writeJsonFile, pingMs: 3600000, logError: () => {} });
+    const until = async (what) => { for (let i = 0; i < 400 && !heard.some((q) => q.startsWith(what)); i++) await new Promise((r) => { setTimeout(r, 10); }); return heard.find((q) => q.startsWith(what)); };
+    try {
+      assert.ok(await until('SELECT 1'), 'the store reached the server');
+      const rec = lead('inq_wire', '2026-10-01T08:00:00.000Z', { name: "O'Neil \\', 'x'); -- ", company: 'Back\\slash 50\\% \\', message: 'Line one\nLine "two" ✓ ሰሊጥ' });
+      await store.add(rec);
+      const { around, texts } = readBy(await until('INSERT'), !(status & 512));
+      assert.equal(around, 'INSERT IGNORE INTO olira_enquiries (id, created_at, updated_at, line, status, name, email, company, product, assignee, doc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)', 'nothing a buyer typed stands outside a text');
+      assert.equal(texts[5], rec.name);
+      assert.equal(texts[7], rec.company);
+      assert.deepEqual(JSON.parse(texts[9]), JSON.parse(JSON.stringify(rec)), 'the whole enquiry arrives as it was typed');
+    } finally { await store.close(); await new Promise((down) => { server.close(down); }); fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+}
