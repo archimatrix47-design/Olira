@@ -31,6 +31,8 @@
     "staff-reminders",
     "staff-ui",
     "storage",
+    "tax-and-bank",
+    "warnings",
     "web-guards",
     "work-moves",
     "work-week"

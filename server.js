@@ -50,6 +50,7 @@ import { registerStaffIntake } from './lib/staff-intake.js';
 import { registerPackaging3d } from './lib/packaging-3d.js';
 import { registerQuotePdf } from './lib/quote-pdf.js';
 import { registerAiWorker } from './lib/ai-worker.js';
+import { registerWarnings } from './lib/warnings.js';
 
 // Before any box is plugged in: boxes read the environment when they are set up.
 dotenv.config();
@@ -73,7 +74,9 @@ plug('staging', (a) => registerStaging(a));
 const { rateLimit, makeRateLimiter } = plug('web-guards', registerWebGuards, { distPath, connectSource: later('ai-access', 'connectSource', (req) => ai.connectSource(req)) });
 const { adminAuth, verifyTokenDetailed, generateToken, checkOrigin, isAdminRequest, adoptResetIfPresent, hasUsableAdminCredential, isLoginDisabled, disableLogin, tokenSecret } = plug('admin-sign-in', registerAdminAuth, { dataDir, writeJsonFile, audit, logError, makeRateLimiter });
 const { sendEmail, loadEmailConfig, initializeEmailConfig } = plug('email', registerEmail, { settingsPath, rateLimit, adminAuth, audit, logError, managerEmails: later('staff-accounts', 'managerEmails', () => managerEmails()) });
-const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails, accountsPeople } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
+const { readTeam, teamAuth, roleAuth, teamEmailsFor, managerEmails, accountsPeople } = plug('staff-accounts', registerStaffAccounts, { dataDir, readJsonFile, writeJsonFile, audit, logError, verifyTokenDetailed, generateToken, checkOrigin, makeRateLimiter, isLoginDisabled, sendEmail, loadEmailConfig, warn: later('warnings', 'warn', (...a) => warnings.warn(...a)), handBack: later('work-moves', 'handBack', (...a) => moves.handBack(...a)) });
+const warnings = plug('warnings', registerWarnings, { dataDir, readJsonFile, writeJsonFile, sendEmail, loadEmailConfig, managerEmails, logError });
+const { tellManagers } = warnings;
 
 /* ---------- what the accountant looks after ---------- */
 const { vatNow, forPaper, accountsInForce, numbersInForce } = plug('tax-and-bank', registerTaxAndBank, { dataDir, readJsonFile, writeJsonFile, audit, logError, roleAuth, teamAuth, accountsPeople, sendEmail, loadEmailConfig, makeRateLimiter });
@@ -82,7 +85,7 @@ const { vatNow, forPaper, accountsInForce, numbersInForce } = plug('tax-and-bank
 const { loadIntegrationsConfig, saveIntegrationsConfig } = plug('marketing-tags', registerIntegrations, { settingsPath, rateLimit, adminAuth, audit });
 plug('search-verification', registerSearchVerification, { rateLimit, adminAuth, audit, loadIntegrationsConfig, saveIntegrationsConfig });
 const certificates = plug('certificates', registerCertificates, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, roleAuth, sendEmail, loadEmailConfig, managerEmails, productsByLine: later('packaging-catalogue', 'catalogue', () => ({ agri: agriProducts(), pack: catalogue().filter((p) => p.site !== false) })) });
-const { readBranding } = plug('branding', registerBranding, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, adminAuth });
+const { readBranding } = plug('branding', registerBranding, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, adminAuth, tellManagers, logError });
 
 /* ---------- catalogues and contact links ---------- */
 const { agriProducts } = plug('agri-catalogue', registerAgriProducts, { dataDir, productImagesDir, readJsonFile, writeJsonFile, audit, roleAuth, listedNames: certificates.listedNames });
@@ -90,13 +93,13 @@ const { view3dOn } = plug('packaging-3d', registerPackaging3d, { dataDir, readJs
 const { catalogue } = plug('packaging-catalogue', registerPackaging, { dataDir, repoDataDir, uploadsDir, publicDirs, readJsonFile, writeJsonFile, audit, logError, roleAuth, view3dOn, listedNames: certificates.listedNames });
 plug('thumbs', registerThumbs, { dataDir, uploadsDir, publicDirs, logError });
 plug('partners', registerPartners, { dataDir, uploadsDir, readJsonFile, writeJsonFile, audit, logError, roleAuth });
-const { readSocialLinks } = plug('social-links', registerSocialLinks, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth });
-const { companyAddress } = plug('contact', registerContact, { dataDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, checkOrigin, isAdminRequest, makeRateLimiter, readSocialLinks, sendEmail, loadEmailConfig, managerEmails });
+const { readSocialLinks } = plug('social-links', registerSocialLinks, { dataDir, readJsonFile, writeJsonFile, audit, roleAuth, readTeam, tellManagers, logError });
+const { companyAddress } = plug('contact', registerContact, { dataDir, readJsonFile, writeJsonFile, audit, logError, adminAuth, checkOrigin, isAdminRequest, makeRateLimiter, readSocialLinks, tellManagers });
 
 /* ---------- enquiries, from arrival to the sale ---------- */
 const leads = plug('lead-store', registerLeadStore, { dataDir, readJsonFile, writeJsonFile, logError, onDrop: later('enquiry-work', 'letGo', (old) => work.letGo(old)) });
 const { quotePdf } = plug('quote-pdf', registerQuotePdf, { uploadsDir, publicDirs, leads, teamAuth, makeRateLimiter, audit, logError, companyAddress, readBranding, forPaper });
-const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, accountsInForce, companyAddress, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)), aiOn: later('ai-worker', 'aiOn', () => aiWorker.aiOn()), takeDraft: later('ai-worker', 'takeDraft', (...a) => aiWorker.takeDraft(...a)), forgetDrafts: later('ai-worker', 'forgetLead', (id) => aiWorker.forgetLead(id)) });
+const work = plug('enquiry-work', registerWorkspace, { dataDir, audit, logError, sendEmail, loadEmailConfig, tellManagers, makeRateLimiter, leads, teamAuth, readTeam, certificateFile: certificates.attachmentFor, catalogue, agriProducts, quotePdf, vatNow, accountsInForce, companyAddress, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), startMap: later('request-map', 'start', (...a) => maps.start(...a)), aiOn: later('ai-worker', 'aiOn', () => aiWorker.aiOn()), takeDraft: later('ai-worker', 'takeDraft', (...a) => aiWorker.takeDraft(...a)), forgetDrafts: later('ai-worker', 'forgetLead', (id) => aiWorker.forgetLead(id)) });
 const moves = plug('work-moves', registerWorkMoves, { dataDir, readJsonFile, writeJsonFile, audit, logError, leads, teamAuth, roleAuth, adminAuth, readTeam, sendEmail, loadEmailConfig, workspaceUrl: work.workspaceUrl, seen: work.seen, makeRateLimiter, onHanded: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)), mapMoved: later('request-map', 'moved', (...a) => maps.moved(...a)) });
 plug('staff-intake', registerStaffIntake, { leads, teamAuth, readTeam, audit, logError, catalogue, seen: work.seen, makeRateLimiter, handedOver: later('staff-reminders', 'handedOver', (...a) => reminders.handedOver(...a)) });
 const customers = plug('customer-list', registerCustomerList, { dataDir, readJsonFile, writeJsonFile, leads, roleAuth, teamAuth, audit });

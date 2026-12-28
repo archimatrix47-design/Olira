@@ -14,9 +14,12 @@
   "tests": [],
   "checkedBy": "test/workspace.test.js and test/api.test.js cover both lists.",
   "uses": [
+    "notices",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
-    "storage"
+    "storage",
+    "warnings"
   ],
   "data": [
     "social-links.json"

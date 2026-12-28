@@ -97,9 +97,9 @@ test('SEC-35: every new account, every account switched on again and every chang
   await quiet(8);
   await save({ id: abebe.id, name: 'Abebe', email: 'abebe@example.com', role: 'manager', active: true });
   assert.deepEqual(await post(4), ['abebe: Your Olira staff account was switched on again', ...both('A manager account was switched on again on the Olira website')]);
-  // another name only: nothing to warn of
+  // saved again as it is: nothing to warn of (another name is told since round 8, white-hat-8.test.js)
   await quiet(4);
-  await save({ id: abebe.id, name: 'Abebe T', email: 'abebe@example.com', role: 'manager', active: true });
+  await save({ id: abebe.id, name: 'Abebe', email: 'abebe@example.com', role: 'manager', active: true });
   assert.deepEqual(await post(), []);
   await call('DELETE', `/api/admin/team/${abebe.id}`, admin);
 });
@@ -110,9 +110,10 @@ test('SEC-35: an account the admin made or changed less than three days ago name
   for (const more of [{}, { otherAccount: true }]) {
     const r = await reply(thief, id, OTHER, more), q = await quote(thief, id, { notes: OTHER }, more);
     assert.deepEqual([r.http, r.code, q.http, q.code], [403, 'new_account', 403, 'new_account']);
-    assert.match(r.error, /less than three days ago, so it can do that only from \d+ \w+ at \d\d:\d\d\. Take the number out, or ask a colleague/);
+    assert.match(r.error, /less than three days ago, so it can send such a number only from \d+ \w+ at \d\d:\d\d\. Or take the number out, or ask a colleague/);
   }
-  assert.deepEqual([await post(), read('inquiries.json').find((l) => l.id === id).quote ?? null], [[], null]);
+  // nothing went to the buyer, and the managers and the owner hear of each try (round 8)
+  assert.deepEqual([[...new Set(await post(12))], read('inquiries.json').find((l) => l.id === id).quote ?? null], [['meron', 'owner', 'selam'].map((p) => `${p}: Thief tried to name another bank account to a buyer`), null]);
   // everything else works from the first minute
   assert.equal((await reply(thief, id, 'Thank you for your request. Which size do you need?')).http, 200);
   assert.equal((await quote(thief, id, {})).http, 200);

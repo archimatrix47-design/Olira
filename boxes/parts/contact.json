@@ -24,16 +24,14 @@
   "uses": [
     "admin-panel",
     "admin-sign-in",
-    "email",
-    "notices",
     "site-basics",
     "site-data",
     "site-shell",
     "social-links",
-    "staff-accounts",
     "staff-ui",
     "storage",
     "tax-and-bank",
+    "warnings",
     "web-guards"
   ],
   "data": [

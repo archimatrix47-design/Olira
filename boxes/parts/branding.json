@@ -16,7 +16,8 @@
     "admin-sign-in",
     "image-upload",
     "staff-ui",
-    "storage"
+    "storage",
+    "warnings"
   ],
   "data": [
     "branding.json"

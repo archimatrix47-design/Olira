@@ -1,0 +1,23 @@
+{
+  "id": "warnings",
+  "name": "Warnings that must arrive",
+  "does": "The emails to the managers and the owner about staff accounts, company details, contact links, the logo and other bank accounts: written down before they are sent, tried again every ten minutes for a week, at most seven of one kind in an hour.",
+  "kind": "foundation",
+  "plugged": true,
+  "files": [
+    "lib/warnings.js"
+  ],
+  "tests": [
+    "test/white-hat-8.test.js"
+  ],
+  "uses": [
+    "email",
+    "notices",
+    "staff-accounts",
+    "storage"
+  ],
+  "data": [
+    "warnings-waiting.json"
+  ],
+  "reads": []
+}

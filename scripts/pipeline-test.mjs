@@ -144,9 +144,14 @@ test('3. admin input: contacts, branding, a certificate with its document, analy
 });
 
 test('4. marketing input: social links, a partner logo', async () => {
-  const s = await req('POST', '/api/team/social-links', { token: T.pack, body: { facebook: 'https://facebook.com/olira-pipeline', whatsapp: 'https://wa.me/251911000111', instagram: 'javascript:alert(1)' } });
-  assert.equal(s.status, 200);
-  assert.ok(!s.json.data.instagram, 'a javascript: link is not kept');
+  const links = (more) => req('POST', '/api/team/social-links', { token: T.pack, body: { facebook: 'https://facebook.com/olira-pipeline', whatsapp: 'https://wa.me/251911000111', ...more } });
+  const odd = await links({ instagram: 'javascript:alert(1)' });
+  assert.deepEqual([odd.status, odd.json.field], [400, 'instagram'], 'a javascript: link is refused');
+  assert.deepEqual([(await links()).status, fs.existsSync(path.join(DATA, 'social-links.json')) && !!readData('social-links.json').whatsapp], [403, false], 'an account made a moment ago leaves the links alone (SEC-43)');
+  const people = readData('team.json');
+  for (const m of people.members) m.adminSetAt = new Date(Date.now() - 4 * 86400000).toISOString();
+  fs.writeFileSync(path.join(DATA, 'team.json'), JSON.stringify(people));
+  assert.equal((await links()).status, 200);
   const fd = new FormData();
   fd.append('logo', new Blob([await png(240, 120, '#336699')], { type: 'image/png' }), 'partner.png');
   const up = await req('POST', '/api/team/partners/logo', { token: T.pack, form: fd });

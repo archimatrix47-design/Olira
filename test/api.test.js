@@ -231,6 +231,10 @@ test('PRIVACY: public contact details and social links carry no phone number', a
   // contact links belong to the marketing teams now; the admin's old route is gone
   assert.equal((await post('/api/social-links', { telegram: 'https://t.me/admin_try' }, auth)).status, 404);
   const team = await staffAuth('pack');
+  // an account the admin made less than three days ago leaves the links alone (SEC-43): this one is older
+  const teamFile = path.join(process.env.DATA_DIR, 'team.json'), people = JSON.parse(fs.readFileSync(teamFile, 'utf8'));
+  for (const m of people.members) m.adminSetAt = new Date(Date.now() - 4 * 86400000).toISOString();
+  fs.writeFileSync(teamFile, JSON.stringify(people));
   assert.equal((await post('/api/team/social-links', { whatsapp: 'https://wa.me/251900000001', telegram: 'https://t.me/olira_test' }, team)).status, 200);
   assert.equal((await post('/api/team/social-links', { telegram: 'https://t.me/nope' }, auth)).status, 403, 'the admin does not edit contact links');
   assert.equal((await post('/api/team/social-links', { telegram: 'https://t.me/nope' }, await staffAuth('manager'))).status, 403, 'nor does the manager');

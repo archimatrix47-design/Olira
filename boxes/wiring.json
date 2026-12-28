@@ -18,6 +18,7 @@
   "admin-sign-in",
   "email",
   "staff-accounts",
+  "warnings",
   "tax-and-bank",
   "marketing-tags",
   "search-verification",
@@ -268,7 +269,7 @@
     "email",
     "staff-ui"
    ],
-   "plugOrder": 38,
+   "plugOrder": 39,
    "receives": [
     {
      "name": "adminAuth",
@@ -424,7 +425,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 12,
+   "plugOrder": 13,
    "receives": [
     {
      "name": "dataDir",
@@ -551,7 +552,7 @@
     "team-workspace",
     "web-guards"
    ],
-   "plugOrder": 35,
+   "plugOrder": 36,
    "receives": [
     {
      "name": "dataDir",
@@ -700,7 +701,7 @@
     "enquiry-work",
     "team-workspace"
    ],
-   "plugOrder": 36,
+   "plugOrder": 37,
    "receives": [
     {
      "name": "dataDir",
@@ -896,7 +897,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 30,
+   "plugOrder": 31,
    "receives": [
     {
      "name": "dataDir",
@@ -1006,7 +1007,8 @@
     "admin-sign-in",
     "image-upload",
     "staff-ui",
-    "storage"
+    "storage",
+    "warnings"
    ],
    "usedBy": [
     "admin-panel",
@@ -1017,7 +1019,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 11,
+   "plugOrder": 12,
    "receives": [
     {
      "name": "dataDir",
@@ -1048,6 +1050,16 @@
      "name": "adminAuth",
      "from": "admin-sign-in",
      "as": "adminAuth"
+    },
+    {
+     "name": "tellManagers",
+     "from": "warnings",
+     "as": "tellManagers"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
     }
    ],
    "offers": [
@@ -1124,7 +1136,7 @@
     "staff-ui",
     "startup"
    ],
-   "plugOrder": 10,
+   "plugOrder": 11,
    "receives": [
     {
      "name": "dataDir",
@@ -1236,7 +1248,7 @@
    "usedBy": [
     "enquiries"
    ],
-   "plugOrder": 31,
+   "plugOrder": 32,
    "receives": [
     {
      "name": "dataDir",
@@ -1308,16 +1320,14 @@
    "uses": [
     "admin-panel",
     "admin-sign-in",
-    "email",
-    "notices",
     "site-basics",
     "site-data",
     "site-shell",
     "social-links",
-    "staff-accounts",
     "staff-ui",
     "storage",
     "tax-and-bank",
+    "warnings",
     "web-guards"
    ],
    "usedBy": [
@@ -1330,7 +1340,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 18,
+   "plugOrder": 19,
    "receives": [
     {
      "name": "dataDir",
@@ -1383,19 +1393,9 @@
      "as": "readSocialLinks"
     },
     {
-     "name": "sendEmail",
-     "from": "email",
-     "as": "sendEmail"
-    },
-    {
-     "name": "loadEmailConfig",
-     "from": "email",
-     "as": "loadEmailConfig"
-    },
-    {
-     "name": "managerEmails",
-     "from": "staff-accounts",
-     "as": "managerEmails"
+     "name": "tellManagers",
+     "from": "warnings",
+     "as": "tellManagers"
     }
    ],
    "offers": [
@@ -1410,7 +1410,6 @@
    "guards": 0,
    "imports": [
     "admin-panel",
-    "notices",
     "site-basics",
     "site-data",
     "social-links",
@@ -1454,7 +1453,7 @@
     "old-requests",
     "staff-intake"
    ],
-   "plugOrder": 24,
+   "plugOrder": 25,
    "receives": [
     {
      "name": "dataDir",
@@ -1597,7 +1596,6 @@
     "admin-panel",
     "admin-tools",
     "certificates",
-    "contact",
     "enquiries",
     "enquiry-work",
     "staff-accounts",
@@ -1605,6 +1603,7 @@
     "staff-ui",
     "startup",
     "tax-and-bank",
+    "warnings",
     "work-moves"
    ],
    "plugOrder": 5,
@@ -1724,7 +1723,7 @@
     "staff-reminders",
     "work-moves"
    ],
-   "plugOrder": 32,
+   "plugOrder": 33,
    "receives": [
     {
      "name": "rateLimit",
@@ -1903,6 +1902,7 @@
     "storage",
     "targets",
     "tax-and-bank",
+    "warnings",
     "web-guards",
     "work-moves",
     "work-week"
@@ -1931,7 +1931,7 @@
     "work-moves",
     "work-week"
    ],
-   "plugOrder": 21,
+   "plugOrder": 22,
    "receives": [
     {
      "name": "dataDir",
@@ -1957,6 +1957,11 @@
      "name": "loadEmailConfig",
      "from": "email",
      "as": "loadEmailConfig"
+    },
+    {
+     "name": "tellManagers",
+     "from": "warnings",
+     "as": "tellManagers"
     },
     {
      "name": "makeRateLimiter",
@@ -2329,7 +2334,7 @@
     "targets",
     "work-moves"
    ],
-   "plugOrder": 19,
+   "plugOrder": 20,
    "receives": [
     {
      "name": "dataDir",
@@ -2498,7 +2503,7 @@
     "site-shell",
     "staff-ui"
    ],
-   "plugOrder": 8,
+   "plugOrder": 9,
    "receives": [
     {
      "name": "settingsPath",
@@ -2644,14 +2649,15 @@
     "site-basics"
    ],
    "usedBy": [
-    "contact",
     "email",
     "enquiry-work",
     "request-map",
+    "social-links",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
     "tax-and-bank",
+    "warnings",
     "work-moves"
    ],
    "plugOrder": null,
@@ -2682,7 +2688,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 39,
+   "plugOrder": 40,
    "receives": [
     {
      "name": "distPath",
@@ -2726,7 +2732,7 @@
    "usedBy": [
     "enquiry-work"
    ],
-   "plugOrder": 25,
+   "plugOrder": 26,
    "receives": [
     {
      "name": "leads",
@@ -2815,7 +2821,7 @@
     "site-data",
     "team-workspace"
    ],
-   "plugOrder": 13,
+   "plugOrder": 14,
    "receives": [
     {
      "name": "dataDir",
@@ -2937,7 +2943,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 14,
+   "plugOrder": 15,
    "receives": [
     {
      "name": "dataDir",
@@ -3151,7 +3157,7 @@
     "home-page",
     "team-workspace"
    ],
-   "plugOrder": 16,
+   "plugOrder": 17,
    "receives": [
     {
      "name": "dataDir",
@@ -3350,7 +3356,7 @@
     "enquiry-work",
     "tax-and-bank"
    ],
-   "plugOrder": 20,
+   "plugOrder": 21,
    "receives": [
     {
      "name": "uploadsDir",
@@ -3475,7 +3481,7 @@
     "work-moves",
     "work-week"
    ],
-   "plugOrder": 29,
+   "plugOrder": 30,
    "receives": [
     {
      "name": "dataDir",
@@ -3614,7 +3620,7 @@
     "targets",
     "team-workspace"
    ],
-   "plugOrder": 37,
+   "plugOrder": 38,
    "receives": [
     {
      "name": "dataDir",
@@ -3701,7 +3707,7 @@
    "usedBy": [
     "marketing-tags"
    ],
-   "plugOrder": 9,
+   "plugOrder": 10,
    "receives": [
     {
      "name": "rateLimit",
@@ -3875,6 +3881,7 @@
     "scorecard",
     "seo",
     "site-log",
+    "social-links",
     "staff-accounts",
     "staff-intake",
     "staff-reminders",
@@ -3976,7 +3983,7 @@
     "packaging-catalogue",
     "site-log"
    ],
-   "plugOrder": 33,
+   "plugOrder": 34,
    "receives": [
     {
      "name": "dataDir",
@@ -4068,7 +4075,7 @@
    "usedBy": [
     "ai-access"
    ],
-   "plugOrder": 34,
+   "plugOrder": 35,
    "receives": [
     {
      "name": "dataDir",
@@ -4267,9 +4274,12 @@
    ],
    "reads": [],
    "uses": [
+    "notices",
+    "site-basics",
     "staff-accounts",
     "staff-ui",
-    "storage"
+    "storage",
+    "warnings"
    ],
    "usedBy": [
     "contact",
@@ -4278,7 +4288,7 @@
     "staff-ui",
     "team-workspace"
    ],
-   "plugOrder": 17,
+   "plugOrder": 18,
    "receives": [
     {
      "name": "dataDir",
@@ -4304,6 +4314,21 @@
      "name": "roleAuth",
      "from": "staff-accounts",
      "as": "roleAuth"
+    },
+    {
+     "name": "readTeam",
+     "from": "staff-accounts",
+     "as": "readTeam"
+    },
+    {
+     "name": "tellManagers",
+     "from": "warnings",
+     "as": "tellManagers"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
     }
    ],
    "offers": [
@@ -4316,6 +4341,8 @@
    ],
    "guards": 0,
    "imports": [
+    "notices",
+    "site-basics",
     "staff-ui"
    ],
    "calls": {},
@@ -4397,6 +4424,8 @@
     "staff-reminders",
     "staff-ui",
     "storage",
+    "tax-and-bank",
+    "warnings",
     "web-guards",
     "work-moves",
     "work-week"
@@ -4408,7 +4437,6 @@
     "ai-worker",
     "analytics",
     "certificates",
-    "contact",
     "customer-list",
     "email",
     "enquiries",
@@ -4430,6 +4458,7 @@
     "targets",
     "tax-and-bank",
     "team-workspace",
+    "warnings",
     "work-moves",
     "work-week"
    ],
@@ -4496,6 +4525,12 @@
      "as": "loadEmailConfig"
     },
     {
+     "name": "warn",
+     "from": "warnings",
+     "as": "warn",
+     "late": true
+    },
+    {
      "name": "handBack",
      "from": "work-moves",
      "as": "handBack",
@@ -4527,6 +4562,7 @@
     "site-shell",
     "staff-reminders",
     "staff-ui",
+    "tax-and-bank",
     "work-week"
    ],
    "calls": {
@@ -4576,7 +4612,7 @@
     "enquiry-work",
     "old-requests"
    ],
-   "plugOrder": 23,
+   "plugOrder": 24,
    "receives": [
     {
      "name": "leads",
@@ -4701,7 +4737,7 @@
     "team-workspace",
     "work-moves"
    ],
-   "plugOrder": 28,
+   "plugOrder": 29,
    "receives": [
     {
      "name": "dataDir",
@@ -4971,7 +5007,7 @@
     "storage"
    ],
    "usedBy": [],
-   "plugOrder": 41,
+   "plugOrder": 42,
    "receives": [
     {
      "name": "PORT",
@@ -5057,7 +5093,7 @@
    "usedBy": [
     "deploy-tools"
    ],
-   "plugOrder": 40,
+   "plugOrder": 41,
    "receives": [
     {
      "name": "uploadsDir",
@@ -5116,7 +5152,8 @@
     "scorecard.json",
     "tax-and-bank.json",
     "ai-worker.json",
-    "ai-drafts.json"
+    "ai-drafts.json",
+    "warnings-waiting.json"
    ],
    "uses": [
     "site-basics"
@@ -5158,6 +5195,7 @@
     "targets",
     "tax-and-bank",
     "thumbs",
+    "warnings",
     "web-guards",
     "work-moves",
     "work-week"
@@ -5222,7 +5260,7 @@
     "site-log",
     "team-workspace"
    ],
-   "plugOrder": 26,
+   "plugOrder": 27,
    "receives": [
     {
      "name": "dataDir",
@@ -5320,9 +5358,10 @@
     "quote-pdf",
     "request-map",
     "scorecard",
+    "staff-accounts",
     "team-workspace"
    ],
-   "plugOrder": 7,
+   "plugOrder": 8,
    "receives": [
     {
      "name": "dataDir",
@@ -5513,7 +5552,7 @@
     "packaging-catalogue",
     "product-pages"
    ],
-   "plugOrder": 15,
+   "plugOrder": 16,
    "receives": [
     {
      "name": "dataDir",
@@ -5543,6 +5582,85 @@
    "guards": 0,
    "imports": [
     "image-upload"
+   ],
+   "calls": {},
+   "sends": [],
+   "hears": []
+  },
+  "warnings": {
+   "name": "Warnings that must arrive",
+   "does": "The emails to the managers and the owner about staff accounts, company details, contact links, the logo and other bank accounts: written down before they are sent, tried again every ten minutes for a week, at most seven of one kind in an hour.",
+   "kind": "foundation",
+   "files": [
+    "lib/warnings.js"
+   ],
+   "tests": [
+    "test/white-hat-8.test.js"
+   ],
+   "data": [
+    "warnings-waiting.json"
+   ],
+   "reads": [],
+   "uses": [
+    "email",
+    "notices",
+    "staff-accounts",
+    "storage"
+   ],
+   "usedBy": [
+    "branding",
+    "contact",
+    "enquiry-work",
+    "social-links",
+    "staff-accounts"
+   ],
+   "plugOrder": 7,
+   "receives": [
+    {
+     "name": "dataDir",
+     "from": "storage",
+     "as": "dataDir"
+    },
+    {
+     "name": "readJsonFile",
+     "from": "storage",
+     "as": "readJsonFile"
+    },
+    {
+     "name": "writeJsonFile",
+     "from": "storage",
+     "as": "writeJsonFile"
+    },
+    {
+     "name": "sendEmail",
+     "from": "email",
+     "as": "sendEmail"
+    },
+    {
+     "name": "loadEmailConfig",
+     "from": "email",
+     "as": "loadEmailConfig"
+    },
+    {
+     "name": "managerEmails",
+     "from": "staff-accounts",
+     "as": "managerEmails"
+    },
+    {
+     "name": "logError",
+     "from": "storage",
+     "as": "logError"
+    }
+   ],
+   "offers": [
+    "warn",
+    "tellManagers",
+    "tryAgain"
+   ],
+   "routes": [],
+   "guards": 0,
+   "imports": [
+    "notices"
    ],
    "calls": {},
    "sends": [],
@@ -5682,7 +5800,7 @@
     "manager-reports",
     "staff-accounts"
    ],
-   "plugOrder": 22,
+   "plugOrder": 23,
    "receives": [
     {
      "name": "dataDir",
@@ -5835,7 +5953,7 @@
     "staff-reminders",
     "team-workspace"
    ],
-   "plugOrder": 27,
+   "plugOrder": 28,
    "receives": [
     {
      "name": "dataDir",

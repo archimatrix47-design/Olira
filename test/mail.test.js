@@ -238,7 +238,10 @@ test('managers hear when the admin adds a manager or sets a staff password, and 
   assert.match(header(own.data, 'Subject'), /Your Olira staff password was changed/);
   assert.ok(!got.some((m) => m.data.includes('a-new-password-456')), 'the password itself is never mailed');
 
-  // a plain edit (no new password, no new manager) sends nothing
+  // another name stands on quotes and emails, so it is told as well (SEC-42); saved again as it is, nothing is
+  n = mailbox.mails.length;
+  await req('POST', '/api/admin/team', { token, body: { member: { id: pack.id, name: 'Pack Person B', email: 'pack.person@example.com', role: 'pack' } } });
+  assert.deepEqual((await wait(n, 3)).flatMap((m) => m.to).sort(), ['first.manager@example.com', 'pack.person@example.com', 'second.manager@example.com']);
   n = mailbox.mails.length;
   await req('POST', '/api/admin/team', { token, body: { member: { id: pack.id, name: 'Pack Person B', email: 'pack.person@example.com', role: 'pack' } } });
   await new Promise((r) => setTimeout(r, 300));

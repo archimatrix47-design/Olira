@@ -34,6 +34,7 @@
     "scorecard.json",
     "tax-and-bank.json",
     "ai-worker.json",
-    "ai-drafts.json"
+    "ai-drafts.json",
+    "warnings-waiting.json"
   ]
 }

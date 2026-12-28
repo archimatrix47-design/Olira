@@ -14,6 +14,7 @@ flowchart LR
   admin_sign_in["Admin sign-in"]
   email["Email delivery"]
   staff_accounts["Staff accounts"]
+  warnings["Warnings that must arrive"]
   tax_and_bank["Tax and bank details"]
   marketing_tags["Marketing tags"]
   search_verification["Search verification"]
@@ -87,6 +88,7 @@ flowchart LR
   analytics --> web_guards
   branding --> admin_sign_in
   branding --> storage
+  branding --> warnings
   certificates --> admin_sign_in
   certificates --> email
   certificates --> staff_accounts
@@ -95,10 +97,9 @@ flowchart LR
   confirmation_limits --> admin_sign_in
   confirmation_limits --> storage
   contact --> admin_sign_in
-  contact --> email
   contact --> social_links
-  contact --> staff_accounts
   contact --> storage
+  contact --> warnings
   contact --> web_guards
   customer_list --> lead_store
   customer_list --> staff_accounts
@@ -128,6 +129,7 @@ flowchart LR
   enquiry_work --> staff_accounts
   enquiry_work --> storage
   enquiry_work --> tax_and_bank
+  enquiry_work --> warnings
   enquiry_work --> web_guards
   enquiry_work -.-> ai_worker
   enquiry_work -.-> request_map
@@ -189,10 +191,12 @@ flowchart LR
   site_log --> targets
   social_links --> staff_accounts
   social_links --> storage
+  social_links --> warnings
   staff_accounts --> admin_sign_in
   staff_accounts --> email
   staff_accounts --> storage
   staff_accounts --> web_guards
+  staff_accounts -.-> warnings
   staff_accounts -.-> work_moves
   staff_intake --> enquiry_work
   staff_intake --> lead_store
@@ -219,6 +223,9 @@ flowchart LR
   tax_and_bank --> storage
   tax_and_bank --> web_guards
   thumbs --> storage
+  warnings --> email
+  warnings --> staff_accounts
+  warnings --> storage
   web_guards --> storage
   web_guards -.-> ai_access
   work_moves --> admin_sign_in
@@ -244,11 +251,12 @@ flowchart LR
 | **notices** | The owner's fixed address for warnings, whether two email addresses are the same person's, one email to each of several people with an honest answer about what left, and how many may leave in an hour. | site-basics | 0 | 1 |
 | **old-addresses** | Sends the old website's addresses to the pages that replaced them, and says which are gone for good. | storage | 0 | 1 |
 | **site-basics** | Small shared facts: who is calling, what counts as a bot, the site address, clean form text. | nothing | 0 | 2 |
-| **staff-accounts** | Who may sign in to the workspaces, with which role, and the guards the staff routes stand behind. | admin-sign-in, email, enquiry-work, notices, site-basics, site-shell, staff-reminders, staff-ui, storage, web-guards, work-moves, work-week | 6 | 8 |
+| **staff-accounts** | Who may sign in to the workspaces, with which role, and the guards the staff routes stand behind. | admin-sign-in, email, enquiry-work, notices, site-basics, site-shell, staff-reminders, staff-ui, storage, tax-and-bank, warnings, web-guards, work-moves, work-week | 6 | 8 |
 | **staging** | The password-protected copy of the site: kept out of search engines and never mails real people. | nothing | 0 | 1 |
 | **startup** | What happens once when the server really starts: a masked settings summary, safety checks, listening. | admin-sign-in, certificates, email, storage | 0 | 1 |
 | **static-site** | Serves the built pages and uploads, sets how long browsers keep them, and answers the 404 and any server error. | storage | 1 | 2 |
 | **storage** | Where everything is kept: the data and upload folders, safe file writes, the audit log and the error log. | site-basics | 0 | 1 |
+| **warnings** | The emails to the managers and the owner about staff accounts, company details, contact links, the logo and other bank accounts: written down before they are sent, tried again every ten minutes for a week, at most seven of one kind in an hour. | email, notices, staff-accounts, storage | 0 | 1 |
 | **web-guards** | What stands in front of every request: one site address, security headers, allowed origins, rate limits. | ai-access, site-basics, storage | 0 | 2 |
 | **wiring** | Connects every box. server.js plugs them in one line at a time, the board records what each was given, and the boxes tool saves and checks the map. | nothing | 0 | 4 |
 
@@ -258,9 +266,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | **admin-panel** | The admin page: its sign-in, sections, and the overview of how the site is set up. | admin-sign-in, admin-tools, ai-access, ai-worker, branding, certificates, contact, email, marketing-tags, product-pages, site-shell, staff-accounts, staff-ui | 0 | 6 |
 | **admin-tools** | The admin activity log, a test email, the site health card and the overview counts. | admin-sign-in, analytics, email, lead-store, site-health, staff-ui, staging, storage, web-guards | 7 | 4 |
-| **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage | 3 | 3 |
+| **branding** | The logo and tagline every page shows. | admin-panel, admin-sign-in, image-upload, staff-ui, storage, warnings | 3 | 3 |
 | **certificates** | Certifications with proof: the file, validity, expiry reminders, and the list on the public pages. | admin-panel, admin-sign-in, email, image-upload, packaging-catalogue, site-basics, site-data, site-shell, staff-accounts, staff-ui, storage | 5 | 10 |
-| **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, email, notices, site-basics, site-data, site-shell, social-links, staff-accounts, staff-ui, storage, tax-and-bank, web-guards | 4 | 10 |
+| **contact** | The address, emails and phone numbers. Phone numbers reach a visitor only when they press a call or WhatsApp button. | admin-panel, admin-sign-in, site-basics, site-data, site-shell, social-links, staff-ui, storage, tax-and-bank, warnings, web-guards | 4 | 10 |
 | **marketing-tags** | The optional Google Analytics and Ads tags. Nothing from Google loads until an ID is saved. | admin-panel, admin-sign-in, search-verification, staff-ui, staging, storage, web-guards | 3 | 5 |
 | **search-verification** | Proves to Google and others that the site is ours. | admin-sign-in, marketing-tags, storage, web-guards | 3 | 1 |
 
@@ -274,7 +282,7 @@ flowchart LR
 | **packaging-catalogue** | The packaging products: rules, photos, sizes, minimums, prices, the public catalogue and the team editing it. | agri-catalogue, analytics, certificates, contact, enquiries, facts-spreadsheet, home-panels, image-upload, manager-reports, mockup-studio, packaging-3d, packing-list, product-pages, seo, share-pictures, site-basics, site-data, site-health, site-shell, staff-accounts, staff-ui, storage, thumbs | 9 | 14 |
 | **partners** | The partner logos on the home page, looked after by the marketing teams. | image-upload, site-basics, staff-accounts, staff-ui, storage | 3 | 3 |
 | **product-pages** | The product card, grid, details panel and page that both catalogues share, and the facts each one shows. | certificates, enquiries, mockup-studio, packaging-3d, packaging-catalogue, site-basics, site-data, site-shell, thumbs | 0 | 6 |
-| **social-links** | The social pages and WhatsApp link. The public list leaves the WhatsApp number out. | staff-accounts, staff-ui, storage | 3 | 5 |
+| **social-links** | The social pages and WhatsApp link. The public list leaves the WhatsApp number out. | notices, site-basics, staff-accounts, staff-ui, storage, warnings | 3 | 5 |
 | **thumbs** | Small copies of catalogue photos, made once and kept. | image-upload, storage | 1 | 2 |
 
 ## Enquiries and sales
@@ -285,7 +293,7 @@ flowchart LR
 | **confirmation-limits** | How many thank-you emails the enquiry form may send in a day, so it cannot be used to write to strangers. The enquiry itself is never held back. | admin-sign-in, storage | 0 | 1 |
 | **customer-list** | The customers from before the website, imported once from a spreadsheet, so a regular client who calls is recognised. | enquiry-work, facts-spreadsheet, lead-store, site-basics, staff-accounts, staff-intake, staff-ui, storage | 4 | 2 |
 | **enquiries** | A buyer sends an enquiry: it is checked, saved before any email is tried, routed to its team, and acknowledged. | agri-catalogue, analytics, confirmation-limits, email, enquiry-work, lead-store, packaging-catalogue, site-basics, site-data, staff-accounts, staff-ui, storage, web-guards, work-week | 1 | 8 |
-| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, ai-worker, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, notices, old-requests, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, web-guards, work-moves, work-week | 15 | 25 |
+| **enquiry-work** | The inboxes, pipeline, replies, quotes, buyers and files, for the teams and the manager. | agri-catalogue, ai-worker, branding, certificates, contact, customer-list, email, enquiries, image-upload, lead-store, notices, old-requests, packaging-catalogue, packing-list, product-pages, quote-pdf, request-map, site-basics, sources, staff-accounts, staff-intake, staff-reminders, staff-ui, storage, targets, tax-and-bank, warnings, web-guards, work-moves, work-week | 15 | 25 |
 | **lead-store** | Where enquiries are kept: a database when there is one, a file otherwise, so a buyer is never lost. | enquiry-work, request-map, staging, storage | 0 | 1 |
 | **mockup-studio** | A visitor sees their brand on a product, as a photo or a 3D package, and sends the design with their request. | branding, enquiry-work, packaging-3d, packaging-catalogue, packing-list, product-pages, site-basics, site-shell, staff-accounts, staff-ui, thumbs | 0 | 10 |
 | **old-requests** | What the Privacy page promises: the requests whose last contact is more than 3 years ago, for the manager to look at, tick and delete. | customer-list, enquiries, enquiry-work, lead-store, privacy, staff-accounts, staff-intake, staff-ui, storage, web-guards | 2 | 2 |
